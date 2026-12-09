@@ -1,6 +1,6 @@
-// Cookie interaction must make exactly one kind of sound: the sand trickle when a soap breaks apart.
+// Soap interaction must make exactly one kind of sound: the sand trickle when a soap breaks apart.
 // Logs every AudioBufferSourceNode.start (trickle buffers are 1.3 s long) while holding a right and a wrong
-// cookie, swiping, tapping back and undoing – in a mission, a normal level, the last level and the daily.
+// soap, swiping, tapping back and undoing – in a mission, a normal level, the last level and the daily.
 const { chromium } = require('playwright-core');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };

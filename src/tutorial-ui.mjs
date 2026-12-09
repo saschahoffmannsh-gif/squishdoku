@@ -125,7 +125,7 @@ Object.assign(TXT, {
       '<b>1.</b> Einzel-Seife halten. <b>2.</b> Alles wegwischen, was sie blockiert. <b>3.</b> Reihen-Trick. <b>4.</b> Letzte Seife halten.'],
     hold_reg: ['<b>Schritt 1:</b> Such die <b>Einzel-Seife</b> – diese Farbe hat nur <b>ein</b> Feld. Die <b>muss</b> leuchten: <b>halte sie!</b>', '<b>Letzte Seife</b> ihrer Farbe – <b>halten!</b>'],
     pop_touch: ['<b>Schritt 2:</b> Ausräumen! Erst die <b>Nachbarn</b> – auch die schrägen. <b>Weg damit!</b>', 'Wieder die <b>Nachbarn</b> – weg damit!'],
-    pop_known: ['Dann seine <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> – da leuchtet sonst keine. <b>Wegwischen!</b>', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
+    pop_known: ['Dann ihre <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> – da leuchtet sonst keine. <b>Wegwischen!</b>', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
     pop_claim_row: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Seifen in <b>dieser Reihe</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keine</b> in der Reihe leuchten. <b>Weg!</b>'],
     pop_claim_col: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Seifen in <b>dieser Spalte</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keine</b> in der Spalte leuchten. <b>Weg!</b>'],
     hold_row: ['<b>Schritt 4:</b> In dieser <b>Reihe</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
