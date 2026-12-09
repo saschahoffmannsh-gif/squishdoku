@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
   await p.goto(BASE); await p.evaluate(() => localStorage.setItem('squishdoku-v1', JSON.stringify({ v: 4, unlocked: 50, stars: {}, seenRules: true })));
   await p.reload(); await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
-  await p.evaluate(() => SquishDoku.startLevel(2)); await sleep(3000);
+  await p.evaluate(n => SquishDoku.startLevel(n), +(process.env.LV || 2)); await sleep(3000);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const forced = n => p.evaluate(n => { const g = SquishDoku.board.graphics, t = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); g.render(0.016); g.renderer.getContext().finish(); t.push(performance.now() - t0); } t.sort((a, b) => a - b); return { p50: +t[n >> 1].toFixed(1), p90: +t[Math.floor(n * .9)].toFixed(1) }; }, n);
   const info = await p.evaluate(() => { const r = SquishDoku.board.graphics.renderer, i = r.info; return { calls: i.render.calls, tris: i.render.triangles, programs: i.programs.length, geometries: i.memory.geometries, textures: i.memory.textures, pr: r.getPixelRatio(), fxAlive: SquishDoku.board.fx?.alive }; });

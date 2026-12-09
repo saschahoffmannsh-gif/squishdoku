@@ -1,16 +1,16 @@
-// SquishDoku 3D board: one continuous meadow (src/meadow3d.mjs) on Squish Attack's glass table, seen through
+// SquishDoku 3D board: one seamless 3D lawn (src/meadow3d.mjs) on Squish Attack's glass table, seen through
 // Squish Attack's own tilted camera. The table pieces are the unmodified Squish Attack modules in
 // /vendor/squish-attack (copied from saschahoffmannsh-gif/squish-attack @ 9a61cc9, worktree launch-26);
 // this file arranges the N x N meadow on it, maps touches to fields and animates the field states.
-// What stands ON a field (puffs now; animals and the cage later) lives in src/field-fx.mjs.
+// What stands ON a field (region tokens now, animals and the cage later) lives in src/field-fx.mjs.
 // NOTE: import specifiers must match the vendor files' own specifiers (including ?v=…), otherwise ES modules
 // would load twice.
 import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow,surfaceOf,TOP} from './meadow3d.mjs?v=w1';
-import {createFieldFx} from './field-fx.mjs?v=w1';
+import {createMeadow} from './meadow3d.mjs?v=w2';
+import {createFieldFx} from './field-fx.mjs?v=w2';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -35,22 +35,22 @@ export function createBoard3D(host){
   const meadow=createMeadow(scene),fx=createFieldFx(scene);
 
   // ---------- board layout ----------
-  // Y0 = meadow base (the soil skirt stands on the glass), HU = height unit: lift 1.2 = meadow top
+  // Y0 = lawn base on the glass, HU = height unit: lift 1.2 = top of a field's occupant
   let N=5,pitch=P.board.pitch,cells=[],Y0=P.board.top,HU=.1;
   const SPACING=1.03;
   function cellPos(r,c){return new THREE.Vector3((c-(N-1)/2)*pitch,P.board.floor,(r-(N-1)/2)*pitch);}
   function build(level,colorOf){
     clear();
-    N=level.N;pitch=P.board.pitch*5/N*SPACING;Y0=P.board.top+.09*pitch;
-    const grid=[];
+    N=level.N;pitch=P.board.pitch*5/N*SPACING;Y0=P.board.top+.02;
+    meadow.build(N,pitch,Y0);
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-      const g=level.regions[r].charCodeAt(c)-97,value=colorOf(g),kind=surfaceOf(value);
-      grid.push({k:kind,g});
-      cells.push({r,c,i:r*N+c,value,kind,state:'normal',anim:null,seq:0,
-        spring:{held:false,releaseQueued:false,comp:0,vel:0},amp:0,wt:Math.random()*9,dim:0,gold:0,red:0,mark:0});
+      const value=colorOf(level.regions[r].charCodeAt(c)-97);
+      const cl={r,c,i:r*N+c,value,state:'normal',anim:null,seq:0,
+        spring:{held:false,releaseQueued:false,comp:0,vel:0},amp:0,wt:Math.random()*9,dim:0,gold:0,red:0,mark:0,occ:1,x:0};
+      cells.push(cl);cl.at=groundOf(cl);
+      fx.setOccupant(cl.i,value,cl.at);
     }
-    meadow.build(N,pitch,grid,Y0);
-    HU=(meadow.top-Y0)/1.2;
+    HU=(pitch*.2*1.25+.03)/1.2;
     prewarm();
     requestFrame({shadows:true});
   }
@@ -64,7 +64,7 @@ export function createBoard3D(host){
   }
   function clear(){fx.clear();cells=[];requestFrame({shadows:true});}
   const cellAt=(r,c)=>cells[r*N+c];
-  const groundOf=cl=>{const p=cellPos(cl.r,cl.c);return {x:p.x,y:meadow.heightAt(cl.r,cl.c),z:p.z,pitch};};
+  const groundOf=cl=>{const p=cellPos(cl.r,cl.c);return {x:p.x,y:meadow.groundAt(p.x,p.z)+.03,z:p.z,pitch};};
 
   // ---------- picking / projection ----------
   // The canvas rect is read fresh on every call (no cached rect), so rules bar folding, the tutorial
@@ -72,7 +72,7 @@ export function createBoard3D(host){
   function screenRay(x,y){const rc=graphics.renderer.domElement.getBoundingClientRect();pointer.set((x-rc.left)/rc.width*2-1,-(y-rc.top)/rc.height*2+1);ray.setFromCamera(pointer,camera);}
   const pickPlane=()=>new THREE.Plane(new THREE.Vector3(0,1,0),-(Y0+HU*1.1));
   const cellOfPoint=p=>{if(!p)return null;const c=Math.round(p.x/pitch+(N-1)/2),r=Math.round(p.z/pitch+(N-1)/2);return r<0||c<0||r>=N||c>=N?null:cellAt(r,c);};
-  // the meadow is low and flat: the field under the finger is the one at turf height
+  // the lawn is low and flat: the field under the finger is the one at occupant height
   function pick(x,y){
     screenRay(x,y);
     const p=ray.ray.intersectPlane(pickPlane(),new THREE.Vector3());
@@ -98,8 +98,8 @@ export function createBoard3D(host){
   function boardRect(){const a=screenOf(0,0),b=screenOf(N-1,N-1);const h=a.size*.6;return {left:a.x-h,top:a.y-h,width:b.x-a.x+2*h,height:b.y-a.y+2*h};}
 
   // ---------- field motion ----------
-  // A field reacts like soft turf: it dips under the finger, springs back with a little bounce.
-  // lift (pitches) = sequence offset + press spring + wobble; written to the meadow's state texture.
+  // A field reacts like soft turf: grass and occupant dip under the finger, spring back with a little bounce.
+  // lift (pitches) = sequence offset + press spring + wobble; written to the lawn's state texture.
   let clock=0;
   function animate(cell,dur,fn,done){cell.anim={t0:clock,dur,fn,done};requestFrame();}
   const ease=t=>1-Math.pow(1-t,3);
@@ -119,6 +119,7 @@ export function createBoard3D(host){
   function write(cl){
     const lift=cl.seq-cl.spring.comp*.42+cl.amp*.03*Math.sin(cl.wt*21);
     if(meadow.set(cl.i,{lift,dim:cl.dim,gold:cl.gold,red:cl.red}))dirty=true;
+    fx.occupant(cl.i,cl.occ,lift*pitch*.6);fx.excluded(cl.i,cl.x,cl.at,cl.xInstant);
   }
   function press(cl){const s=cl.spring;s.held=true;s.releaseQueued=false;s.comp=Math.max(.04,s.comp);s.vel=0;}
   function release(cl){if(cl.spring.held)cl.spring.releaseQueued=true;}
@@ -152,13 +153,14 @@ export function createBoard3D(host){
       squashSequence(cl,false,()=>{setScale(cl,1,1);});
       const t0=clock;cl.redJob={t0};requestFrame();
     },
-    // exclude (tap / swipe): the field darkens and gets its placeholder mark; a light puff rises from it
+    // exclude (tap / swipe): the occupant ducks into the grass, the grass flattens, the small × appears
     pop(r,c){
       const cl=cellAt(r,c);if(cl.state==='popped')return false;
       cl.state='popped';cl.spring.held=false;cl.spring.releaseQueued=false;
-      cl.gold=0;fx.marked(cl.i,0,groundOf(cl));cl.mark=0;
-      fx.excluded(cl.i,cl.kind,groundOf(cl),false);
-      const d0=cl.dim;animate(cl,.32,t=>{cl.dim=d0+(1-d0)*ease(t);setScale(cl,1,1-.35*Math.sin(t*Math.PI)*(1-t));},()=>{cl.dim=1;setScale(cl,1,1);});
+      cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);cl.xInstant=false;
+      const d0=cl.dim,o0=cl.occ;
+      animate(cl,.34,t=>{const e=ease(t);cl.dim=d0+(1-d0)*e;cl.occ=o0*(1-ease(Math.min(1,t*1.5)));cl.x=Math.max(0,(t-.35)/.65);setScale(cl,1,1-.35*Math.sin(t*Math.PI)*(1-t));},
+        ()=>{cl.dim=1;cl.occ=0;cl.x=1;setScale(cl,1,1);});
       return true;
     },
     // Tap/swipe exclude (Sascha's sequence): 1 squash under the finger, 2 spring back up with a little
@@ -178,23 +180,23 @@ export function createBoard3D(host){
       return true;
     },
     // start state "already excluded" (tutorial): no puff
-    vanish(r,c){const cl=cellAt(r,c);cl.state='popped';cl.anim=null;cl.gold=0;cl.mark=0;fx.marked(cl.i,0,groundOf(cl));cl.dim=1;setScale(cl,1,1);fx.excluded(cl.i,cl.kind,groundOf(cl),true);write(cl);requestFrame();},
+    vanish(r,c){const cl=cellAt(r,c);cl.state='popped';cl.anim=null;cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);cl.dim=1;cl.occ=0;cl.x=1;cl.xInstant=true;setScale(cl,1,1);write(cl);requestFrame({shadows:true});},
     restore(r,c){
       const cl=cellAt(r,c);
       if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);wobble(cl,.4);requestFrame();return;}
       if(cl.state!=='popped')return;
-      cl.state='normal';fx.restored(cl.i);
-      const d0=cl.dim;animate(cl,.3,t=>{cl.dim=d0*(1-ease(t));setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;setScale(cl,1,1);wobble(cl,.5);});
+      cl.state='normal';
+      const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=Math.max(0,backOut(Math.min(1,t*1.15)));setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
     },
     // hold = mark: the field turns golden, the cage placeholder pops up on it
     glow(r,c,on){
       const cl=cellAt(r,c),g0=cl.gold,m0=cl.mark;
       if(on){cl.state='glow';
-        animate(cl,.5,t=>{const e=ease(t);cl.gold=g0+(1-g0)*e;cl.mark=m0+(1-m0)*backOut(Math.min(1,t*1.4));fx.marked(cl.i,cl.mark,groundOf(cl));setScale(cl,1,1+.18*Math.sin(t*Math.PI));},
-          ()=>{cl.gold=1;cl.mark=1;fx.marked(cl.i,1,groundOf(cl));setScale(cl,1,1);});
+        animate(cl,.5,t=>{const e=ease(t);cl.gold=g0+(1-g0)*e;cl.mark=m0+(1-m0)*backOut(Math.min(1,t*1.4));fx.marked(cl.i,cl.mark,cl.at);setScale(cl,1,1+.18*Math.sin(t*Math.PI));},
+          ()=>{cl.gold=1;cl.mark=1;fx.marked(cl.i,1,cl.at);setScale(cl,1,1);});
         wobble(cl,.5);
       }else{cl.state='normal';
-        animate(cl,.25,t=>{const e=ease(t);cl.gold=g0*(1-e);cl.mark=m0*(1-e);fx.marked(cl.i,cl.mark,groundOf(cl));},()=>{cl.gold=0;cl.mark=0;fx.marked(cl.i,0,groundOf(cl));});
+        animate(cl,.25,t=>{const e=ease(t);cl.gold=g0*(1-e);cl.mark=m0*(1-e);fx.marked(cl.i,cl.mark,cl.at);},()=>{cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);});
         wobble(cl,.4);
       }
     },
@@ -210,17 +212,18 @@ export function createBoard3D(host){
     try{
       const wall=last===null?0:(now-last)/1000;last=now;if(document.hidden)return;
       const dt=Math.min(P.motion.maximumFrameDelta,Math.max(0,wall));clock+=dt;
-      let active=false;
+      let active=false,shadowMove=false;
       if(fx.alive){fx.update(dt);active=true;}
       for(const cl of cells){
         let touched=false;
         if(cl.anim){const t=Math.min(1,(clock-cl.anim.t0)/cl.anim.dur);cl.anim.fn(t);if(t>=1){const d=cl.anim.done;cl.anim=null;d?.();}touched=true;}
         if(cl.redJob){const t=Math.min(1,(clock-cl.redJob.t0)/.55);cl.red=Math.sin(t*Math.PI)*.9;if(t>=1){cl.red=0;cl.redJob=null;}touched=true;}
         if(live(cl)){stepSpring(cl,dt);touched=true;}
-        if(touched){write(cl);active=true;}
+        if(touched){write(cl);active=true;shadowMove=true;}
       }
       graphics.quality?.update?.(wall,now/1000,!active,renderedLast);
       if(active)dirty=true;
+      if(shadowMove)requestFrame({shadows:true}); // occupants and cages cast the only moving shadows
       renderedLast=dirty;
       if(dirty){graphics.render(dt);dirty=false;frames++;}
     }catch(e){console.warn('render loop',e);}

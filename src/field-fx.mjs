@@ -1,51 +1,94 @@
-// SquishDoku field effects: what appears ON a meadow field. These are the drop-in points for the coming
-// graphics (Sascha): an excluded field (tap / swipe) will release animals, a marked field (hold) gets the cage.
-// Until then: placeholders that stay out of the way.
-//   marked(cell, on, instant)  hold → a neutral cream token on the field (stand-in for the cage), a warm halo
-//                              and a sparkle; the field itself turns golden in the meadow shader
-//   excluded(cell, instant)    tap / swipe → a light dust-and-leaf puff (the field darkens in the meadow shader)
-//   restored(cell)             undo / tap again → puff gone, nothing to remove yet
-// All pieces are pooled (one instanced token mesh, one points cloud for the puffs): no per-field draw calls.
+// SquishDoku field effects: everything that stands ON a meadow field. These are the drop-in points for the
+// coming graphics (Sascha): the 8 animal GLBs replace the occupant tokens, the cage replaces the cage stand-in.
+//   setOccupant(i, value, at)   who stands on field i: now a soft rounded token in the region colour (later: the
+//                               region's animal). value = region colour value (1–5, 7–9; 6 = gold is never a region)
+//   occupant(i, a)              0..1: 1 = standing, 0 = gone (ducked into the grass when the field is excluded)
+//   marked(i, a, at)            0..1: hold → the cage stand-in around the occupant, a warm halo ring, a sparkle
+//   excluded(i, a, at, instant) 0..1: the small × on the flattened grass; a light leaf puff when it happens
+// at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
+// (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
-// dust/leaf colours per surface (meadow3d SURFACES order)
-const PUFF=[[0x3f8a3a,0x8bc45a],[0x9ccf57,0xd8ef8f],[0xc89252,0xf0cf98],[0xf2dfb0,0xfff6dc],[0xffcf3a,0x7fbf52],[0xe8403a,0x7fbf52],[0x9a68e0,0x7fbf52],[0xa7b0bf,0xe0dcd2]].map(p=>p.map(h=>new THREE.Color(h)));
+// interim region colours: soft, cheerful and clearly apart (never gold: gold means "marked")
+export const OCCUPANT_COLORS={1:'#3d8bff',2:'#ff4a5a',3:'#ffd23f',4:'#ff9a2a',5:'#a46bff',7:'#ff69c4',8:'#1fd0c6',9:'#f4f5fb'};
+const colorOf=v=>OCCUPANT_COLORS[v]||OCCUPANT_COLORS[(v-1)%8+1]||'#ffffff';
 
-const softDot=(()=>{let t=null;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
-  const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');
-  x.fillStyle=g;x.fillRect(0,0,64,64);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};})();
-const haloTexture=(()=>{let t=null;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);
-  g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.46,'rgba(255,255,255,.04)');g.addColorStop(.6,'rgba(255,255,255,1)');g.addColorStop(.74,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');
-  x.fillStyle=g;x.fillRect(0,0,128,128);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};})();
+function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const softDot=()=>canvasTex(64,(x,s)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,s,s);});
+const haloTex=()=>canvasTex(128,(x,s)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.46,'rgba(255,255,255,.04)');g.addColorStop(.6,'rgba(255,255,255,1)');g.addColorStop(.74,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,s,s);});
+// the × of an excluded field: cream strokes with a soft dark edge, readable on grass
+const crossTex=()=>canvasTex(128,(x,s)=>{x.lineCap='round';x.translate(64,64);
+  for(const [w,c] of [[30,'rgba(20,40,10,.35)'],[20,'rgba(255,250,236,.95)']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(-34,-34);x.lineTo(34,34);x.moveTo(34,-34);x.lineTo(-34,34);x.stroke();}});
+
+// geometry helpers
+function merge(list){
+  const pos=[],nor=[];
+  for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0;pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return g;
+}
+// occupant token: a plump, soft gumdrop (base radius 1, height ~1.25)
+function tokenGeo(){
+  const prof=[[0,0],[.86,0],[.98,.06],[1,.2],[.97,.42],[.88,.66],[.72,.9],[.5,1.1],[.26,1.22],[0,1.25]].map(([x,y])=>new THREE.Vector2(x,y));
+  const g=new THREE.LatheGeometry(prof,18);g.computeVertexNormals();return g;
+}
+// cage stand-in: base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
+function cageGeo(){
+  const parts=[];
+  const ring=new THREE.TorusGeometry(1,.07,6,28);ring.rotateX(Math.PI/2);ring.translate(0,.05,0);parts.push(ring);
+  const ring2=new THREE.TorusGeometry(.98,.05,5,28);ring2.rotateX(Math.PI/2);ring2.translate(0,1.25,0);parts.push(ring2);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=new THREE.CylinderGeometry(.045,.045,1.22,5);b.translate(Math.cos(a)*.99,.65,Math.sin(a)*.99);parts.push(b);}
+  const dome=new THREE.SphereGeometry(1,16,5,0,Math.PI*2,0,Math.PI/2);dome.scale(.98,.42,.98);dome.translate(0,1.25,0);parts.push(dome);
+  const knob=new THREE.SphereGeometry(.13,10,6);knob.translate(0,1.72,0);parts.push(knob);
+  return merge(parts);
+}
 
 export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
-  // --- cage placeholder: a soft cream token (lathe: rounded peg with a little knob)
-  const prof=[[0,0],[.95,0],[1,.06],[1,.34],[.92,.44],[.62,.52],[.5,.6],[.5,.78],[.38,.9],[.2,.96],[0,.97]].map(([x,y])=>new THREE.Vector2(x,y));
-  const tokGeo=new THREE.LatheGeometry(prof,22);
-  const tokMat=new THREE.MeshStandardMaterial({color:'#fff1d2',roughness:.42,metalness:0,emissive:new THREE.Color('#5a3a10'),emissiveIntensity:.25});
-  const tokens=new THREE.InstancedMesh(tokGeo,tokMat,maxCells);tokens.count=0;tokens.frustumCulled=false;tokens.castShadow=false;tokens.name='Cage_placeholder';tokens.renderOrder=6;
-  scene.add(tokens);
-  const tokScale=new Float32Array(maxCells),tokPos=new Float32Array(maxCells*3);
-  const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
-  function writeTokens(){
-    let n=0;for(let i=0;i<maxCells;i++)if(tokScale[i]>0)n=i+1;
-    for(let i=0;i<n;i++){const s=tokScale[i];_p.set(tokPos[i*3],tokPos[i*3+1],tokPos[i*3+2]);_s.setScalar(s);_m.compose(_p,_q,_s);tokens.setMatrixAt(i,_m);}
-    tokens.count=n;tokens.instanceMatrix.needsUpdate=true;
+  const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_c=new THREE.Color();
+  // ---- occupant tokens
+  const tokMat=new THREE.MeshStandardMaterial({roughness:.32,metalness:0,envMapIntensity:.8});
+  const tokens=new THREE.InstancedMesh(tokenGeo(),tokMat,maxCells);tokens.name='Field_occupant';tokens.frustumCulled=false;tokens.castShadow=true;tokens.renderOrder=6;
+  for(let i=0;i<maxCells;i++)tokens.setColorAt(i,_c.set('#ffffff'));
+  tokens.count=0;scene.add(tokens);
+  const occ={at:[],a:new Float32Array(maxCells),dy:new Float32Array(maxCells)};
+  function writeToken(i){
+    const at=occ.at[i];if(!at)return;const a=occ.a[i],s=at.pitch*.2;
+    // gone = ducked into the grass: shrinks and sinks
+    _p.set(at.x,at.y-(1-a)*s*.9+occ.dy[i],at.z);_s.set(s*(.4+.6*a),s*a,s*(.4+.6*a));if(a<=0)_s.setScalar(0);
+    _m.compose(_p,_q,_s);tokens.setMatrixAt(i,_m);tokens.instanceMatrix.needsUpdate=true;
   }
-  // --- halo + sparkle (one each per marked field, pooled per cell)
-  const sparkTex=comicSparkTexture();
-  const halos=[],sparks=[];
+  // ---- cage stand-in
+  const cageMat=new THREE.MeshStandardMaterial({color:'#fff3d8',roughness:.38,metalness:.1,emissive:new THREE.Color('#6a4510'),emissiveIntensity:.2});
+  const cages=new THREE.InstancedMesh(cageGeo(),cageMat,maxCells);cages.name='Field_cage';cages.frustumCulled=false;cages.castShadow=true;cages.count=0;cages.renderOrder=7;scene.add(cages);
+  const cageA=new Float32Array(maxCells),cageAt=[];
+  function writeCages(){let n=0;for(let i=0;i<maxCells;i++)if(cageA[i]>0)n=i+1;
+    for(let i=0;i<n;i++){const at=cageAt[i],a=cageA[i];if(!at||a<=0){_m.makeScale(0,0,0);cages.setMatrixAt(i,_m);continue;}
+      const s=at.pitch*.28;_p.set(at.x,at.y-.01,at.z);_s.set(s*a,s*Math.min(1,a),s*a);_m.compose(_p,_q,_s);cages.setMatrixAt(i,_m);}
+    cages.count=n;cages.instanceMatrix.needsUpdate=true;}
+  // ---- × marks
+  const xMat=new THREE.MeshBasicMaterial({map:crossTex(),transparent:true,depthWrite:false,toneMapped:false});
+  const xGeo=new THREE.PlaneGeometry(1,1);xGeo.rotateX(-Math.PI/2);
+  const xs=new THREE.InstancedMesh(xGeo,xMat,maxCells);xs.name='Field_cross';xs.frustumCulled=false;xs.count=0;xs.renderOrder=8;scene.add(xs);
+  const xA=new Float32Array(maxCells),xAt=[];
+  function writeXs(){let n=0;for(let i=0;i<maxCells;i++)if(xA[i]>0)n=i+1;
+    for(let i=0;i<n;i++){const at=xAt[i],a=xA[i];if(!at||a<=0){_m.makeScale(0,0,0);xs.setMatrixAt(i,_m);continue;}
+      const s=at.pitch*.3*(.6+.4*a);_p.set(at.x,at.y+.11,at.z);_s.set(s,1,s);_m.compose(_p,_q,_s);xs.setMatrixAt(i,_m);
+      xs.setColorAt(i,_c.setScalar(a));}
+    xs.count=n;xs.instanceMatrix.needsUpdate=true;if(xs.instanceColor)xs.instanceColor.needsUpdate=true;}
+  for(let i=0;i<maxCells;i++)xs.setColorAt(i,_c.setScalar(1));
+  xMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n#ifdef USE_INSTANCING_COLOR\n diffuseColor.a*=vColor.r;diffuseColor.rgb/=max(vColor.r,1e-3);\n#endif');};
+  // ---- halo + sparkle (pooled per field)
+  const hTex=haloTex(),sparkTex=comicSparkTexture(),halos=[],sparks=[];
   function haloOf(i){
     if(!halos[i]){
-      const h=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:haloTexture(),color:new THREE.Color('#ffae2b'),transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}));
-      h.rotation.x=-Math.PI/2;h.renderOrder=8;h.visible=false;h.name='Field_halo';scene.add(h);halos[i]=h;
+      const h=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:hTex,color:new THREE.Color('#ffae2b'),transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}));
+      h.rotation.x=-Math.PI/2;h.renderOrder=9;h.visible=false;h.name='Field_halo';scene.add(h);halos[i]=h;
       const s=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0xffffff,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
-      s.visible=false;s.renderOrder=9;s.name='Field_spark';scene.add(s);sparks[i]=s;
+      s.visible=false;s.renderOrder=10;s.name='Field_spark';scene.add(s);sparks[i]=s;
     }
     return [halos[i],sparks[i]];
   }
-  // --- puffs: one points cloud
+  // ---- leaf puff: one points cloud
   const P={p:new Float32Array(maxPuff*3),v:new Float32Array(maxPuff*3),age:new Float32Array(maxPuff),life:new Float32Array(maxPuff),next:0,live:0};
   const pg=new THREE.BufferGeometry();
   const pPos=new THREE.BufferAttribute(new Float32Array(maxPuff*3),3).setUsage(THREE.DynamicDrawUsage),pCol=new THREE.BufferAttribute(new Float32Array(maxPuff*4),4).setUsage(THREE.DynamicDrawUsage);
@@ -57,31 +100,30 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
     fragmentShader:`uniform sampler2D uMap;varying vec4 vC;void main(){vec4 t=texture2D(uMap,gl_PointCoord);gl_FragColor=vec4(vC.rgb,vC.a*t.a);
       #include <colorspace_fragment>
     }`});
-  const puffs=new THREE.Points(pg,pMat);puffs.frustumCulled=false;puffs.renderOrder=7;puffs.name='Field_puff';scene.add(puffs);
+  const puffs=new THREE.Points(pg,pMat);puffs.frustumCulled=false;puffs.renderOrder=11;puffs.name='Field_puff';scene.add(puffs);
+  const LEAF=[0x4fae38,0x86c94a,0x2f8a2c,0xd8efa0].map(h=>new THREE.Color(h));
   let rs=97531;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
-  const tmpC=new THREE.Color();
-  function puff(x,y,z,size,kind,count=14){
-    const cols=PUFF[kind]||PUFF[0];
+  function puff({x,y,z,pitch},tint,count=14){
+    const size=pitch*.55;
     for(let n=0;n<count;n++){
       const i=P.next;P.next=(P.next+1)%maxPuff;if(P.life[i]<=0)P.live++;
-      const a=rnd()*Math.PI*2,r=rnd()*.32*size;
-      P.p[i*3]=x+Math.cos(a)*r;P.p[i*3+1]=y+.02*size;P.p[i*3+2]=z+Math.sin(a)*r;
+      const a=rnd()*Math.PI*2,r=rnd()*.3*size;
+      P.p[i*3]=x+Math.cos(a)*r;P.p[i*3+1]=y+.08*size;P.p[i*3+2]=z+Math.sin(a)*r;
       const sp=(.5+rnd()*.9)*size;P.v[i*3]=Math.cos(a)*sp*.9;P.v[i*3+1]=(1.1+rnd()*1.3)*size;P.v[i*3+2]=Math.sin(a)*sp*.9;
       P.age[i]=0;P.life[i]=.45+rnd()*.35;
-      tmpC.copy(cols[rnd()<.6?0:1]).offsetHSL(0,0,(rnd()-.5)*.08);
-      pCol.array[i*4]=tmpC.r;pCol.array[i*4+1]=tmpC.g;pCol.array[i*4+2]=tmpC.b;pCol.array[i*4+3]=.9;
+      _c.copy(n<3&&tint?tint:LEAF[Math.floor(rnd()*LEAF.length)]);
+      pCol.array[i*4]=_c.r;pCol.array[i*4+1]=_c.g;pCol.array[i*4+2]=_c.b;pCol.array[i*4+3]=.9;
       pSize.array[i]=(.05+rnd()*.07)*size;
     }
     pg.setDrawRange(0,maxPuff);
   }
   function update(dt){
     if(!P.live)return 0;
-    const g=4.5;
     for(let i=0;i<maxPuff;i++){
       if(P.life[i]<=0)continue;
       P.age[i]+=dt;const t=P.age[i]/P.life[i];
       if(t>=1){P.life[i]=0;P.live--;pCol.array[i*4+3]=0;continue;}
-      const o=i*3;P.v[o+1]-=g*dt*.6;const dr=Math.exp(-dt*3.2);P.v[o]*=dr;P.v[o+2]*=dr;P.v[o+1]*=Math.exp(-dt*1.2);
+      const o=i*3;P.v[o+1]-=2.7*dt;const dr=Math.exp(-dt*3.2);P.v[o]*=dr;P.v[o+2]*=dr;P.v[o+1]*=Math.exp(-dt*1.2);
       P.p[o]+=P.v[o]*dt;P.p[o+1]+=P.v[o+1]*dt;P.p[o+2]+=P.v[o+2]*dt;
       pCol.array[i*4+3]=.9*(1-t*t);
     }
@@ -90,19 +132,25 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
     return P.live;
   }
   return {
-    get alive(){return P.live;},update,puff,
-    // a: 0..1 appearance (animated by the board); at (x, y, z) world, pitch = cell size
-    marked(i,a,{x,y,z,pitch}){
-      tokScale[i]=a>0?pitch*.2*a:0;tokPos[i*3]=x+pitch*.0;tokPos[i*3+1]=y;tokPos[i*3+2]=z+pitch*.02;writeTokens();
+    get alive(){return P.live;},update,tokens,cages,
+    setOccupant(i,value,at){occ.at[i]=at;occ.a[i]=1;occ.dy[i]=0;tokens.setColorAt(i,_c.set(colorOf(value)));tokens.instanceColor.needsUpdate=true;if(i+1>tokens.count)tokens.count=i+1;writeToken(i);},
+    occupant(i,a,dy=0){if(occ.a[i]===Math.max(0,a)&&occ.dy[i]===dy)return;occ.a[i]=Math.max(0,a);occ.dy[i]=dy;writeToken(i);},
+    marked(i,a,at){
+      cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();
       const [h,s]=haloOf(i);h.visible=s.visible=a>0;
-      h.position.set(x,y+pitch*.02,z);h.scale.setScalar(pitch*1.5);h.material.opacity=.85*Math.min(1,a);
-      s.position.set(x-pitch*.24,y+pitch*.32,z-pitch*.2);s.scale.setScalar(pitch*.5*Math.min(1.2,a));s.material.rotation=a*2;
+      h.position.set(at.x,at.y+.03,at.z);h.scale.setScalar(at.pitch*1.45);h.material.opacity=.9*Math.min(1,a);
+      s.position.set(at.x-at.pitch*.22,at.y+at.pitch*.5,at.z-at.pitch*.15);s.scale.setScalar(at.pitch*.45*Math.min(1.2,a));s.material.rotation=a*2;
     },
-    excluded(i,kind,{x,y,z,pitch},instant){if(!instant)puff(x,y,z,pitch,kind);},
-    restored(){},
-    clear(){tokScale.fill(0);writeTokens();for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.live=0;pg.setDrawRange(0,0);},
+    excluded(i,a,at,instant){xA[i]=Math.max(0,a);xAt[i]=at;writeXs();if(!instant&&a>0&&a<.2&&!xAt[i].puffed){xAt[i].puffed=true;puff(at,tokens.instanceColor?_c.fromArray(tokens.instanceColor.array,i*3).clone():null);}if(a<=0&&xAt[i])xAt[i].puffed=false;},
+    clear(){occ.at.length=0;occ.a.fill(0);tokens.count=0;cageA.fill(0);cages.count=0;xA.fill(0);xs.count=0;
+      for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.live=0;pg.setDrawRange(0,0);},
     // compile helper: everything visible once at level load (links the programs)
-    warm(on){tokens.count=on?1:0;if(on){_m.makeScale(.0001,.0001,.0001);tokens.setMatrixAt(0,_m);tokens.instanceMatrix.needsUpdate=true;}const [h,s]=haloOf(0);h.visible=s.visible=on;pg.setDrawRange(0,on?1:0);if(!on)writeTokens();},
+    warm(on){
+      cages.count=xs.count=on?1:0;
+      if(on){_m.makeScale(1e-4,1e-4,1e-4);cages.setMatrixAt(0,_m);xs.setMatrixAt(0,_m);cages.instanceMatrix.needsUpdate=xs.instanceMatrix.needsUpdate=true;}
+      const [h,s]=haloOf(0);h.visible=s.visible=on;pg.setDrawRange(0,on?1:0);
+      if(!on){writeCages();writeXs();}
+    },
     setPointScale(v){pMat.uniforms.uScale.value=v;},
   };
 }
