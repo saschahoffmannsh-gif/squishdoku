@@ -1,6 +1,6 @@
 # SquishDoku animal-1 pipeline: decimate (2 LODs) + eyelids + armature + weights + clips -> GLB (webp 1024)
 # Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/animal-rig.py -- src/models/animal-1.glb   (source: /workspace/squish-doku-refs/animals/animal-1.glb)
-import bpy,bmesh,mathutils,math,numpy as np,sys
+import os,bpy,bmesh,mathutils,math,numpy as np,sys
 from mathutils import Vector,Quaternion,Matrix
 OUT=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/animal-1.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -76,7 +76,7 @@ def decimate(o,tris):
   bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='dec')
   o.data.calc_loop_triangles();print(o.name,'tris',len(o.data.loop_triangles))
 lod0=dup('animal_lod0');lod1=dup('animal_lod1')
-decimate(lod0,int(sys.argv[-2]) if len(sys.argv)>3 and sys.argv[-2].isdigit() else 5200);decimate(lod1,1500)
+decimate(lod0,int(sys.argv[-2]) if len(sys.argv)>3 and sys.argv[-2].isdigit() else 5200);decimate(lod1,int(os.environ.get("LOD1","1100")))
 bpy.data.objects.remove(src)
 # ---------- eyelids: a fur cap per eye; rest pose = open (rotated up into the head), blink rotates it down ----------
 def lid(o,e,s,rings,segs):
