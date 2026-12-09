@@ -15,7 +15,7 @@ export const REGION_ANIMALS={
   5:{model:'animal-1',tint:'#a46bff'},7:{model:'animal-1',tint:'#ff69c4'},8:{model:'animal-1',tint:'#1fd0c6'},9:{model:'animal-1',tint:'#f4f5fb'},
 };
 const regionOf=v=>REGION_ANIMALS[v]||REGION_ANIMALS[(v-1)%8+1]||REGION_ANIMALS[1];
-const SIZE=.62;          // animal height in field pitches
+const SIZE=.78;          // ~26% bigger than the first version (.62)         // animal height in field pitches
 const LEAN=-.55;         // lean back toward the (steep) board camera so the faces read, like looking up at the player
 const IDLE_CLIPS=['idle'];
 
@@ -89,7 +89,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
     const bones=M.boneNames.map(n=>root.name===n?root:root.getObjectByName(n));
     const mixer=new THREE.AnimationMixer(holder),act={};
     for(const k in M.clips)act[k]=mixer.clipAction(M.clips[k]);
-    A=herd.animals[i]={holder,root,bones,mixer,act,at:null,a:1,dy:0,mark:0,cur:null,busy:0,blinkIn:1+rnd()*4,yaw:(rnd()-.5)*.5,dirty:true,live:false,hopIn:0};
+    A=herd.animals[i]={holder,root,bones,mixer,act,at:null,a:1,dy:0,mark:0,cur:null,busy:0,blinkIn:1+rnd()*4,yaw:0,seed:((i+1)*2654435761)>>>0,wk:{kind:'pause',t:0,dur:1+rnd()*3,yaw0:0,yaw1:0,x0:0,z0:0,x1:0,z1:0,steps:2},ox:0,oz:0,roll:0,wdY:0,dirty:true,live:false,hopIn:0};
     mixer.addEventListener('finished',e=>{if(e.action===act.blink){if(A.dbl){A.dbl=false;act.blink.reset().play();}return;}
       if(e.action===act.hop){A.busy=0;play(A,'idle',.25);}});
     const idle=act.idle;idle.play();idle.time=rnd()*idle.getClip().duration;idle.timeScale=.85+rnd()*.3;A.cur='idle';
@@ -108,14 +108,48 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
     for(let b=0;b<nB;b++){_m.multiplyMatrices(A.bones[b].matrixWorld,M.boneInverses[b]);_m.premultiply(M.bindInv).multiply(M.bind);d.set(_m.elements,o+b*16);}
     herd.boneTex.needsUpdate=true;
   }
+  // ---- wandering idle (Sascha: "sich etwas bewegen auf ihrem Rasterfeld ... Alle ein wenig anders. Soll lebendig wirken.")
+  // A seeded little state machine per animal: pause → look around (eased turn) / shuffle a step or two within the
+  // cell (waddle) / tiny hop → pause → back toward the camera. Mostly facing the camera on average, calm, desynchronised.
+  const ar=(A)=>{A.seed=(A.seed*1664525+1013904223)>>>0;return A.seed/4294967296;};
+  const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const clamp=(v,l)=>Math.max(-l,Math.min(l,v));
+  const RANGE=.07; // max offset from the cell centre, in pitches
+  function nextWander(A){
+    const w=A.wk,r=ar(A);
+    w.yaw0=A.yaw;w.x0=A.ox;w.z0=A.oz;w.t=0;
+    if(w.kind!=='pause'&&ar(A)<.55){w.kind='pause';w.dur=1.2+ar(A)*3.2;return;}
+    if(r<.42){ // look around: turn left or right, sometimes glance at a neighbour
+      const big=ar(A)<.3,ang=(big?.55:.3)*(.6+ar(A)*.4);w.kind='turn';w.yaw1=clamp((ar(A)<.5?-1:1)*ang,.8);w.dur=.5+ar(A)*.4;
+    }else if(r<.62){ // face the camera again
+      w.kind='turn';w.yaw1=(ar(A)-.5)*.12;w.dur=.5+ar(A)*.4;
+    }else if(r<.86){ // shuffle a small step within the cell, then drift back toward the centre
+      w.kind='shuffle';const back=ar(A)<.35;
+      w.x1=back?A.ox*.2:clamp(A.ox+(ar(A)-.5)*.1,RANGE);w.z1=back?A.oz*.2:clamp(A.oz+(ar(A)-.5)*.08,RANGE*.8);
+      w.yaw1=clamp(Math.atan2(w.x1-A.ox,-(w.z1-A.oz))*.35+A.yaw*.3,.6);w.dur=.7+ar(A)*.5;w.steps=2+Math.floor(ar(A)*2);
+    }else{ // tiny hop on the spot
+      w.kind='hop';w.dur=.55;w.yaw1=A.yaw*.6;
+    }
+  }
+  function wander(A,dt){
+    const w=A.wk;w.t+=dt;if(w.t>=w.dur){nextWander(A);return;}
+    const e=easeIO(Math.min(1,w.t/w.dur));
+    A.yaw=w.yaw0+(w.yaw1-w.yaw0)*e;
+    if(w.kind==='shuffle'){A.ox=w.x0+(w.x1-w.x0)*e;A.oz=w.z0+(w.z1-w.z0)*e;A.roll=Math.sin(w.t/w.dur*Math.PI*2*w.steps)*.07*Math.sin(e*Math.PI);}
+    else{A.roll*=Math.exp(-dt*8);}
+    if(w.kind==='hop'){const t=w.t/w.dur;A.wdY=Math.sin(t*Math.PI)*.06*(1-.25*Math.cos(t*Math.PI*2));}else A.wdY*=Math.exp(-dt*8);
+  }
+  function settle(A,dt){ // reactions (cage, duck, cheer): ease back to the centre, facing the camera
+    const k=Math.exp(-dt*5);A.ox*=k;A.oz*=k;A.roll*=k;A.wdY*=k;A.yaw*=k;A.wk.kind='pause';A.wk.t=0;A.wk.dur=1.5;
+  }
   function writeInst(i){
     const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.a,s=at.pitch*SIZE;
     // model origin = body centre (feet at -0.5): stand on the feet, leaning back around them toward the camera
-    const h=.5*s*a;_p.set(at.x,at.y-.004-(1-a)*s*.55+A.dy+h*Math.cos(LEAN),at.z+h*Math.sin(LEAN));
+    const h=.5*s*a;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(LEAN),at.z+A.oz*at.pitch+h*Math.sin(LEAN));
     _s.set(s*(.5+.5*a),s*a,s*(.5+.5*a));if(a<=0)_s.setScalar(0);
-    _e.set(LEAN,A.yaw-Math.PI/2,0,'XYZ');_qi.setFromEuler(_e);
+    _e.set(LEAN,A.yaw-Math.PI/2,A.roll,'XYZ');_qi.setFromEuler(_e);
     _m.compose(_p,_qi,_s);herd.mesh.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=true;
-    const r=s*.62*(.4+.6*a);_p.set(at.x,at.y+.004,at.z+s*.04);_s.set(r,1,r*.85);if(a<=0)_s.setScalar(0);
+    const r=s*.62*(.4+.6*a);_p.set(at.x+A.ox*at.pitch,at.y+.004,at.z+A.oz*at.pitch+s*.04);_s.set(r,1,r*.85);if(a<=0)_s.setScalar(0);
     _m.compose(_p,_q0,_s);shadow.setMatrixAt(i,_m);shadow.instanceMatrix.needsUpdate=true;
   }
   const api={
@@ -156,7 +190,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
       let step=dt;
       if(!busy){if(!herd.idleHz)return false;herd.idleAcc+=dt;if(herd.idleAcc<1/herd.idleHz)return false;step=herd.idleAcc;}
       herd.idleAcc=0;
-      for(let i=0;i<herd.animals.length;i++){const A=herd.animals[i];if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;A.mixer.update(step);writeRig(i);}
+      for(let i=0;i<herd.animals.length;i++){const A=herd.animals[i];if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;
+        if(A.cur==='idle'&&!A.mark&&A.a>.999)wander(A,step);else settle(A,step);
+        A.mixer.update(step);writeRig(i);writeInst(i);}
       return true;
     },
     setIdleHz(v){herd.idleHz=v;},
