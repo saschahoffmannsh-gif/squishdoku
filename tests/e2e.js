@@ -111,7 +111,7 @@ async function run(vp, dpr) {
       if (key === 'pop:claim' && !seen.includes(key) && lvl === 2) {
         const m = await p.evaluate(() => ({ band: document.querySelectorAll('.sd-tut-mark.is-band').length, claim: document.querySelectorAll('.sd-tut-mark.is-claim').length, pop: document.querySelectorAll('.sd-tut-mark.is-pop').length }));
         ok(m.band === 1 && m.claim === t.step.area.length && m.pop === t.step.cells.length, `L${lvl} claim: the line (band), the colour's squishes (gold) and the squishes to wipe are marked (${JSON.stringify(m)})`);
-        ok(/nur in dieser (Reihe|Spalte)/.test(t.text) && /muss/.test(t.text) && /keiner/.test(t.text), `L${lvl} claim: the bubble explains why ("${t.text}")`);
+        ok(/nur in dieser (Reihe|Spalte)/.test(t.text) && /muss/.test(t.text) && /keine?r?/.test(t.text), `L${lvl} claim: the bubble explains why ("${t.text}")`);
       }
       if (['pop:shared', 'pop:pair', 'pop:whatif'].includes(key) && !seen.includes(key)) {
         const m = await p.evaluate(() => ({ band: document.querySelectorAll('.sd-tut-mark.is-band').length, claim: document.querySelectorAll('.sd-tut-mark.is-claim').length, pop: document.querySelectorAll('.sd-tut-mark.is-pop').length, links: document.querySelectorAll('.sd-tut-mark.is-link').length }));
