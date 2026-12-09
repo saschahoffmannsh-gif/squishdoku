@@ -59,7 +59,7 @@ export function createBoard3D(host){
       cells.push(cl);cl.at=groundOf(cl);
       fx.setOccupant(cl.i,value,cl.at);
     }
-    HU=(pitch*.2*1.25+.03)/1.2;
+    HU=(pitch*.25+.03)/1.2;
     prewarm();
     requestFrame({shadows:true});
   }

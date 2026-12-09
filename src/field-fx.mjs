@@ -27,9 +27,9 @@ function merge(list){
   for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0;pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return g;
 }
-// occupant token: a plump, soft gumdrop (base radius 1, height ~1.25)
+// occupant token: a soft jelly gumdrop dome (base radius 1, height 1)
 function tokenGeo(){
-  const prof=[[0,0],[.86,0],[.98,.06],[1,.2],[.97,.42],[.88,.66],[.72,.9],[.5,1.1],[.26,1.22],[0,1.25]].map(([x,y])=>new THREE.Vector2(x,y));
+  const prof=[[0,0],[.9,0],[.99,.05],[1,.18],[.98,.36],[.92,.56],[.8,.74],[.62,.88],[.36,.97],[0,1.0]].map(([x,y])=>new THREE.Vector2(x,y));
   return new THREE.LatheGeometry(prof,18); // lathe normals are smooth across the seam (no computeVertexNormals)
 }
 // cage stand-in: base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
@@ -52,7 +52,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
   tokens.count=0;scene.add(tokens);
   const occ={at:[],a:new Float32Array(maxCells),dy:new Float32Array(maxCells)};
   function writeToken(i){
-    const at=occ.at[i];if(!at)return;const a=occ.a[i],s=at.pitch*.2;
+    const at=occ.at[i];if(!at)return;const a=occ.a[i],s=at.pitch*.25;
     // gone = ducked into the grass: shrinks and sinks
     _p.set(at.x,at.y-(1-a)*s*.9+occ.dy[i],at.z);_s.set(s*(.4+.6*a),s*a,s*(.4+.6*a));if(a<=0)_s.setScalar(0);
     _m.compose(_p,_q,_s);tokens.setMatrixAt(i,_m);tokens.instanceMatrix.needsUpdate=true;
