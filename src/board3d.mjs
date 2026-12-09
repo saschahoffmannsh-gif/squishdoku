@@ -15,7 +15,7 @@ import {createContactSolver} from '../vendor/squish-attack/game/dense-contacts.m
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
 import {createFusion} from '../vendor/squish-attack/game/fusion.mjs?v=launch-26';
-import {makeCookie,createCrumbs,warmSet,cutSlot,releaseSlot,COOKIE_TOP} from './cookies3d.mjs';
+import {makeSoap,createCubes,warmSet,SOAP_TOP} from './soaps3d.mjs?v=so1';
 
 const P=PARAMETERS;
 // Same press/drag/release/wobble springs as squish-graphics.js (Vh/Gh/Wh/bl),
@@ -64,14 +64,15 @@ export function createBoard3D(host){
     get paused(){return false;},get time(){return clock;},
     disposeGel,job(job){jobs.push(job);requestFrame();return job;},cancelJobs(){jobs.splice(0).forEach(j=>j.cancel?.());}};
   const fusion=createFusion({internals,graphics});
-  const crumbs=createCrumbs(scene,camera);
-  // crumbs slide on the plane the cookies lie on; it fills the whole screen (Sascha), so it has no edge:
-  // they trickle downhill until they leave the bottom of the screen and are recycled
-  crumbs.setPlate({y:P.board.top+.005,hx:1e6,hz:1e6}); // pooled crumb particles of popped cookies (in the scene from the start: linked by the prewarm)
+  // pooled soap cubes of popped soaps (in the scene from the start: linked by the prewarm). They slide on the
+  // plane the soaps lie on; it fills the whole screen (Sascha), so it has no edge: they tumble downhill until
+  // they leave the bottom of the screen and are recycled
+  const cubes=createCubes(scene,camera);
+  cubes.setPlate({y:P.board.top+.005});
 
   // ---------- board layout ----------
   let N=5,pitch=P.board.pitch,k=1,cells=[],size=1,Y0=P.board.top-.02,HU=.3;
-  // cookies: Y0 = underside on the glass, HU = height unit (lift 1.2 = cookie top, like the old gel height)
+  // soaps: Y0 = underside on the glass, HU = height unit (lift 1.2 = soap top, like the old gel height)
   const SPACING=1.03, BODY=.93; // body footprint relative to pitch (small glass gaps between squishes)
   function cellPos(r,c){return new THREE.Vector3((c-(N-1)/2)*pitch,P.board.floor,(r-(N-1)/2)*pitch);}
   function disposeGel(s){s.group.traverse(o=>{o.geometry?.dispose?.();for(const m of [].concat(o.material||[]))m.dispose?.();o.customDepthMaterial?.dispose?.();});scene.remove(s.group);}
@@ -91,15 +92,13 @@ export function createBoard3D(host){
   const dull=(col,f)=>{const g=col.r*.3+col.g*.59+col.b*.11;return new THREE.Color(g,g,g).lerp(col,.35).lerp(NAVY,f);};
 
   const GOLD=new THREE.Color('#ffd23f'),WARM_HI=new THREE.Color('#ff9800'),WARM_LO=new THREE.Color('#c24a06');
-  // shared per-animal material variants (normal / golden lit / red wrong): a swap, no per-cell materials
+  // shared per-sort material variants (normal / golden lit / red wrong): a swap, no per-cell materials
   function setBodyTone(cell,mode){cell.s.ck.tone(mode==='popped'?'normal':mode);requestFrame();}
-  // cookie motion: press squash, lean along the finger, spring back with a little wobble (replaces the gel solver)
-  const CRUMBLE_T=.55; // s for the crumble edge to cross a cookie
-  function endCrumble(cl){const sl=cl.dissolve;if(!sl)return;cl.dissolve=null;releaseSlot(sl);const ck=cl.s.ck;ck.inner.visible=false;ck.body.castShadow=true;ck.tone('normal');requestFrame({shadows:true});}
-  // a crumbled cookie has nothing left to wobble: stop its springs so idle frames end with the crumble
+  // soap motion: press squash, lean along the finger, spring back with a little wobble (replaces the gel solver)
+  // a broken soap has nothing left to wobble: stop its springs so idle frames end with the break
   function calm(s){const p=s.press,t=s.tilt;s.amplitude=0;p.held=p.releaseQueued=false;p.compression=p.velocity=0;t.x=t.z=t.vx=t.vz=0;s.ck.inner.scale.set(1,1,1);s.ck.inner.rotation.set(0,0,0);}
-  function cookieLive(s){const p=s.press,t=s.tilt;return s.amplitude>.02||p.held||p.releaseQueued||p.compression!==0||p.velocity!==0||t.x!==0||t.z!==0||t.vx!==0||t.vz!==0;}
-  function updateCookie(s,dt){
+  function soapLive(s){const p=s.press,t=s.tilt;return s.amplitude>.02||p.held||p.releaseQueued||p.compression!==0||p.velocity!==0||t.x!==0||t.z!==0||t.vx!==0||t.vz!==0;}
+  function updateSoap(s,dt){
     const p=s.press,t=s.tilt;dt=Math.min(dt,1/30);
     if(p.releaseQueued){p.held=false;p.releaseQueued=false;p.velocity-=1.4;s.amplitude=Math.max(s.amplitude,.3);}
     const target=p.held?.11:0,K=p.held?320:210,C=p.held?30:10;
@@ -116,11 +115,11 @@ export function createBoard3D(host){
 
   function build(level,colorOf){
     const old=clear(true);
-    N=level.N;pitch=P.board.pitch*5/N*SPACING;k=5/N*BODY/.96;size=pitch*.5;HU=COOKIE_TOP*size/1.2;
+    N=level.N;pitch=P.board.pitch*5/N*SPACING;k=5/N*BODY/.96;size=pitch*.5;HU=SOAP_TOP*size/1.2;
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){
       const value=colorOf(level.regions[r].charCodeAt(c)-97);ensureColor(value);
-      // set F cookie of the region's animal (shared geometry/materials); `s` keeps the squish interface
-      const ck=makeCookie(value);
+      // the region's soap sort (shared geometry/materials); `s` keeps the squish interface
+      const ck=makeSoap(value);
       const s={ck,group:ck.group,body:ck.body,value,amplitude:0,wt:Math.random()*9,forceUpdate:false,label:{visible:false},tilt:{x:0,z:0,vx:0,vz:0},
         press:{held:false,releaseQueued:false,age:0,compression:0,velocity:0,hasSwipe:false,dragX:0,dragZ:0,inputX:0,inputZ:0,swipeVX:0,swipeVZ:0,swipeX:0,swipeZ:0,directionX:0,directionZ:0}};
       s.group.name=`HUD_cell_${r}_${c}`;
@@ -135,6 +134,7 @@ export function createBoard3D(host){
       splat.rotation.x=-Math.PI/2;splat.rotation.z=Math.random()*Math.PI*2;splat.position.copy(cellPos(r,c));splat.position.y=P.board.top+.015;splat.scale.setScalar(pitch*.98);splat.renderOrder=2;splat.visible=false;scene.add(splat);
       cells.push({r,c,value,s,halo,spark,splat,state:'normal',anim:null});
     }
+    cubes.setGrid(N,pitch,.47);for(const cl of cells)cubes.setTop(cl.r,cl.c,Y0+SOAP_TOP*size);
     prewarm();
     disposeCells(old);
     requestFrame({shadows:true});
@@ -143,11 +143,11 @@ export function createBoard3D(host){
   // pop (fusion skin/drop/flash) programs at level load so the first glow or pop does not hitch.
   // The warm holder (tiny, 80 units under the table) stays in the scene: disposing it would free the
   // pop programs again (three.js releases a program with its last material), and the first real pop would relink.
-  let warmOn=false;const warmed=new Set(); // animals whose looks are linked already (materials are shared and never freed)
+  let warmOn=false;const warmed=new Set(); // soap sorts whose looks are linked already (materials are shared and never freed)
   function prewarm(){
     const glowOn=cells.length?cells[0]:null;
     if(glowOn){glowOn.halo.visible=glowOn.spark.visible=glowOn.splat.visible=true;}
-    // a hidden set of every cookie look (lit, wrong, crumbled) of this level's animals: links the
+    // a hidden set of every soap look (normal, lit, wrong) of this level's sorts: links the
     // programs and uploads the textures now; the materials are shared and kept, so it can go again.
     let warm=null;
     const fresh=[...new Set(cells.map(c=>c.value))].filter(v=>!warmed.has(v));
@@ -161,8 +161,7 @@ export function createBoard3D(host){
   // three.js releases a shader program with its last material, so disposing first made every
   // level start relink all squish/glow/splat programs (the bulk of a level start on a phone).
   function clear(keep=false){
-    jobs.splice(0).forEach(j=>j.cancel?.());fusion.clear();crumbs.clear();
-    for(const cl of cells)if(cl.dissolve){cl.anim=null;endCrumble(cl);}
+    jobs.splice(0).forEach(j=>j.cancel?.());fusion.clear();cubes.clear();
     const old=cells;cells=[];
     if(keep){for(const cell of old){cell.s.group.visible=cell.halo.visible=cell.spark.visible=cell.splat.visible=false;}}
     else disposeCells(old);
@@ -247,7 +246,7 @@ export function createBoard3D(host){
     },done);
   }
   const api={
-    graphics,fusion,crumbs,SEQ,get N(){return N;},get cells(){return cells;},
+    graphics,fusion,cubes,SEQ,get N(){return N;},get cells(){return cells;},
     build,clear,pick,worldOf,screenOf,boardRect,frameRect,cellAt,requestFrame,
     press(r,c){const cl=cellAt(r,c);if(cl.state==='popped')return;press(cl.s);requestFrame();},
     drag(r,c,x,z){const cl=cellAt(r,c);drag(cl.s,x/k,z/k);requestFrame();},
@@ -262,15 +261,11 @@ export function createBoard3D(host){
       cl.state='popped';cl.s.press.held=false;cl.s.press.releaseQueued=false;
       setBodyTone(cl,'popped');cl.s.value=cl.value;
       cl.halo.visible=false;cl.spark.visible=false;
-      // the cookie crumbles away from the top (far side) down to the bottom edge: a clip edge moves over it
-      // and sheds crumbs along the way, which trickle down out of the screen; then the cell is empty glass
-      const ck=cl.s.ck,amt=Math.max(.6,Math.min(1.4,amount||1)),slot=cutSlot();calm(cl.s);setScale(cl,1,1);
-      if(!slot){try{crumbs.emit(ck,{amount:amt});}catch(e){console.warn('crumbs',e);}ck.inner.visible=false;requestFrame({shadows:true});return true;}
-      slot.print.map=ck.K.map;ck.body.material=slot.dough;ck.print.material=slot.print;ck.body.castShadow=false;cl.dissolve=slot;
-      const bb=ck.K.bodyGeo.boundingBox,z0=bb.min.z-.02,z1=bb.max.z+.02;let prev=z0;
-      slot.dough.userData.cut.value=slot.print.userData.cut.value=z0;requestFrame({shadows:true});
-      animate(cl,CRUMBLE_T,t=>{const z=z0+(z1-z0)*t;slot.dough.userData.cut.value=slot.print.userData.cut.value=z;
-        try{crumbs.emit(ck,{amount:amt*(z-prev)/(z1-z0),z0:prev,z1:z});}catch(e){}prev=z;},()=>endCrumble(cl));
+      // the soap falls apart into its small cubes (Soap Shop's cut): they come loose in a quick wave from the
+      // far side (top of the screen) to the near side, tumble down the tilted table and leave the screen
+      const ck=cl.s.ck;calm(cl.s);setScale(cl,1,1);
+      cubes.setTop(r,c,-1);try{cubes.emit(ck,{amount});}catch(e){console.warn('cubes',e);}
+      ck.inner.visible=false;requestFrame({shadows:true});
       return true;
     },
     // Tap/swipe pop (Sascha's sequence): 1 squash flat under the finger, 2 spring back up with a
@@ -292,13 +287,12 @@ export function createBoard3D(host){
       return true;
     },
     // start state "already popped" (tutorial): empty glass without the burst
-    vanish(r,c){const cl=cellAt(r,c);if(cl.dissolve){cl.anim=null;endCrumble(cl);}cl.state='popped';setBodyTone(cl,'popped');cl.halo.visible=false;cl.spark.visible=false;cl.anim=null;const ck=cl.s.ck;calm(cl.s);ck.inner.visible=false;setScale(cl,1,1);requestFrame({shadows:true});},
+    vanish(r,c){const cl=cellAt(r,c);cubes.setTop(r,c,-1);cl.state='popped';setBodyTone(cl,'popped');cl.halo.visible=false;cl.spark.visible=false;cl.anim=null;const ck=cl.s.ck;calm(cl.s);ck.inner.visible=false;setScale(cl,1,1);requestFrame({shadows:true});},
     restore(r,c){
       const cl=cellAt(r,c);
       if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);wobble(cl.s,.4);requestFrame();return;}
       if(cl.state!=='popped')return;
-      if(cl.dissolve){cl.anim=null;endCrumble(cl);}
-      cl.state='normal';setBodyTone(cl,'normal');cl.s.value=cl.value;cl.anim=null;cl.s.ck.inner.visible=true;cl.s.group.visible=true;setScale(cl,.25,.25);
+      cl.state='normal';setBodyTone(cl,'normal');cl.s.value=cl.value;cl.anim=null;cl.s.ck.inner.visible=true;cubes.setTop(r,c,Y0+SOAP_TOP*size);cl.s.group.visible=true;setScale(cl,.25,.25);
       animate(cl,.3,t=>{const e=backOut(t);setScale(cl,.25+.75*e,.25+.75*e);},()=>{setScale(cl,1,1);wobble(cl.s,.6);});requestFrame({shadows:true});
     },
     glow(r,c,on){
@@ -324,11 +318,11 @@ export function createBoard3D(host){
       const dt=Math.min(P.motion.maximumFrameDelta,Math.max(0,wall));clock+=dt;
       for(let i=jobs.length-1;i>=0;i--)if(jobs[i].update(clock,dt))jobs.splice(i,1);
       let active=jobs.length>0;
-      if(crumbs.alive){crumbs.update(dt);active=true;}
+      if(cubes.alive){cubes.update(dt);active=true;}
       for(const cl of cells){
         if(cl.anim){const t=Math.min(1,(clock-cl.anim.t0)/cl.anim.dur);cl.anim.fn(t);if(t>=1){const d=cl.anim.done;cl.anim=null;d?.();}active=true;}
         const s=cl.s;
-        if(cookieLive(s)||s.forceUpdate){s.forceUpdate=false;updateCookie(s,dt);active=true;}
+        if(soapLive(s)||s.forceUpdate){s.forceUpdate=false;updateSoap(s,dt);active=true;}
       }
       graphics.quality?.update?.(wall,now/1000,!active,renderedLast);
       if(active)dirty=true;

@@ -1,18 +1,18 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs';
-import {cookiesReady} from './cookies3d.mjs';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=so1';
+import {soapsReady} from './soaps3d.mjs?v=so1';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=ck10';
+import {createCrumbleSound} from './crumble-sound.mjs?v=so1';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=ck10';
+import {createAdRhythm} from './ad-rhythm.mjs?v=so1';
 import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=ck10';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=so1';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -124,7 +124,7 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=ck10')).json();
+const levels=await (await fetch('src/levels.json?v=so1')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
   'Halte einen Keks kurz <b>gedrückt</b> – richtig gewählt, <b>leuchtet</b> er!',
@@ -465,8 +465,8 @@ function beginLevel(id,L=levels[id-1]){
     // game screen first (the tap answers at once), build the table right after that frame is painted.
     setLevelCard(id,L);$('glow-total').textContent=L.N;$('glow-count').textContent=0;$('timer-text').textContent='0:00';
     $('hint').innerHTML=hintFor(id);
-    // (the cookie textures were already loading since startup: the first board shows complete, no pop-in)
-    starting=true;Promise.all([TUBE?0:cookiesReady.catch(e=>console.warn('cookies',e)),new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))]).then(()=>{starting=false;if(!game.hidden)beginLevel(id,L);});
+    // (the soap looks were already being prepared since startup: the first board shows complete, no pop-in)
+    starting=true;Promise.all([TUBE?0:soapsReady.catch(e=>console.warn('soaps',e)),new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))]).then(()=>{starting=false;if(!game.hidden)beginLevel(id,L);});
     return;
   }
   ensureBoard();

@@ -19,17 +19,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   // instrument: wall interval between rendered frames + JS time inside each animation frame
   await p.evaluate(() => {
-    const W = window.__perf = { frames: [], js: [], long: [] };
+    const W = window.__perf = { frames: [], js: [], long: [], phys: [] };
+    // particle physics (cookie crumbs / soap cubes) runs before render: timed separately
+    const pp = SquishDoku.board.cubes || SquishDoku.board.crumbs; if (pp) { const ou = pp.update.bind(pp); pp.update = dt => { const t = performance.now(); const r = ou(dt); W.phys.push(performance.now() - t); return r; }; }
     const gfx = SquishDoku.board.graphics, orig = gfx.render.bind(gfx); let lastR = 0;
     gfx.render = dt => { const t0 = performance.now(); const r = orig(dt); const t1 = performance.now(); W.js.push(t1 - t0); if (lastR) W.frames.push(t0 - lastR); lastR = t0; return r; };
     try { new PerformanceObserver(l => l.getEntries().forEach(e => W.long.push(e.duration))).observe({ entryTypes: ['longtask'] }); } catch {}
   });
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
   const pos = (r, c) => p.evaluate(([r, c]) => { const s = SquishDoku.board.screenOf(r, c); return { x: s.x, y: s.y }; }, [r, c]);
-  const reset = () => p.evaluate(() => { const W = window.__perf; W.frames.length = W.js.length = W.long.length = 0; });
+  const reset = () => p.evaluate(() => { const W = window.__perf; W.frames.length = W.js.length = W.long.length = W.phys.length = 0; });
   const stats = name => p.evaluate(name => {
     const W = window.__perf, q = (a, x) => { const s = [...a].sort((m, n) => m - n); return s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * x))].toFixed(1) : 0; };
-    return { phase: name, renderedFrames: W.js.length, jsPerFrameMs: { p50: q(W.js, .5), p95: q(W.js, .95), max: q(W.js, 1) }, frameIntervalMs: { p50: q(W.frames, .5), p95: q(W.frames, .95), max: q(W.frames, 1) }, longTasks: W.long.length, longestTaskMs: +(Math.max(0, ...W.long)).toFixed(0) };
+    return { phase: name, renderedFrames: W.js.length, jsPerFrameMs: { p50: q(W.js, .5), p95: q(W.js, .95), max: q(W.js, 1) }, physPerFrameMs: { p50: q(W.phys, .5), p95: q(W.phys, .95), max: q(W.phys, 1) }, frameIntervalMs: { p50: q(W.frames, .5), p95: q(W.frames, .95), max: q(W.frames, 1) }, longTasks: W.long.length, longestTaskMs: +(Math.max(0, ...W.long)).toFixed(0) };
   }, name);
   const sol = await p.evaluate(() => SquishDoku.state.L.solution);
   const prog = () => p.evaluate(() => SquishDoku.board.graphics.renderer.info.programs.length);
