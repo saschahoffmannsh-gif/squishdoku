@@ -157,7 +157,7 @@ Object.assign(TXT, {
 // Kicker über der Sprechblase
 const KICK = { touch: 'Anleitung', claim: 'Profi-Trick', recap: 'Lösungsweg', shared: 'Kreuzfeuer', pair: 'Doppel-Trick', whatif: 'Was wäre wenn' };
 const FALLBACK = 'Halte die Seife, auf die ich zeige.';
-const OUCH = 'Autsch! Der durfte nicht – das kostet ein <b>Herz</b>. Folge der Hand!';
+const OUCH = 'Autsch! Die durfte nicht – das kostet ein <b>Herz</b>. Folge der Hand!';
 
 export function createTutorial({ stage, board, getS }) {
   const layer = document.createElement('div'); layer.className = 'sd-tut-layer'; layer.setAttribute('aria-hidden', 'true');
