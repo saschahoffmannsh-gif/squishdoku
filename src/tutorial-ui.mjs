@@ -7,8 +7,8 @@ const T = window.SquishTutorial;
 // Eigene Mini-Animationen (Squish-Icons) statt Gitter: Farbe → einer leuchtet, der Rest ploppt;
 // Reihe & Spalte → Kreuz ploppt; Berühren → ein zweiter Leuchter rückt heran und wird rot.
 export const RULES = [
-  { key: 'reg', label: '1 Leuchter pro Farbe', tip: 'Jede <b>Farbe</b> hat genau <b>einen</b> Leuchter – die anderen Kekse dieser Farbe können weg.' },
-  { key: 'rowcol', label: '1 pro Reihe & Spalte', tip: 'In jeder <b>Reihe</b> und jeder <b>Spalte</b> leuchtet genau <b>ein</b> Keks.' },
+  { key: 'reg', label: '1 Leuchter pro Farbe', tip: 'Jede <b>Farbe</b> hat genau <b>einen</b> Leuchter – die anderen Seifen dieser Farbe können weg.' },
+  { key: 'rowcol', label: '1 pro Reihe & Spalte', tip: 'In jeder <b>Reihe</b> und jeder <b>Spalte</b> leuchtet genau <b>eine</b> Seife.' },
   { key: 'touch', label: 'Leuchter berühren sich nie', tip: 'Leuchter berühren sich <b>nie</b> – auch nicht <b>schräg</b>.' },
 ];
 function icon(key) {
@@ -42,26 +42,26 @@ const HAND = '<svg viewBox="0 0 44 52" aria-hidden="true"><path d="M12 27V6.5a4 
 const TXT = {
   // Mission 1: alle Regeln, vor allem „Leuchter berühren sich nie“ + Herzen
   touch: {
-    intro: ['Willkommen! In jeder <b>Farbe</b>, <b>Reihe</b> und <b>Spalte</b> leuchtet genau <b>ein</b> Keks. Und: Leuchter <b>berühren sich nie</b> – auch nicht <b>schräg</b>!', 'Achtung: Ein <b>falscher</b> Keks kostet ein <b>Herz</b>. Sind alle drei weg, startest du neu.'],
-    hold_reg: ['Los: Diese Farbe hat nur <b>einen</b> Keks – <b>halte ihn gedrückt!</b>', 'Diese <b>Farbe</b> hat nur noch <b>einen</b> Keks – <b>halten!</b>'],
+    intro: ['Willkommen! In jeder <b>Farbe</b>, <b>Reihe</b> und <b>Spalte</b> leuchtet genau <b>eine</b> Seife. Und: Leuchter <b>berühren sich nie</b> – auch nicht <b>schräg</b>!', 'Achtung: Eine <b>falsche</b> Seife kostet ein <b>Herz</b>. Sind alle drei weg, startest du neu.'],
+    hold_reg: ['Los: Diese Farbe hat nur <b>eine</b> Seife – <b>halte sie gedrückt!</b>', 'Diese <b>Farbe</b> hat nur noch <b>eine</b> Seife – <b>halten!</b>'],
     pop_touch: ['Rund um einen Leuchter darf keiner leuchten – <b>auch schräg nicht</b>. <b>Wisch</b> die <b>Nachbarn</b> weg!', 'Wieder die <b>Nachbarn</b> – auch die schrägen. <b>Weg damit!</b>'],
     pop_known: ['Seine <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> sind jetzt besetzt – <b>wisch</b> die anderen dort weg!', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
-    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
-    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
+    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
+    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
     done: 'Perfekt – alle Regeln sitzen!',
   },
   // Mission 2: Profi-Trick „eine Farbe liegt nur in einer Reihe → die Reihe gehört ihr“
   claim: {
-    intro: ['Mission 2: ein <b>Profi-Trick</b>! Hier gibt es keine Farbe mit nur einem Keks. Trotzdem kannst du sicher starten – ich zeig dir wie.'],
-    pop_claim_row: ['Schau: Diese Farbe liegt <b>nur in dieser Reihe</b>. Ihr Leuchter <b>muss</b> also hier sein – deshalb kann sonst <b>keiner</b> in der Reihe leuchten. <b>Wisch</b> die anderen weg!',
-      'Gleicher Trick: Diese Farbe hat jetzt nur noch Kekse in <b>einer Reihe</b>. Ihr Leuchter gehört in diese Reihe – also können die <b>anderen</b> dort weg!'],
-    pop_claim_col: ['Schau: Diese Farbe liegt <b>nur in dieser Spalte</b>. Ihr Leuchter <b>muss</b> also hier sein – deshalb kann sonst <b>keiner</b> in der Spalte leuchten. <b>Wisch</b> die anderen weg!',
-      'Gleicher Trick: Diese Farbe hat jetzt nur noch Kekse in <b>einer Spalte</b>. Ihr Leuchter gehört in diese Spalte – also können die <b>anderen</b> dort weg!'],
-    hold_reg: ['Siehst du? Durch den Trick hat diese Farbe nur noch <b>einen</b> Keks – <b>halte ihn!</b>', 'Diese <b>Farbe</b> hat nur noch <b>einen</b> Keks – <b>halten!</b>'],
+    intro: ['Mission 2: ein <b>Profi-Trick</b>! Hier gibt es keine Farbe mit nur einer Seife. Trotzdem kannst du sicher starten – ich zeig dir wie.'],
+    pop_claim_row: ['Schau: Diese Farbe liegt <b>nur in dieser Reihe</b>. Ihr Leuchter <b>muss</b> also hier sein – deshalb kann sonst <b>keine</b> in der Reihe leuchten. <b>Wisch</b> die anderen weg!',
+      'Gleicher Trick: Diese Farbe hat jetzt nur noch Seifen in <b>einer Reihe</b>. Ihr Leuchter gehört in diese Reihe – also können die <b>anderen</b> dort weg!'],
+    pop_claim_col: ['Schau: Diese Farbe liegt <b>nur in dieser Spalte</b>. Ihr Leuchter <b>muss</b> also hier sein – deshalb kann sonst <b>keine</b> in der Spalte leuchten. <b>Wisch</b> die anderen weg!',
+      'Gleicher Trick: Diese Farbe hat jetzt nur noch Seifen in <b>einer Spalte</b>. Ihr Leuchter gehört in diese Spalte – also können die <b>anderen</b> dort weg!'],
+    hold_reg: ['Siehst du? Durch den Trick hat diese Farbe nur noch <b>eine</b> Seife – <b>halte sie!</b>', 'Diese <b>Farbe</b> hat nur noch <b>eine</b> Seife – <b>halten!</b>'],
     pop_touch: ['Jetzt wie immer: die <b>Nachbarn</b> des Leuchters (auch schräg) können weg!', 'Wieder die <b>Nachbarn</b> – weg damit!'],
     pop_known: ['Seine <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> sind besetzt – <b>wegwischen!</b>', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
-    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
-    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
+    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
+    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
     done: 'Stark! Den <b>Reihen-Trick</b> brauchst du ab jetzt öfter – halte immer Ausschau nach Farben, die nur in einer Reihe oder Spalte liegen.',
   },
 };
@@ -70,35 +70,35 @@ const TXT = {
 // das „Warum“ konkret ist. Ein Text kann eine Funktion (i) sein; i kommt aus explainInfo() unten.
 const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
 const cap = t => t.replace(/^(<b>)?(\S)/, (m, b, ch) => (b || '') + ch.toUpperCase());
-// "Zwei goldene Kekse berühren ihn, einer steht in seiner Spalte." – how every gold squish reaches the target
+// "Zwei goldene Seifen berühren sie, eine steht in ihrer Spalte." – how every gold squish reaches the target
 function relSentence(rel, total) {
   const order = ['touch', 'col', 'row', 'reg'], parts = order.filter(k => rel[k]).map(k => [k, rel[k]]);
-  const verb = { touch: ['berührt ihn', 'berühren ihn'], col: ['steht in <b>seiner Spalte</b>', 'stehen in <b>seiner Spalte</b>'], row: ['steht in <b>seiner Reihe</b>', 'stehen in <b>seiner Reihe</b>'], reg: ['hat <b>seine Farbe</b>', 'haben <b>seine Farbe</b>'] };
+  const verb = { touch: ['berührt sie', 'berühren sie'], col: ['steht in <b>ihrer Spalte</b>', 'stehen in <b>ihrer Spalte</b>'], row: ['steht in <b>ihrer Reihe</b>', 'stehen in <b>ihrer Reihe</b>'], reg: ['hat <b>ihre Farbe</b>', 'haben <b>ihre Farbe</b>'] };
   const vb = (k, n) => (k === 'touch' ? verb[k][n > 1 ? 1 : 0].replace('berühr', '<b>berühr') + '</b>' : verb[k][n > 1 ? 1 : 0]);
-  if (parts.length === 1) { const [k, n] = parts[0]; return n === 1 ? `Der goldene Keks ${vb(k, 1)}.` : `${n === 2 ? 'Beide' : 'Alle ' + NUM[n]} goldenen Kekse ${vb(k, n)}.`; }
-  const out = parts.map(([k, n], i) => (i === 0 ? (n === 1 ? 'Ein goldener Keks' : `${cap(NUM[n])} goldene Kekse`) : (n === 1 ? 'einer' : NUM[n])) + ' ' + vb(k, n));
+  if (parts.length === 1) { const [k, n] = parts[0]; return n === 1 ? `Die goldene Seife ${vb(k, 1)}.` : `${n === 2 ? 'Beide' : 'Alle ' + NUM[n]} goldenen Seifen ${vb(k, n)}.`; }
+  const out = parts.map(([k, n], i) => (i === 0 ? (n === 1 ? 'Eine goldene Seife' : `${cap(NUM[n])} goldene Seifen`) : (n === 1 ? 'eine' : NUM[n])) + ' ' + vb(k, n));
   return out.slice(0, -1).join(', ') + ' und ' + out[out.length - 1] + '.';
 }
 // whatif: how the imagined glow X reaches every squish of the group
 function relFrom(rel, total, what) {
   const order = ['touch', 'col', 'row', 'reg'], parts = order.filter(k => rel[k]).map(k => [k, rel[k]]);
-  const ph = { touch: n => (n === total ? (total === 1 ? 'er <b>berührt</b> ihn' : `er <b>berührt</b> ${total === 2 ? 'beide' : 'alle ' + NUM[total]}`) : `${NUM[n] === 'ein' ? 'einen' : NUM[n]} davon <b>berührt</b> er`), col: n => `${n === total ? (total === 1 ? 'er steht' : 'alle stehen') : (n === 1 ? 'einer steht' : NUM[n] + ' stehen')} in <b>seiner Spalte</b>`, row: n => `${n === total ? (total === 1 ? 'er steht' : 'alle stehen') : (n === 1 ? 'einer steht' : NUM[n] + ' stehen')} in <b>seiner Reihe</b>`, reg: n => `${n === total ? (total === 1 ? 'er hat' : 'alle haben') : (n === 1 ? 'einer hat' : NUM[n] + ' haben')} <b>seine Farbe</b>` };
+  const ph = { touch: n => (n === total ? (total === 1 ? 'sie <b>berührt</b> die Seife' : `sie <b>berührt</b> ${total === 2 ? 'beide' : 'alle ' + NUM[total]}`) : `${NUM[n] === 'ein' ? 'eine' : NUM[n]} davon <b>berührt</b> sie`), col: n => `${n === total ? (total === 1 ? 'sie steht' : 'alle stehen') : (n === 1 ? 'eine steht' : NUM[n] + ' stehen')} in <b>ihrer Spalte</b>`, row: n => `${n === total ? (total === 1 ? 'sie steht' : 'alle stehen') : (n === 1 ? 'eine steht' : NUM[n] + ' stehen')} in <b>ihrer Reihe</b>`, reg: n => `${n === total ? (total === 1 ? 'sie hat' : 'alle haben') : (n === 1 ? 'eine hat' : NUM[n] + ' haben')} <b>ihre Farbe</b>` };
   const out = parts.map(([k, n]) => ph[k](n));
   return cap(out.length === 1 ? out[0] : out.slice(0, -1).join(', ') + ' und ' + out[out.length - 1]) + '.';
 }
 const GROUP = { row: ['dieser Reihe', 'die Reihe'], col: ['dieser Spalte', 'die Spalte'], reg: ['der goldenen Farbe', 'die Farbe'] };
-const which = i => (i.many ? 'den Keks mit den Linien' : 'den markierten Keks');
+const which = i => (i.many ? 'die Seife mit den Linien' : 'die markierte Seife');
 // leading explanation phases shown only the first time a mission explains its trick
 const EXPLAIN_ONCE = { shared: 1 };
 const BASICS = {
-  hold_reg: ['Diese <b>Farbe</b> hat nur noch <b>einen</b> Keks – <b>halte ihn gedrückt!</b>', 'Nur noch <b>ein</b> Keks in dieser Farbe – <b>halten!</b>'],
-  pop_touch: ['Rund um den Leuchter darf keiner leuchten – auch <b>schräg</b> nicht. <b>Wisch</b> die Nachbarn weg!', 'Wieder die <b>Nachbarn</b> – weg damit!'],
+  hold_reg: ['Diese <b>Farbe</b> hat nur noch <b>eine</b> Seife – <b>halte sie gedrückt!</b>', 'Nur noch <b>eine</b> Seife in dieser Farbe – <b>halten!</b>'],
+  pop_touch: ['Rund um den Leuchter darf keine leuchten – auch <b>schräg</b> nicht. <b>Wisch</b> die Nachbarn weg!', 'Wieder die <b>Nachbarn</b> – weg damit!'],
   pop_known: ['<b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> des Leuchters sind besetzt – <b>wisch</b> die anderen dort weg!', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
-  hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
-  hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
-  pop_claim_row: ['<b>Reihen-Trick:</b> Die goldene Farbe hat nur noch Kekse in <b>dieser Reihe</b> – ihr Leuchter muss hier hin. Dann darf sonst <b>keiner</b> hier leuchten: <b>weg!</b>'],
-  pop_claim_col: ['<b>Reihen-Trick:</b> Die goldene Farbe hat nur noch Kekse in <b>dieser Spalte</b> – ihr Leuchter muss hier hin. Dann darf sonst <b>keiner</b> hier leuchten: <b>weg!</b>'],
-  pop_shared: [i => `<b>Kreuzfeuer</b> für ${which(i)}: ${relSentence(i.rel, i.total)} Egal welcher goldene leuchtet – er ist blockiert. <b>Weg damit!</b>`],
+  hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
+  hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
+  pop_claim_row: ['<b>Reihen-Trick:</b> Die goldene Farbe hat nur noch Seifen in <b>dieser Reihe</b> – ihr Leuchter muss hier hin. Dann darf sonst <b>keine</b> hier leuchten: <b>weg!</b>'],
+  pop_claim_col: ['<b>Reihen-Trick:</b> Die goldene Farbe hat nur noch Seifen in <b>dieser Spalte</b> – ihr Leuchter muss hier hin. Dann darf sonst <b>keine</b> hier leuchten: <b>weg!</b>'],
+  pop_shared: [i => `<b>Kreuzfeuer</b> für ${which(i)}: ${relSentence(i.rel, i.total)} Egal welche goldene leuchtet – ${i.many ? 'diese' : 'die markierte'} ist blockiert. <b>Weg damit!</b>`],
   pop_pair_row: ['<b>Doppel-Trick:</b> Beide goldenen Farben brauchen ihren Leuchter in <b>diesen zwei Reihen</b> – für andere ist dort kein Platz. <b>Weg!</b>'],
   pop_pair_col: ['<b>Doppel-Trick:</b> Beide goldenen Farben brauchen ihren Leuchter in <b>diesen zwei Spalten</b> – für andere ist dort kein Platz. <b>Weg!</b>'],
 };
@@ -107,56 +107,56 @@ const EXPLAIN = {
   shared: [
     () => 'Die goldene Farbe <b>muss</b> genau <b>einen</b> Leuchter bekommen. Nur <b>wo</b>, ist noch offen – aber das reicht!',
     i => `Prüf ${which(i)}: ${relSentence(i.rel, i.total)}`,
-    i => `Egal welcher goldene leuchtet – ${i.many ? 'dieser Keks' : 'der markierte'} ist <b>blockiert</b>. ` + (i.no ? 'Der mit <b>rotem Ring</b> nicht: den blockiert <b>nicht jeder</b> goldene.' : 'Er kann also <b>nie</b> leuchten.'),
+    i => `Egal welche goldene leuchtet – ${i.many ? 'diese Seife' : 'die markierte'} ist <b>blockiert</b>. ` + (i.no ? 'Die mit <b>rotem Ring</b> nicht: die blockiert <b>nicht jede</b> goldene.' : 'Sie kann also <b>nie</b> leuchten.'),
   ],
   pair: [
-    i => `Die zwei goldenen Farben haben <b>nur</b> Kekse in <b>diesen zwei ${i.lineWord}</b>. Jede braucht einen Leuchter – also landen <b>beide</b> Leuchter hier.`,
+    i => `Die zwei goldenen Farben haben <b>nur</b> Seifen in <b>diesen zwei ${i.lineWord}</b>. Jede braucht einen Leuchter – also landen <b>beide</b> Leuchter hier.`,
     i => `Jede ${i.lineOne} hat aber nur <b>einen</b> Leuchter. Damit sind beide ${i.lineWord} <b>vergeben</b> – für andere Farben ist dort kein Platz.`,
   ],
   whatif: [
-    i => `Stell dir vor, der markierte Keks <b>leuchtet</b>. Schau auf die goldenen Kekse ${GROUP[i.kind][0]}: ${relFrom(i.rel, i.total)}`,
-    i => `Dann wären <b>alle</b> blockiert und ${GROUP[i.kind][1]} hätte <b>keinen</b> Leuchter – das geht nicht! Also darf der markierte <b>nie</b> leuchten.`,
+    i => `Stell dir vor, die markierte Seife <b>leuchtet</b>. Schau auf die goldenen Seifen ${GROUP[i.kind][0]}: ${relFrom(i.rel, i.total)}`,
+    i => `Dann wären <b>alle</b> blockiert und ${GROUP[i.kind][1]} hätte <b>keinen</b> Leuchter – das geht nicht! Also darf die markierte <b>nie</b> leuchten.`,
   ],
 };
 Object.assign(TXT, {
-  // Mission 3: der ganze Lösungsweg in vier Schritten (Einzel-Keks → ausräumen → Reihen-Trick → letzter Keks)
+  // Mission 3: der ganze Lösungsweg in vier Schritten (Einzel-Seife → ausräumen → Reihen-Trick → letzte Seife)
   recap: { ...BASICS,
     intro: ['Mission 3: Jetzt zeig ich dir den <b>ganzen Lösungsweg</b>. So gehst du ab jetzt jedes Level an!',
-      '<b>1.</b> Einzel-Keks halten. <b>2.</b> Alles wegwischen, was er blockiert. <b>3.</b> Reihen-Trick. <b>4.</b> Letzten Keks halten.'],
-    hold_reg: ['<b>Schritt 1:</b> Such den <b>Einzel-Keks</b> – diese Farbe hat nur <b>ein</b> Feld. Der <b>muss</b> leuchten: <b>halte ihn!</b>', '<b>Letzter Keks</b> seiner Farbe – <b>halten!</b>'],
+      '<b>1.</b> Einzel-Seife halten. <b>2.</b> Alles wegwischen, was sie blockiert. <b>3.</b> Reihen-Trick. <b>4.</b> Letzte Seife halten.'],
+    hold_reg: ['<b>Schritt 1:</b> Such die <b>Einzel-Seife</b> – diese Farbe hat nur <b>ein</b> Feld. Die <b>muss</b> leuchten: <b>halte sie!</b>', '<b>Letzte Seife</b> ihrer Farbe – <b>halten!</b>'],
     pop_touch: ['<b>Schritt 2:</b> Ausräumen! Erst die <b>Nachbarn</b> – auch die schrägen. <b>Weg damit!</b>', 'Wieder die <b>Nachbarn</b> – weg damit!'],
-    pop_known: ['Dann seine <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> – da leuchtet sonst keiner. <b>Wegwischen!</b>', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
-    pop_claim_row: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Kekse in <b>dieser Reihe</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keiner</b> in der Reihe leuchten. <b>Weg!</b>'],
-    pop_claim_col: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Kekse in <b>dieser Spalte</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keiner</b> in der Spalte leuchten. <b>Weg!</b>'],
-    hold_row: ['<b>Schritt 4:</b> In dieser <b>Reihe</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
-    hold_col: ['<b>Schritt 4:</b> In dieser <b>Spalte</b> ist nur noch <b>ein</b> Keks übrig – <b>halte ihn!</b>'],
-    done: 'Super! Das ist der Weg: <b>Einzel-Keks → ausräumen → Reihen-Trick → letzter Keks</b>.',
+    pop_known: ['Dann seine <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> – da leuchtet sonst keine. <b>Wegwischen!</b>', 'Und wieder: <b>Reihe</b>, <b>Spalte</b>, <b>Farbe</b> weg!'],
+    pop_claim_row: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Seifen in <b>dieser Reihe</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keine</b> in der Reihe leuchten. <b>Weg!</b>'],
+    pop_claim_col: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Seifen in <b>dieser Spalte</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keine</b> in der Spalte leuchten. <b>Weg!</b>'],
+    hold_row: ['<b>Schritt 4:</b> In dieser <b>Reihe</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
+    hold_col: ['<b>Schritt 4:</b> In dieser <b>Spalte</b> ist nur noch <b>eine</b> Seife übrig – <b>halte sie!</b>'],
+    done: 'Super! Das ist der Weg: <b>Einzel-Seife → ausräumen → Reihen-Trick → letzte Seife</b>.',
   },
-  // Mission 4: Kreuzfeuer – was ALLE Kekse einer Farbe blockieren, kann weg
+  // Mission 4: Kreuzfeuer – was ALLE Seifen einer Farbe blockieren, kann weg
   shared: { ...BASICS,
     intro: ['Mission 4: das <b>Kreuzfeuer</b>! Oft weißt du nicht, <b>wo</b> eine Farbe leuchtet – nur, dass sie <b>irgendwo</b> leuchten muss. Das reicht schon!'],
-    pop_shared: [i => (i.newT ? `Jetzt ${i.many ? 'der Keks mit den Linien' : 'der markierte Keks'}: ${relSentence(i.rel, i.total)} Also blockiert – <b>wisch ihn weg!</b>` + (i.no ? ' Der mit <b>rotem Ring</b> bleibt.' : '') : `Er kann also <b>nie</b> leuchten – <b>wisch ihn weg!</b>` + (i.many ? ' Bei den anderen markierten ist es genauso.' : ''))],
-    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>einen</b> Keks – <b>halte ihn!</b>', 'Nur noch <b>ein</b> Keks in dieser Farbe – <b>halten!</b>'],
-    done: 'Stark! <b>Kreuzfeuer:</b> Was <b>jeder</b> Keks einer Farbe blockiert, kann immer weg.',
+    pop_shared: [i => (i.newT ? `Jetzt ${i.many ? 'die Seife mit den Linien' : 'die markierte Seife'}: ${relSentence(i.rel, i.total)} Also blockiert – <b>wisch sie weg!</b>` + (i.no ? ' Die mit <b>rotem Ring</b> bleibt.' : '') : `Sie kann also <b>nie</b> leuchten – <b>wisch sie weg!</b>` + (i.many ? ' Bei den anderen markierten ist es genauso.' : ''))],
+    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>eine</b> Seife – <b>halte sie!</b>', 'Nur noch <b>eine</b> Seife in dieser Farbe – <b>halten!</b>'],
+    done: 'Stark! <b>Kreuzfeuer:</b> Was <b>jede</b> Seife einer Farbe blockiert, kann immer weg.',
   },
   // Mission 5: Doppel-Trick – zwei Farben in denselben zwei Reihen (Spalten)
   pair: { ...BASICS,
     intro: ['Mission 5: der <b>Doppel-Trick</b> – wie der Reihen-Trick, nur mit <b>zwei</b> Farben und <b>zwei</b> Reihen.'],
-    pop_pair_row: ['Also: Die anderen markierten Kekse in den zwei Reihen <b>wegwischen!</b>'],
-    pop_pair_col: ['Also: Die anderen markierten Kekse in den zwei Spalten <b>wegwischen!</b>'],
-    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>einen</b> Keks – <b>halte ihn!</b>', 'Nur noch <b>ein</b> Keks in dieser Farbe – <b>halten!</b>'],
+    pop_pair_row: ['Also: Die anderen markierten Seifen in den zwei Reihen <b>wegwischen!</b>'],
+    pop_pair_col: ['Also: Die anderen markierten Seifen in den zwei Spalten <b>wegwischen!</b>'],
+    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>eine</b> Seife – <b>halte sie!</b>', 'Nur noch <b>eine</b> Seife in dieser Farbe – <b>halten!</b>'],
     done: 'Klasse! Zwei Farben in <b>zwei Reihen</b> (oder Spalten)? Dann gehören die nur ihnen.',
   },
-  // Mission 6: Was wäre wenn – ein Keks, der eine ganze Farbe/Reihe/Spalte auslöschen würde, kann weg
+  // Mission 6: Was wäre wenn – eine Seife, die eine ganze Farbe/Reihe/Spalte auslöschen würde, kann weg
   whatif: { ...BASICS,
-    intro: ['Letzte Mission: <b>Was wäre wenn?</b> Stell dir vor, ein Keks leuchtet – und schau, was dann übrig bliebe.', 'Erst räumen wir mit den bekannten Tricks auf. Folge der Hand!'],
-    pop_whatif_row: ['<b>Wisch ihn weg!</b>'], pop_whatif_col: ['<b>Wisch ihn weg!</b>'], pop_whatif_reg: ['<b>Wisch ihn weg!</b>'],
+    intro: ['Letzte Mission: <b>Was wäre wenn?</b> Stell dir vor, eine Seife leuchtet – und schau, was dann übrig bliebe.', 'Erst räumen wir mit den bekannten Tricks auf. Folge der Hand!'],
+    pop_whatif_row: ['<b>Wisch sie weg!</b>'], pop_whatif_col: ['<b>Wisch sie weg!</b>'], pop_whatif_reg: ['<b>Wisch sie weg!</b>'],
     done: 'Geschafft – du kennst jetzt <b>alle Tricks</b>! Ab jetzt löst du allein.',
   },
 });
 // Kicker über der Sprechblase
 const KICK = { touch: 'Anleitung', claim: 'Profi-Trick', recap: 'Lösungsweg', shared: 'Kreuzfeuer', pair: 'Doppel-Trick', whatif: 'Was wäre wenn' };
-const FALLBACK = 'Halte den Keks, auf den ich zeige.';
+const FALLBACK = 'Halte die Seife, auf die ich zeige.';
 const OUCH = 'Autsch! Der durfte nicht – das kostet ein <b>Herz</b>. Folge der Hand!';
 
 export function createTutorial({ stage, board, getS }) {

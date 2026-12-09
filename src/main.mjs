@@ -64,7 +64,7 @@ const sound=createGameSound(soundProxy);
 const haptics=createSdHaptics({isEnabled:()=>store.settings?.vibration!==false});
 const confetti=createConfetti();
 const sfx=(kind,...a)=>{try{sound.play(kind,...a);}catch{}};
-// Kekse: das EINZIGE Geräusch ist das Sand-Rieseln beim Zerbröseln (kein Drück-, Plopp-, Leucht- oder Fehler-Ton);
+// Seifen: das EINZIGE Geräusch ist das Sand-Rieseln beim Zerfallen (kein Drück-, Plopp-, Leucht- oder Fehler-Ton);
 // Menü-Tipps, Sieg und Sterne behalten ihre Töne. Folgt dem Ton-Schalter; startet mit der ersten Berührung.
 const crumble=createCrumbleSound({isOn:()=>{try{return sound.enabled;}catch{return false;}}});
 document.addEventListener('pointerdown',()=>crumble.unlock(),{capture:true});
@@ -127,19 +127,19 @@ fitViewport();
 const levels=await (await fetch('src/levels.json?v=so1')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
-  'Halte einen Keks kurz <b>gedrückt</b> – richtig gewählt, <b>leuchtet</b> er!',
-  '<b>Wische</b> über Kekse, die nicht leuchten können – sie <b>zerbröseln</b>.',
-  'Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> leuchtet genau ein Keks.',
-  'Leuchtende Kekse berühren sich nie – auch nicht <b>schräg</b>.',
+  'Halte eine Seife kurz <b>gedrückt</b> – richtig gewählt, <b>leuchtet</b> sie!',
+  '<b>Wische</b> über Seifen, die nicht leuchten können – sie <b>zerfallen</b> in Würfel.',
+  'Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> leuchtet genau eine Seife.',
+  'Leuchtende Seifen berühren sich nie – auch nicht <b>schräg</b>.',
   'Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.',
 ];
 // Meilenstein-Tipps für die 50er-Rampe; dazwischen wechseln die Grundregeln
 const MILESTONES={
-  7:'Jetzt allein! Wie in Mission 3: <b>Einzel-Keks</b> halten, ausräumen, Reihen-Trick, letzter Keks.',
+  7:'Jetzt allein! Wie in Mission 3: <b>Einzel-Seife</b> halten, ausräumen, Reihen-Trick, letzte Seife.',
   11:'Ab jetzt gibt es <b>kein Einzelfeld</b> mehr: Such eine kleine Farbe, die nur in <b>einer Reihe</b> liegt.',
   15:'Neu: <b>6×6</b>! Liegt eine Farbe nur in einer Spalte, gehört diese Spalte ihr.',
-  21:'Prüf auch: Würde ein Keks hier eine Farbe <b>komplett blockieren</b>? Dann kann er nicht leuchten.',
-  28:'Neu: <b>7×7</b> – und der <b>weiße</b> Keks ist eine eigene Farbe.',
+  21:'Prüf auch: Würde eine Seife hier eine Farbe <b>komplett blockieren</b>? Dann kann sie nicht leuchten.',
+  28:'Neu: <b>7×7</b> – und die <b>weiße</b> Seife ist eine eigene Farbe.',
   35:'Knifflig: Teilen sich <b>zwei Farben zwei Reihen</b>, gehören die Reihen nur ihnen.',
   41:'Neu: <b>8×8</b> mit acht Farben. Du schaffst das – Schritt für Schritt!',
   50:'Das letzte Level – zeig, was du gelernt hast!',
@@ -325,10 +325,10 @@ function statsScreen(){
 // --- Regeln & Tipps ---
 function rulesCard(){
   const c=el('div','nn-rules');
-  const rows=[['✦','In jeder <b>Reihe</b>, jeder <b>Spalte</b> und jeder <b>Farbe</b> leuchtet genau <b>ein</b> Keks.'],
-    ['✦','Leuchtende Kekse berühren sich <b>nie</b> – auch nicht schräg.'],
-    ['●','Kurz <b>gedrückt halten</b>: Der Keks leuchtet.'],
-    ['≋','<b>Wischen</b> (oder kurz antippen) lässt Kekse <b>zerbröseln</b>, die nicht leuchten können. Antippen holt sie zurück.'],
+  const rows=[['✦','In jeder <b>Reihe</b>, jeder <b>Spalte</b> und jeder <b>Farbe</b> leuchtet genau <b>eine</b> Seife.'],
+    ['✦','Leuchtende Seifen berühren sich <b>nie</b> – auch nicht schräg.'],
+    ['●','Kurz <b>gedrückt halten</b>: Die Seife leuchtet.'],
+    ['≋','<b>Wischen</b> (oder kurz antippen) lässt Seifen <b>zerfallen</b>, die nicht leuchten können. Antippen holt sie zurück.'],
     ['♥','Falsch gehalten oder falsch geploppt kostet ein <b>Herz</b>. Ohne Herzen: nochmal!']];
   c.innerHTML=rows.map(([i,t])=>`<p><span class="sd-rule-ico">${i}</span><span>${t}</span></p>`).join('');
   return c;
