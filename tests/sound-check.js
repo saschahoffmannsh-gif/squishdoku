@@ -1,4 +1,4 @@
-// Cookie interaction must make exactly one kind of sound: the sand trickle when a cookie crumbles.
+// Cookie interaction must make exactly one kind of sound: the sand trickle when a soap breaks apart.
 // Logs every AudioBufferSourceNode.start (trickle buffers are 1.3 s long) while holding a right and a wrong
 // cookie, swiping, tapping back and undoing – in a mission, a normal level, the last level and the daily.
 const { chromium } = require('playwright-core');
@@ -25,15 +25,15 @@ let bad = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); 
     await p.evaluate(() => { window.__snd = []; });
     await hold(0, s.sol[0]);                         // light up
     await hold(0, s.sol[0]);                         // switch off
-    await hold(s.N - 1, (s.sol[s.N - 1] + 3) % s.N); // wrong cookie → heart
+    await hold(s.N - 1, (s.sol[s.N - 1] + 3) % s.N); // wrong soap → heart
     const quiet = await p.evaluate(() => window.__snd.slice());
-    await p.evaluate(([r, c]) => SquishDoku.act.swipe(r, c), [popR, popC]); // wipe = crumble (same path as tap/swipe input)
+    await p.evaluate(([r, c]) => SquishDoku.act.swipe(r, c), [popR, popC]); // wipe = breaks into cubes (same path as tap/swipe input)
     await p.waitForFunction(() => window.__snd.length > 0, null, { timeout: 5000 }).catch(() => {}); await sleep(200); const afterPop = await p.evaluate(() => window.__snd.slice());
     await p.evaluate(([r, c]) => SquishDoku.act.tap(r, c), [popR, popC]); await sleep(500); // tap = bring back
     const afterBack = await p.evaluate(() => window.__snd.slice());
-    ok(quiet.length === 0, `${lv}: pressing / lighting / switching off / wrong cookie make no sound (${JSON.stringify(quiet)})`);
-    ok(afterPop.length === 1 && afterPop[0] === 1.3, `${lv}: crumbling plays the sand trickle only (${JSON.stringify(afterPop)})`);
-    ok(afterBack.length === afterPop.length, `${lv}: bringing a cookie back is silent (${JSON.stringify(afterBack)})`);
+    ok(quiet.length === 0, `${lv}: pressing / lighting / switching off / wrong soap make no sound (${JSON.stringify(quiet)})`);
+    ok(afterPop.length === 1 && afterPop[0] === 1.3, `${lv}: breaking plays the sand trickle only (${JSON.stringify(afterPop)})`);
+    ok(afterBack.length === afterPop.length, `${lv}: bringing a soap back is silent (${JSON.stringify(afterBack)})`);
   }
   // mute switch: no trickle
   await p.evaluate(() => SquishDoku.showHome('home')); await sleep(300);
