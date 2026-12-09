@@ -30,7 +30,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
   const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
   function writeTokens(){
     let n=0;for(let i=0;i<maxCells;i++)if(tokScale[i]>0)n=i+1;
-    for(let i=0;i<n;i++){const s=tokScale[i];_p.set(tokPos[i*3],tokPos[i*3+1],tokPos[i*3+2]);_s.set(s,s*(s>0?1:0),s);_m.compose(_p,_q,_s);tokens.setMatrixAt(i,_m);}
+    for(let i=0;i<n;i++){const s=tokScale[i];_p.set(tokPos[i*3],tokPos[i*3+1],tokPos[i*3+2]);_s.setScalar(s);_m.compose(_p,_q,_s);tokens.setMatrixAt(i,_m);}
     tokens.count=n;tokens.instanceMatrix.needsUpdate=true;
   }
   // --- halo + sparkle (one each per marked field, pooled per cell)

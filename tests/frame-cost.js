@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // pops: forced render while 4 fields are being excluded
   await p.evaluate(() => { for (const c of [[0, 0], [0, 1], [1, 0], [1, 1]]) SquishDoku.act.swipe(...c); });
   await sleep(750);
-  const during = await p.evaluate(() => { const g = SquishDoku.board.graphics, t = []; for (let i = 0; i < 6; i++) { const t0 = performance.now(); g.render(0.016); g.renderer.getContext().finish(); t.push(performance.now() - t0); } const i = g.renderer.info; return { ms: t.map(x => +x.toFixed(0)), calls: i.render.calls, tris: i.render.triangles, alive: SquishDoku.board.fx?.alive ?? SquishDoku.board.crumbs?.alive }; });
+  const during = await p.evaluate(() => { const g = SquishDoku.board.graphics, t = []; for (let i = 0; i < 6; i++) { const t0 = performance.now(); g.render(0.016); g.renderer.getContext().finish(); t.push(performance.now() - t0); } const i = g.renderer.info; return { ms: t.map(x => +x.toFixed(0)), calls: i.render.calls, tris: i.render.triangles, alive: SquishDoku.board.fx?.alive }; });
   console.log(JSON.stringify({ base: BASE, info, idleRenderMs: idle, duringBreak: during }));
   await b.close();
 })();
