@@ -138,7 +138,7 @@ const MILESTONES={
   11:'Ab jetzt gibt es <b>kein Einzelfeld</b> mehr: Such eine kleine Farbe, die nur in <b>einer Reihe</b> liegt.',
   15:'Neu: <b>6×6</b>! Liegt eine Farbe nur in einer Spalte, gehört diese Spalte ihr.',
   21:'Prüf auch: Würde ein Feld hier eine Farbe <b>komplett blockieren</b>? Dann kann es nicht leuchten.',
-  28:'Neu: <b>7×7</b> – und der <b>helle Sand</b> ist eine eigene Farbe.',
+  28:'Neu: <b>7×7</b> – und <b>Weiß</b> ist eine eigene Farbe.',
   35:'Knifflig: Teilen sich <b>zwei Farben zwei Reihen</b>, gehören die Reihen nur ihnen.',
   41:'Neu: <b>8×8</b> mit acht Farben. Du schaffst das – Schritt für Schritt!',
   50:'Das letzte Level – zeig, was du gelernt hast!',
