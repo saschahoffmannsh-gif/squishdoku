@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.screenshot({ path: OUT + '/lineup.png' }); await p.close(); }
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text()); });
-  await p.goto(B + 'index.html'); await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
+  await p.goto(B + 'index.html' + (process.env.Q ? '?lawn=' + process.env.Q : '')); await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
   await p.evaluate(() => localStorage.setItem('squishdoku-v1', JSON.stringify({ v: 4, unlocked: 50, stars: {}, seenRules: true })));
   await p.reload(); await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
   await p.screenshot({ path: OUT + '/home.png' });
