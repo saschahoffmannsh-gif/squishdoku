@@ -83,7 +83,7 @@ var D=document,H=D.documentElement,now=function(){return performance.now();};
 H.classList.add('bt-on','bt-hold','bt-nocss');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;if(RM)H.classList.add('bt-rm');
 var W={css:.1,font:.05,img:.1,js:.4,data:.04,glb:.24,app:.07},P={},k;for(k in W)P[k]=0;
-var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w6',JSB:1313287,N:12};
+var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w7',JSB:1313287,N:12};
 function set(k,v){v=Math.min(1,v);if(v>P[k])P[k]=v;}B.set=set;
 /* CSS: <link rel=preload as=style data-bt onload="SDBoot.sheet(this)"> -> stylesheet (nicht render-blockierend) */
 var cssOk=0,cssRes,dcl=false;/* dcl: Markup geparst (Mount-Skript im body) – nicht DOMContentLoaded, das wartet auf main.mjs */B.css=new Promise(function(r){cssRes=r;});
@@ -105,7 +105,7 @@ var glbOn=false;function glb(){if(glbOn)return;glbOn=true;var ok=function(){set(
     return (function pump(){return rd.read().then(function(x){if(x.done)return ok();got+=x.value.length;set('glb',got/len*.98);return pump();});})();}).catch(ok);}
 /* App bereit (main.mjs setzt data-ready) */
 new MutationObserver(function(){if(H.dataset.ready==='1'){set('js',1);set('data',1);set('app',1);}}).observe(H,{attributes:true,attributeFilter:['data-ready']});
-B.mod=import('./src/loading.mjs?v=w6').catch(function(){return null;});
+B.mod=import('./src/loading.mjs?v=w7').catch(function(){return null;});
 B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(t,.94);};
 })();
 </script>
@@ -116,13 +116,13 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/autumn-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/ads.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/comic-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/style.css?v=w6" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/neon.css?v=w6" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w6" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w6" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/style.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/neon.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="image" href="src/img/home-island.webp" />
   <link rel="preload" as="image" href="src/img/sky-bg.webp" />
-  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w6" /><link rel="stylesheet" href="src/neon.css?v=w6" /><link rel="stylesheet" href="src/meadow-ui.css?v=w6" /><link rel="stylesheet" href="src/island-ui.css?v=w6" /><style>#boot{display:none}</style></noscript>
+  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w7" /><link rel="stylesheet" href="src/neon.css?v=w7" /><link rel="stylesheet" href="src/meadow-ui.css?v=w7" /><link rel="stylesheet" href="src/island-ui.css?v=w7" /><style>#boot{display:none}</style></noscript>
 </head>
 <body class="aw">
   <!-- Ladebildschirm: Insel im Sonnenaufgang, Seilbrücke = echter Ladefortschritt (wird danach zum Startmenü) -->
@@ -257,8 +257,8 @@ requestAnimationFrame(frame);
   </div>
 
   <script src="src/config.js"></script>
-  <script src="src/tutorial.js?v=w6"></script>
+  <script src="src/tutorial.js?v=w7"></script>
   <script src="src/daily.js"></script>
-  <script type="module" src="src/main.mjs?v=w6"></script>
+  <script type="module" src="src/main.mjs?v=w7"></script>
 </body>
 </html>
