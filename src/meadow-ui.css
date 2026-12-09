@@ -192,3 +192,10 @@ body::before{display:none;}
 .ad-reward-text small,.ad-hint,.ad-foot,.ad-later{color:var(--mw-mut);}
 .sd-inter-count{color:#f08a0c;}
 @media (prefers-reduced-motion:reduce){.sd-veil::before{animation:none!important;}.sd-stars>i.on{animation:none;}}
+/* Bildschirmwechsel: weiches Einblenden (nur Deckkraft – Touch-Koordinaten bleiben stabil) */
+.sd-game:not([hidden]),.nn-menu:not([hidden]){animation:mw-screen-in .3s ease-out both;}
+@keyframes mw-screen-in{from{opacity:0}}
+/* Kacheln & Karten federn beim Antippen */
+.nn-tile,.nn-daily,.nn-chap,.nn-st,.nn-row{transition:transform .16s cubic-bezier(.3,1.7,.5,1),box-shadow .16s;}
+.nn-tile.is-pressed{transform:translateY(3px) scale(.95);}
+@media (prefers-reduced-motion:reduce){.sd-game:not([hidden]),.nn-menu:not([hidden]){animation:none;}}
