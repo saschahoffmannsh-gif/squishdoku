@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#9fd46a}canvas{display:block}</style></head><body>
+<script type="module">
+// Rig check: one animal as a plain SkinnedMesh. ?clip=idle&t=0.5&lod=0&yaw=0&blink=0.09
+import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
+import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js';
+const q=new URLSearchParams(location.search);
+const W=+(q.get('w')||512),H=+(q.get('h')||512);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(q.get('bg')||'#a7dc76');
+s.add(new THREE.HemisphereLight(0xffffff,0x5a8a3a,1.6));const d=new THREE.DirectionalLight(0xfff2dd,2.2);d.position.set(2,4,3);s.add(d);
+const cam=new THREE.PerspectiveCamera(30,W/H,.1,50);const yaw=+(q.get('yaw')||0)*Math.PI/180,dist=+(q.get('dist')||3.2),el=+(q.get('el')||12)*Math.PI/180;
+cam.position.set(Math.sin(yaw)*dist*Math.cos(el),.5+Math.sin(el)*dist,Math.cos(yaw)*dist*Math.cos(el));cam.lookAt(0,.45,0);
+new GLTFLoader().load('../src/models/animal-1.glb',g=>{
+  const root=g.scene;s.add(root);root.rotation.y=-Math.PI/2;root.position.y=.5;
+  const lod=q.get('lod')||'0';root.traverse(o=>{if(o.isSkinnedMesh){o.visible=o.name.includes('lod'+lod)||o.parent?.name?.includes('lod'+lod);o.frustumCulled=false;}});
+  const mx=new THREE.AnimationMixer(root),get=n=>g.animations.find(a=>a.name===n);
+  const lidT=t=>/lid/.test(t.name);
+  const body=get(q.get('clip')||'idle').clone();body.tracks=body.tracks.filter(t=>!lidT(t));
+  const blink=get('blink').clone();blink.tracks=blink.tracks.filter(lidT);
+  const a=mx.clipAction(body);a.play();const b=mx.clipAction(blink);b.play();
+  a.time=+(q.get('t')||0);b.time=+(q.get('blink')||0);a.paused=b.paused=true;mx.update(0);
+  r.render(s,cam);document.documentElement.dataset.ready='1';
+  window.info={tris:r.info.render.triangles,clips:g.animations.map(c=>c.name+':'+c.duration.toFixed(2)),names:(()=>{const n=[];root.traverse(o=>n.push(o.type+':'+o.name));return n;})()};
+},undefined,e=>{document.documentElement.dataset.ready='err';window.err=String(e);});
+</script></body></html>
