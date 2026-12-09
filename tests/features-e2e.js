@@ -85,6 +85,22 @@ async function run(vp) {
   const list = Object.values(hr);
   ok(list.every(r => r && r.top >= 0 && r.bottom <= vp.height && r.left >= 0 && r.right <= vp.width), 'start screen: all items inside the viewport');
   ok(!list.some((a, i) => list.some((b, j) => j > i && overlap(a, b))), 'start screen: nothing overlaps');
+  // Wiesen-Insel: the menu items are objects in the scene (mailbox, barn, signpost, windmill, gate)
+  const hot = await p.evaluate(() => [...document.querySelectorAll('.is-hot')].map(h => { const r = h.getBoundingClientRect(); return { k: h.dataset.hot, l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }));
+  ok(hot.length === 5 && ['daily', 'levels', 'stats', 'settings', 'play'].every(k => hot.some(h => h.k === k)), `island: 5 scene hotspots (${hot.map(h => h.k).join(',')})`);
+  ok(hot.every(h => h.w >= 44 && h.h >= 44 && h.l >= 0 && h.r <= vp.width && h.t >= 0 && h.b <= vp.height), 'island: every hotspot is at least 44×44 px and on screen');
+  const hotR = hot.map(h => ({ left: h.l, right: h.r, top: h.t, bottom: h.b }));
+  ok(!hotR.some((a, i) => hotR.some((b, j) => j > i && overlap(a, b))) && !hotR.some(a => overlap(a, hr.daily) || overlap(a, hr.play) || overlap(a, hr.tag)), 'island: hotspots do not overlap each other, the daily card, the play button or the tagline');
+  await tapEl('.is-hot[data-hot="levels"]'); await sleep(500);
+  ok(await p.evaluate(() => document.getElementById('home').dataset.screen === 'levels'), 'island: barn opens the levels');
+  await p.evaluate(() => SquishDoku.showHome('home')); await sleep(400);
+  await tapEl('.is-hot[data-hot="stats"]'); await sleep(500);
+  ok(await p.evaluate(() => document.getElementById('home').dataset.screen === 'stats'), 'island: signpost opens the statistics');
+  await p.evaluate(() => SquishDoku.showHome('home')); await sleep(400);
+  await tapEl('.is-hot[data-hot="settings"]'); await sheetReady();
+  ok(await p.evaluate(() => !document.getElementById('sheet-veil').hidden), 'island: windmill sign opens the options');
+  await tapEl('#sheet-close'); await sleep(500);
+  await p.evaluate(() => { SquishDoku.today = '2026-11-23'; SquishDoku.showHome('home'); }); await sleep(400);
   await shot('01-home');
 
   // play the daily: puzzle = table entry, labelled as Tagesrätsel

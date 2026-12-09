@@ -233,9 +233,9 @@ function homeScreen(){
   const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island.webp" alt="" decoding="async" draggable="false">
     <button type="button" class="is-hot" data-hot="daily" style="--x:16%;--y:55%" aria-label="Tagesrätsel"><span class="is-sign">Tagesrätsel</span></button>
     <button type="button" class="is-hot" data-hot="levels" style="--x:81%;--y:43%" aria-label="Levels"><span class="is-sign">Levels</span></button>
-    <button type="button" class="is-hot" data-hot="stats" style="--x:56%;--y:31%" aria-label="Statistik"><span class="is-sign is-arrow">Statistik</span></button>
-    <button type="button" class="is-hot" data-hot="settings" style="--x:70%;--y:8%" aria-label="Optionen"><span class="is-sign">Optionen</span></button>
-    <button type="button" class="is-hot is-gate" data-hot="play" style="--x:50%;--y:52%" aria-label="Weiterspielen"><span class="is-sign is-go">${NI.play()}</span></button></div>`);
+    <button type="button" class="is-hot" data-hot="stats" style="--x:55%;--y:33.5%" aria-label="Statistik"><span class="is-sign is-arrow">Statistik</span></button>
+    <button type="button" class="is-hot" data-hot="settings" style="--x:72%;--y:12%" aria-label="Optionen"><span class="is-sign">Optionen</span></button>
+    <button type="button" class="is-hot is-gate" data-hot="play" style="--x:50%;--y:54.5%" aria-label="Weiterspielen"><span class="is-sign is-go">${NI.play()}</span></button></div>`);
   for(const h of stage.querySelectorAll('.is-hot'))h.addEventListener('click',()=>{const k=h.dataset.hot;
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
