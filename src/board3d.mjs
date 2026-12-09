@@ -41,7 +41,8 @@ export function createBoard3D(host){
       const name=String(gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER));
       if(/swiftshader|llvmpipe|softpipe|software/i.test(name))return .65;}catch{}
     return 1;})();
-  const meadow=createMeadow(scene,{quality:lawnQ}),fx=createFieldFx(scene);
+  const meadow=createMeadow(scene,{quality:lawnQ}),fx=createFieldFx(scene,{idleHz:(()=>{const v=new URLSearchParams(location.search).get('idle');return v!=null?+v:lawnQ<1?0:30;})()});
+  fx.onHerdReady(()=>requestFrame({shadows:true}));
 
   // ---------- board layout ----------
   // Y0 = lawn base on the glass, HU = height unit: lift 1.2 = top of a field's occupant
@@ -51,13 +52,13 @@ export function createBoard3D(host){
   function build(level,colorOf){
     clear();
     N=level.N;pitch=P.board.pitch*5/N*SPACING;Y0=P.board.top+.02;
-    meadow.build(N,pitch,Y0);
+    meadow.build(N,pitch,Y0);fx.setBoard(N);
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){
       const value=colorOf(level.regions[r].charCodeAt(c)-97);
       const cl={r,c,i:r*N+c,value,state:'normal',anim:null,seq:0,
         spring:{held:false,releaseQueued:false,comp:0,vel:0},amp:0,wt:Math.random()*9,dim:0,gold:0,red:0,mark:0,occ:1,x:0};
       cells.push(cl);cl.at=groundOf(cl);
-      fx.setOccupant(cl.i,value,cl.at);
+      fx.setOccupant(cl.i,value,cl.at,.18+r*.07+c*.045); // the animals hop in row by row
     }
     HU=(pitch*.25+.03)/1.2;
     prewarm();
@@ -210,8 +211,9 @@ export function createBoard3D(host){
       }
     },
     refresh(){requestFrame({shadows:true});},
+    celebrate(){fx.cheer();requestFrame();},
     dispose(){clear();refit.disconnect();cancelAnimationFrame(raf);setting.dispose?.();meadow.dispose();graphics.dispose();},
-    get stats(){return {frames,cells:cells.length,popped:cells.filter(c=>c.state==='popped').length,lawn:{quality:lawnQ,...meadow.stats}};},
+    get stats(){return {frames,cells:cells.length,popped:cells.filter(c=>c.state==='popped').length,lawn:{quality:lawnQ,...meadow.stats},animals:fx.herd.stats};},
   };
 
   // ---------- render loop (same scheme as Squish Attack's graphics-adapter: idle tables keep the last frame) ----------
@@ -223,6 +225,7 @@ export function createBoard3D(host){
       const dt=Math.min(P.motion.maximumFrameDelta,Math.max(0,wall));clock+=dt;
       let active=false,shadowMove=false;
       if(fx.alive){fx.update(dt);active=true;}
+      if(fx.animate(dt))dirty=true; // animals: reactions at full rate, idle at a capped rate (no shadow-map work)
       for(const cl of cells){
         let touched=false;
         if(cl.anim){const t=Math.min(1,(clock-cl.anim.t0)/cl.anim.dur);cl.anim.fn(t);if(t>=1){const d=cl.anim.done;cl.anim=null;d?.();}touched=true;}

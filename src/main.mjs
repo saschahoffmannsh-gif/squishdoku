@@ -659,7 +659,7 @@ async function win(){
   else{prevBest=P.recordLevel(store,id,stars,ms).prevTime;store.unlocked=Math.max(store.unlocked,Math.min(levels.length,id+1));}
   save();
   const newBest=prevBest!=null&&ms<prevBest;
-  sfx('record');buzz('win');
+  sfx('record');buzz('win');if(!TUBE)board?.celebrate?.();
   // Jubel-Welle über die leuchtenden Squishs
   if(TUBE)board.celebrate();
   else for(let r=0;r<S.N;r++){const c=L.solution[r];setTimeout(()=>board.wobble(r,c,.8),r*70);}

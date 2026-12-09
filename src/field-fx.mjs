@@ -8,6 +8,7 @@
 // at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
 // (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
+import {createHerd} from './animals.mjs?v=w5';
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
 // interim region colours: soft, cheerful and clearly apart (never gold: gold means "marked")
@@ -43,14 +44,20 @@ function cageGeo(){
   return merge(parts);
 }
 
-export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
+export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_c=new THREE.Color();
   // ---- occupant tokens
   const tokMat=new THREE.MeshStandardMaterial({roughness:.32,metalness:0,envMapIntensity:.8});
   const tokens=new THREE.InstancedMesh(tokenGeo(),tokMat,maxCells);tokens.name='Field_occupant';tokens.frustumCulled=false;tokens.castShadow=true;tokens.renderOrder=6;
   for(let i=0;i<maxCells;i++)tokens.setColorAt(i,_c.set('#ffffff'));
   tokens.count=0;scene.add(tokens);
-  const occ={at:[],a:new Float32Array(maxCells),dy:new Float32Array(maxCells)};
+  const occ={at:[],a:new Float32Array(maxCells),dy:new Float32Array(maxCells),v:[]};
+  // ---- the animals (src/animals.mjs): replace the tokens once the GLB is in; if it never loads, the tokens stay
+  const herd=createHerd(scene,{maxCells,idleHz:idleHz??30});let onHerd=null;
+  herd.ready.then(()=>{tokens.visible=false;herd.setBoard(boardN);
+    for(let i=0;i<occ.at.length;i++)if(occ.at[i]){herd.set(i,occ.v[i],occ.at[i]);herd.occupant(i,occ.a[i],occ.dy[i]);if(cageA[i]>0)herd.marked(i,cageA[i]);}
+    onHerd?.();}).catch(e=>console.warn('animals: tokens stay',e));
+  let boardN=5;
   function writeToken(i){
     const at=occ.at[i];if(!at)return;const a=occ.a[i],s=at.pitch*.25;
     // gone = ducked into the grass: shrinks and sinks
@@ -63,7 +70,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
   const cageA=new Float32Array(maxCells),cageAt=[];
   function writeCages(){let n=0;for(let i=0;i<maxCells;i++)if(cageA[i]>0)n=i+1;
     for(let i=0;i<n;i++){const at=cageAt[i],a=cageA[i];if(!at||a<=0){_m.makeScale(0,0,0);cages.setMatrixAt(i,_m);continue;}
-      const s=at.pitch*.28;_p.set(at.x,at.y-.01,at.z);_s.set(s*a,s*Math.min(1,a),s*a);_m.compose(_p,_q,_s);cages.setMatrixAt(i,_m);}
+      const s=at.pitch*(herd.loaded?.34:.28),h=herd.loaded?1.42:1;_p.set(at.x,at.y-.01,at.z);_s.set(s*a,s*h*Math.min(1,a),s*a);_m.compose(_p,_q,_s);cages.setMatrixAt(i,_m);}
     cages.count=n;cages.instanceMatrix.needsUpdate=true;}
   // ---- × marks
   const xMat=new THREE.MeshBasicMaterial({map:crossTex(),transparent:true,depthWrite:false,toneMapped:false});
@@ -132,17 +139,18 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240}={}){
     return P.live;
   }
   return {
-    get alive(){return P.live;},update,tokens,cages,
-    setOccupant(i,value,at){occ.at[i]=at;occ.a[i]=1;occ.dy[i]=0;tokens.setColorAt(i,_c.set(colorOf(value)));tokens.instanceColor.needsUpdate=true;if(i+1>tokens.count)tokens.count=i+1;writeToken(i);},
-    occupant(i,a,dy=0){if(occ.a[i]===Math.max(0,a)&&occ.dy[i]===dy)return;occ.a[i]=Math.max(0,a);occ.dy[i]=dy;writeToken(i);},
+    get alive(){return P.live;},update,tokens,cages,herd,
+    animate(dt){return herd.update(dt);},onHerdReady(f){onHerd=f;},setBoard(N){boardN=N;herd.setBoard(N);},cheer(){herd.cheer();},
+    setOccupant(i,value,at,hop=0){occ.at[i]=at;occ.v[i]=value;occ.a[i]=1;occ.dy[i]=0;herd.set(i,value,at,{hop});tokens.setColorAt(i,_c.set(colorOf(value)));tokens.instanceColor.needsUpdate=true;if(i+1>tokens.count)tokens.count=i+1;writeToken(i);},
+    occupant(i,a,dy=0){if(occ.a[i]===Math.max(0,a)&&occ.dy[i]===dy)return;occ.a[i]=Math.max(0,a);occ.dy[i]=dy;writeToken(i);herd.occupant(i,occ.a[i],dy);},
     marked(i,a,at){
-      cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();
+      cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();herd.marked(i,cageA[i]);
       const [h,s]=haloOf(i);h.visible=s.visible=a>0;
       h.position.set(at.x,at.y+.03,at.z);h.scale.setScalar(at.pitch*1.45);h.material.opacity=.9*Math.min(1,a);
       s.position.set(at.x-at.pitch*.22,at.y+at.pitch*.5,at.z-at.pitch*.15);s.scale.setScalar(at.pitch*.45*Math.min(1.2,a));s.material.rotation=a*2;
     },
     excluded(i,a,at,instant){xA[i]=Math.max(0,a);xAt[i]=at;writeXs();if(!instant&&a>0&&a<.2&&!xAt[i].puffed){xAt[i].puffed=true;puff(at,tokens.instanceColor?_c.fromArray(tokens.instanceColor.array,i*3).clone():null);}if(a<=0&&xAt[i])xAt[i].puffed=false;},
-    clear(){occ.at.length=0;occ.a.fill(0);tokens.count=0;cageA.fill(0);cages.count=0;xA.fill(0);xs.count=0;
+    clear(){herd.clear();occ.at.length=0;occ.a.fill(0);tokens.count=0;cageA.fill(0);cages.count=0;xA.fill(0);xs.count=0;
       for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.live=0;pg.setDrawRange(0,0);},
     // compile helper: everything visible once at level load (links the programs)
     warm(on){
