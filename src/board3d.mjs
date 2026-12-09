@@ -15,7 +15,7 @@ import {createContactSolver} from '../vendor/squish-attack/game/dense-contacts.m
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
 import {createFusion} from '../vendor/squish-attack/game/fusion.mjs?v=launch-26';
-import {makeSoap,createCubes,warmSet,SOAP_TOP} from './soaps3d.mjs?v=so1';
+import {makeSoap,createCubes,warmSet,SOAP_TOP} from './soaps3d.mjs?v=so2';
 
 const P=PARAMETERS;
 // Same press/drag/release/wobble springs as squish-graphics.js (Vh/Gh/Wh/bl),

@@ -6,7 +6,7 @@
 // three materials (normal / lit / wrong) per sort, a cube colour table per sort, and one preallocated
 // InstancedMesh pool for all loose cubes (one draw call, no allocation per pop).
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {GRID,SOAP_SORTS,sortOf,soapColorAt} from './soap-looks.mjs?v=so1';
+import {GRID,SOAP_SORTS,sortOf,soapColorAt} from './soap-looks.mjs?v=so2';
 
 // ---------- dimensions (soap units: the cell is 2 wide, like the cookies' radius 1) ----------
 export const CUBES={nx:9,ny:2,nz:9};
@@ -46,13 +46,21 @@ function roundedBox(w,h,d,r,seg,bulge=0){
   g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
 
+// loose cube: a plain 12-triangle box whose normals are bent toward the corners, so the edges catch the light
+// like a soft bevel without the 108 triangles a real rounded box needs (hundreds of these are on screen at once)
+function looseCube(){
+  const g=new THREE.BoxGeometry(1,1,1),p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++){const x=p.getX(i)*2,y=p.getY(i)*2,z=p.getZ(i)*2,bx=n.getX(i)+x*.55,by=n.getY(i)+y*.55,bz=n.getZ(i)+z*.55,l=Math.hypot(bx,by,bz);n.setXYZ(i,bx/l,by/l,bz/l);}
+  g.deleteAttribute('uv');g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
+
 // ---------- per-sort kit (texture, materials, cube colours) ----------
 const KIT={};let SHARED=null;
 function shared(){
   if(SHARED)return SHARED;
-  const bodyGeo=roundedBox(SOAP.w,SOAP.h,SOAP.d,SOAP.radius,3,SOAP.bulge);
+  const bodyGeo=roundedBox(SOAP.w,SOAP.h,SOAP.d,SOAP.radius,2,SOAP.bulge);
   // loose cube: slightly rounded (glossy edges catch the light), unit size
-  const cubeGeo=roundedBox(1,1,1,.16,1);cubeGeo.translate(0,-.5,0);
+  const cubeGeo=looseCube();
   return SHARED={bodyGeo,cubeGeo};
 }
 function paint(key){
