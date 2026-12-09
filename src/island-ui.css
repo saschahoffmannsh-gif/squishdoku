@@ -1,0 +1,92 @@
+/* SquishDoku – Design „Wiesen-Insel“ (Vorschlag menu-3): die Startseite ist eine schwebende Wiesen-Insel
+   (vorgerendertes Diorama img/home-island.webp, Himmel img/sky-bg.webp). Menüpunkte sind Dinge in der Szene:
+   Briefkasten = Tagesrätsel, Scheune = Levels, Wegweiser = Statistik, Windmühle = Optionen, Gartentor = Spielen.
+   Der Stil (Holzschilder, Wiese, Himmel) zieht sich durch Levels, Statistik, Optionen, Dialoge und HUD.
+   Liegt über neon.css + meadow-ui.css und überschreibt nur Look, nicht Layout/Logik. */
+:root{
+  --wd-1:#dda065;--wd-2:#bf7f3f;--wd-3:#a5652b;--wd-d:#6e4019;--wd-dd:#4f2c10;--wd-hi:#f5cd97;
+  --wd-grain:repeating-linear-gradient(177deg,#0000 0 8px,#5e371412 8px 9px,#0000 9px 15px,#fff1d40d 15px 16px);
+  --wd-plank:var(--wd-grain),linear-gradient(180deg,var(--wd-1) 0%,var(--wd-2) 58%,var(--wd-3) 100%);
+  --wd-sh:inset 0 2px 0 var(--wd-hi),inset 0 -4px 0 #8a5424,0 4px 0 var(--wd-d),0 12px 18px -6px #1d3a1a88;
+  --wd-sh-on:inset 0 2px 0 var(--wd-hi),inset 0 -2px 0 #8a5424,0 1px 0 var(--wd-d),0 5px 10px -5px #1d3a1a88;
+  --wd-ink:#fff6e2;--wd-ts:0 2px 0 #6a3c16,0 0 6px #4f2c1055;
+  /* Karten: helles Papier im Holzrahmen */
+  --mw-card:linear-gradient(180deg,#fffcf2 0%,#fff3dc 100%);
+  --mw-card-sh:inset 0 2px 0 #fff,inset 0 -3px 0 #f0dcb4,0 0 0 3px #c88a4c,0 0 0 4.5px #8a5424,0 6px 0 2px #6e4019,0 16px 26px -10px #1d3a1a88;
+}
+/* Himmel hinter der Insel (nur Startseite); andere Menü-Seiten behalten die gemalte Wiese */
+.nn-menu[data-screen="home"]{background:#7cc8f7 url(img/sky-bg.webp) center/cover no-repeat;}
+.nn-menu[data-screen="home"] .nn-logo::before{display:none;}
+
+/* ---------- Holzschild-Bausteine ---------- */
+.nn-tabs,.nn-play,.is-sign,.nn-hdr h2,.sd-dlg-wood{background:var(--wd-plank)!important;box-shadow:var(--wd-sh)!important;color:var(--wd-ink)!important;text-shadow:var(--wd-ts);}
+.nn-chip{box-shadow:var(--mw-card-sh);}
+
+/* Tab-Leiste = Holzbrett mit Schildern */
+.nn-tabs{border-radius:20px;}
+.nn-tabs button{color:#ffe9c4!important;font-weight:700;text-shadow:0 1px 0 #6a3c16;}
+.nn-tabs button i{filter:drop-shadow(0 1px 0 #6a3c16);}
+.nn-tabs .is-on{color:#fff!important;border-radius:14px;background:linear-gradient(180deg,#9be86e,#4fbf3a)!important;
+  box-shadow:inset 0 2px 0 #ffffff88,inset 0 -3px 0 #34962c,0 3px 0 #2d6a1a,0 0 0 2px #6e4019!important;text-shadow:0 1px 0 #2d8a2a;}
+
+/* ---------- Start: schwebende Insel ---------- */
+.nn-stage.is-island{margin:2px -18px -6px;pointer-events:none;}
+.nn-stage.is-island .nn-stage-in{height:min(100%,calc(100vw * .903));aspect-ratio:764/690;perspective:none;animation:is-bob 6s ease-in-out infinite;}
+@supports (height:1cqh){.nn-stage.is-island .nn-stage-in{height:min(100cqh,100cqw * .903);}}
+@keyframes is-bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 5px))}}
+.is-isle{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 24px 26px #1d4a8a55);-webkit-user-drag:none;user-select:none;}
+.is-hot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);min-width:48px;min-height:48px;padding:0;margin:0;border:0;background:none;
+  display:grid;place-items:center;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.is-sign{position:relative;display:block;padding:7px 11px 8px;border-radius:9px;font:700 14px/1 var(--nn-font);letter-spacing:.2px;white-space:nowrap;
+  transform:rotate(var(--r,-3deg));transition:transform .16s cubic-bezier(.3,1.7,.5,1);}
+.is-sign::before{content:"";position:absolute;left:5px;right:5px;top:4px;height:3px;border-radius:2px;background:radial-gradient(circle at 2px 1.5px,#4f2c10 0 1.4px,#0000 1.6px) left/8px 3px no-repeat,radial-gradient(circle at 2px 1.5px,#4f2c10 0 1.4px,#0000 1.6px) right/4px 3px no-repeat;opacity:.7;}
+.is-hot[data-hot="levels"] .is-sign{--r:4deg;}
+.is-hot[data-hot="stats"] .is-sign{--r:-5deg;}
+.is-hot[data-hot="settings"] .is-sign{--r:3deg;}
+.is-hot:active .is-sign,.is-hot.is-pressed .is-sign{transform:rotate(var(--r,-3deg)) translateY(3px) scale(.94);box-shadow:var(--wd-sh-on)!important;}
+.is-sign.is-go{width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;--r:0deg;
+  background:linear-gradient(180deg,#a8ee7a,#4fbf3a)!important;box-shadow:inset 0 2px 0 #fff9,inset 0 -4px 0 #34962c,0 4px 0 #2a6a1a,0 0 0 3px #fff,0 10px 18px -4px #1d4a1a99!important;
+  color:#fff!important;animation:is-pulse 2.2s ease-in-out infinite;}
+.is-sign.is-go::before{display:none;}
+.is-sign.is-go svg{width:20px;height:20px;margin-left:3px;filter:drop-shadow(0 1px 0 #2a8a2a);}
+@keyframes is-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+/* Tagesrätsel-Karte = Papier im Holzrahmen mit Briefkasten-Kopf */
+.nn-daily{margin-top:4px;}
+.nn-k{color:#d6402f;}
+/* Großer Spielen-Knopf = Holzschild am Gartentor */
+.nn-play{border-radius:22px;}
+.nn-play b{color:#fff6e2;}
+.nn-play small{color:#ffe1b0!important;text-shadow:0 1px 0 #6a3c16!important;}
+.nn-play-ico{background:linear-gradient(180deg,#a8ee7a,#4fbf3a)!important;color:#fff!important;box-shadow:inset 0 2px 0 #fff9,inset 0 -3px 0 #34962c,0 3px 0 #2a6a1a,0 0 0 2.5px #fff6e2!important;}
+.nn-play-prog{background:#4f2c1055!important;}.nn-play-prog i{background:#9be86e!important;}
+.nn-play.is-pressed{transform:translateY(5px) scale(.99);box-shadow:var(--wd-sh-on)!important;}
+.nn-play::before{background:radial-gradient(closest-side,#fff3c855,transparent)!important;}
+
+/* ---------- Unterseiten: Überschrift als Holzschild ---------- */
+.nn-hdr h2{flex:0 1 auto;padding:8px 16px 9px;border-radius:12px;font-size:22px;transform:rotate(-1.5deg);}
+.nn-hdr{justify-content:flex-start;}
+.nn-hdr h2+*{margin-left:auto;}
+.nn-seg .is-on{background:linear-gradient(180deg,#9be86e,#4fbf3a)!important;box-shadow:inset 0 2px 0 #ffffff88,inset 0 -3px 0 #34962c,0 3px 0 #2d6a1a!important;text-shadow:0 1px 0 #2d8a2a;}
+.nn-tile{--mw-card-sh:inset 0 2px 0 #fff,inset 0 -3px 0 #f0dcb4,0 0 0 2.5px #c88a4c,0 4px 0 1px #8a5424,0 10px 16px -8px #1d3a1a88;}
+.nn-tile.is-current{box-shadow:inset 0 2px 0 #fffb,inset 0 -4px 0 #e8950f,0 0 0 2.5px #c88a4c,0 4px 0 1px #8a5424,0 12px 20px -8px #d9800c88!important;}
+.nn-tile.is-locked{box-shadow:0 0 0 2px #c88a4c88!important;}
+.nn-legend{text-shadow:0 1px 0 #4f2c10,0 0 6px #4f2c1088;}
+.nn-sheet{box-shadow:inset 0 3px 0 #fff,0 -4px 0 #c88a4c,0 -7px 0 #8a5424,0 -14px 40px #1d3a6a55!important;}
+.nn-sheet h2{padding:7px 7px 8px 16px;border-radius:14px;background:var(--wd-plank);box-shadow:var(--wd-sh);color:var(--wd-ink)!important;text-shadow:var(--wd-ts)!important;}
+.nn-sheet h2 .nn-x{background:linear-gradient(180deg,#fffdf7,#ffefcf)!important;color:#8a5424!important;box-shadow:inset 0 -3px 0 #ecd2a0,0 2px 0 #6e4019!important;}
+
+/* ---------- Dialoge: Papier im Holzrahmen ---------- */
+.sd-dialog,.ad-panel{box-shadow:inset 0 3px 0 #fff,inset 0 -5px 0 #f0dcb4,0 0 0 5px #c88a4c,0 0 0 7px #8a5424,0 8px 0 4px #6e4019,0 30px 60px -10px #1d3a6a88!important;}
+
+/* ---------- Spiel-HUD: Holzrahmen-Chips ---------- */
+.sd-round,.nn-x,.ad-close{background:var(--wd-plank)!important;color:var(--wd-ink)!important;box-shadow:var(--wd-sh)!important;}
+.sd-round:active,.sd-round.is-pressed,.nn-x:active,.ad-close:active{box-shadow:var(--wd-sh-on)!important;}
+.sd-round svg,.nn-x svg{filter:drop-shadow(0 1px 0 #6a3c16);}
+.nn-rb{--d:#8a5424;background:var(--wd-plank)!important;color:var(--wd-ink)!important;box-shadow:var(--wd-sh)!important;}
+.nn-rb:active,.nn-rb.is-pressed{box-shadow:var(--wd-sh-on)!important;}
+
+@media (max-height:700px){.nn-logo{margin-top:4px;}.nn-logo h1{font-size:46px;}.nn-logo p{margin-top:5px;font-size:13px;}.nn-play{min-height:62px;}.nn-daily{padding-top:11px;padding-bottom:11px;}
+  .is-sign{font-size:12px;padding:5px 8px 6px;border-radius:8px;}
+  .nn-week{margin-top:10px;}.nn-week span{height:36px;gap:2px;}.nn-daily-h{font-size:20px;margin-top:7px;}.is-sign.is-go{width:44px;height:44px;}.nn-hdr h2{font-size:20px;}}
+@media (prefers-reduced-motion:reduce){.nn-stage.is-island .nn-stage-in,.is-sign.is-go{animation:none;}}

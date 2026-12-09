@@ -228,9 +228,17 @@ function homeScreen(){
   const top=el('div','nn-top',`${starsChip()}${streakChip()}<span class="nn-gap"></span><button type="button" class="nn-rb nn-glass" id="btn-settings" aria-label="Einstellungen">${NI.gear()}</button>`);
   top.querySelector('#btn-settings').addEventListener('click',()=>{tap();openSheet();});
   const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">Fang alle Wiesenfreunde!</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
-  // hero: a real board rendered by the game's own squish renderer (pre-rendered, so startup stays instant)
-  const stage=el('div','nn-stage','<div class="nn-stage-in"><div class="nn-halo"></div><img class="nn-board" src="src/img/hero-board.webp" alt="" decoding="async" draggable="false"><img class="nn-floaty is-glow" src="src/img/sq-glow.webp" alt="" decoding="async" draggable="false"><img class="nn-floaty is-pink" src="src/img/sq-pink.webp" alt="" decoding="async" draggable="false"></div>');
-  stage.setAttribute('aria-hidden','true');
+  // floating meadow island (pre-rendered diorama, src/img/home-island.webp) – the menu items live in the scene:
+  // mailbox = Tagesrätsel, barn = Levels, signpost = Statistik, windmill = Optionen, garden gate = play
+  const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island.webp" alt="" decoding="async" draggable="false">
+    <button type="button" class="is-hot" data-hot="daily" style="--x:16%;--y:55%" aria-label="Tagesrätsel"><span class="is-sign">Tagesrätsel</span></button>
+    <button type="button" class="is-hot" data-hot="levels" style="--x:81%;--y:43%" aria-label="Levels"><span class="is-sign">Levels</span></button>
+    <button type="button" class="is-hot" data-hot="stats" style="--x:56%;--y:31%" aria-label="Statistik"><span class="is-sign is-arrow">Statistik</span></button>
+    <button type="button" class="is-hot" data-hot="settings" style="--x:70%;--y:8%" aria-label="Optionen"><span class="is-sign">Optionen</span></button>
+    <button type="button" class="is-hot is-gate" data-hot="play" style="--x:50%;--y:52%" aria-label="Weiterspielen"><span class="is-sign is-go">${NI.play()}</span></button></div>`);
+  for(const h of stage.querySelectorAll('.is-hot'))h.addEventListener('click',()=>{const k=h.dataset.hot;
+    if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
+    else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
   return [sc,playButton()];
 }
