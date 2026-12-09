@@ -158,7 +158,9 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
       cages.count=xs.count=on?1:0;
       if(on){_m.makeScale(1e-4,1e-4,1e-4);cages.setMatrixAt(0,_m);xs.setMatrixAt(0,_m);cages.instanceMatrix.needsUpdate=xs.instanceMatrix.needsUpdate=true;}
       const [h,s]=haloOf(0);h.visible=s.visible=on;pg.setDrawRange(0,on?1:0);
-      if(!on){writeCages();writeXs();}
+      // the herd (animals + contact shadows) arrives asynchronously: compile its programs too
+      const hm=herd.herd.mesh;if(hm&&on&&!hm.count){herd.herd.warmN=Math.max(1,occ.at.length);hm.count=herd.herd.shadow.count=1;_m.makeScale(1e-4,1e-4,1e-4);hm.setMatrixAt(0,_m);herd.herd.shadow.setMatrixAt(0,_m);hm.instanceMatrix.needsUpdate=true;}
+      if(!on){writeCages();writeXs();if(hm&&herd.herd.warmN!==undefined){hm.count=occ.at.length;herd.herd.shadow.count=occ.at.length;delete herd.herd.warmN;}}
     },
     setPointScale(v){pMat.uniforms.uScale.value=v;},
   };

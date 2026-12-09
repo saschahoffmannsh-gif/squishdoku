@@ -42,7 +42,9 @@ export function createBoard3D(host){
       if(/swiftshader|llvmpipe|softpipe|software/i.test(name))return .65;}catch{}
     return 1;})();
   const meadow=createMeadow(scene,{quality:lawnQ}),fx=createFieldFx(scene,{idleHz:(()=>{const v=new URLSearchParams(location.search).get('idle');return v!=null?+v:lawnQ<1?0:30;})()});
-  fx.onHerdReady(()=>requestFrame({shadows:true}));
+  fx.onHerdReady(()=>{ // the GLB arrives after the level's prewarm: link the herd/contact-shadow programs now (hidden by the home screen or during play)
+    fx.warm(true);try{graphics.renderer.compile(scene,camera);graphics.render(0);}catch(e){console.warn('herd prewarm',e);}finally{fx.warm(false);}
+    requestFrame({shadows:true});});
 
   // ---------- board layout ----------
   // Y0 = lawn base on the glass, HU = height unit: lift 1.2 = top of a field's occupant
