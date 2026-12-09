@@ -52,7 +52,7 @@ async function run(vp) {
   const rect = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e || e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return null; const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }; }, sel);
   const shot = async n => { if (SHOTS) await p.screenshot({ path: `${OUT}/feat-${vp.width}x${vp.height}-${n}.png` }); };
   // interstitial ads are tested in e2e.js; here they would only interrupt the replays
-  const ready = async () => { await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 30000 }); await p.evaluate(() => { SquishDoku.adPacing.takeInterstitial = () => false; }); };
+  const ready = async () => { await p.waitForFunction(() => document.documentElement.dataset.ready === '1' && document.documentElement.dataset.boot === 'done', null, { timeout: 60000 }); await p.evaluate(() => { SquishDoku.adPacing.takeInterstitial = () => false; }); };
   // solve the current board quickly: all solution cells via the game's own hold action (input itself is tested elsewhere)
   async function solveRest(skipFirst = 0) { const s = await st(); for (let r = skipFirst; r < s.N; r++) if (s.grid[r][s.sol[r]] !== 'glow') await p.evaluate(([r, c]) => SquishDoku.act.hold(r, c), [r, s.sol[r]]); }
   // the settings sheet slides up: wait until it rests before measuring / tapping its rows

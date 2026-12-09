@@ -50,7 +50,7 @@ async function run(vp, dpr) {
   const noScroll = () => p.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1 && document.scrollingElement.scrollWidth <= innerWidth + 1);
 
   await p.goto(BASE); await p.evaluate(() => localStorage.clear()); await p.reload();
-  await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
+  await p.waitForFunction(() => document.documentElement.dataset.ready === '1' && document.documentElement.dataset.boot === 'done', null, { timeout: 60000 });
   await sleep(800); await shot('01-home');
   ok(await noScroll(), 'home: no scrolling');
   ok(await p.isVisible('#btn-play') && await p.isVisible('#btn-levels'), 'home: menu buttons visible');
@@ -324,7 +324,7 @@ async function run(vp, dpr) {
   ok(!(await p.isVisible('#btn-rules-tutorial')) && !/Tutorial/.test(await p.textContent('#home-screen')), 'rules screen: no "Tutorial spielen" any more');
   // 13) saved progress from before the missions (old tutorial numbering) is migrated
   await p.evaluate(() => localStorage.setItem('squishdoku-v1', JSON.stringify({ unlocked: 6, stars: { 1: 3, 2: 3, 3: 2, 4: 1, 5: 3 }, revealed: { 5: 2 }, seenRules: true, rulesCollapsed: true })));
-  await p.reload(); await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
+  await p.reload(); await p.waitForFunction(() => document.documentElement.dataset.ready === '1' && document.documentElement.dataset.boot === 'done', null, { timeout: 60000 });
   const mig = await p.evaluate(() => JSON.parse(localStorage.getItem('squishdoku-v1')));
   ok(mig.v === 4 && mig.unlocked === 8 && JSON.stringify(mig.stars) === JSON.stringify({ 1: 2, 3: 1, 7: 3 }) && mig.revealed[7] === 2 && mig.rulesCollapsed === true, `old save migrated: old L3 → L1, old L4 → L3, old L5 → L7 (v4), unlocked 6 → 8 (${JSON.stringify(mig)})`);
   await p.evaluate(() => SquishDoku.showHome('levels')); await sleep(600);

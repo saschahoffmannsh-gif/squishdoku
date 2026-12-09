@@ -711,6 +711,7 @@ $('btn-reset').addEventListener('click',()=>{tap();restart();});
 // ---------- Test-/Debug-Zugriff ----------
 window.SquishDoku={crumble,act:{hold:(r,c)=>holdFire(r,c),swipe:(r,c)=>swipeCell(r,c,{wrong:new Set(),seen:new Set()}),tap:(r,c)=>{if(S.state[r][c]==='popped')restoreAt(r,c);}},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return HOLD_MS;},set holdMs(v){HOLD_MS=v;},TAP_MS,
   reset(){localStorage.removeItem(STORE);store=load();},reload(){store=load();}};
+await window.SDBoot?.css; // Ladebildschirm (index.html): Stylesheets laden nicht render-blockierend – erst danach rendern
 const startAt=+new URLSearchParams(location.search).get('level');
 if(startAt>=1&&startAt<=levels.length)startLevel(startAt);else showHome('home');
 // warm the daily table in the background; refresh the card when the day changed while the app slept

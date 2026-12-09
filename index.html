@@ -8,21 +8,192 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SquishDoku" />
   <title>SquishDoku</title>
+  <style id="bt-css">
+/* Ladebildschirm (kritisch, inline): Insel im Sonnenaufgang + Seilbrücke. Ablauf & Pop-in: src/loading.mjs */
+html.bt-on,html.bt-on body{overflow:hidden;}
+html.bt-nocss body>:not(#boot){visibility:hidden;}
+html.bt-hold #home .nn-top>*,html.bt-hold #home .is-hot,html.bt-hold #btn-daily,html.bt-hold #btn-play,html.bt-hold #tabs{opacity:0;}
+html.bt-on #home .nn-stage.is-island .nn-stage-in{animation-play-state:paused;}
+#boot{position:fixed;inset:0;z-index:1000;overflow:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;
+  background:#7cc8f7 url(src/img/sky-bg.webp) center/cover no-repeat;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  font-family:"Fredoka",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;transition:opacity .3s ease;}
+#boot *{box-sizing:border-box;}
+#boot>*{position:absolute;}
+.bt-dawn{inset:0;background:linear-gradient(180deg,#6f86cf 0%,#b79ad6 22%,#f3a9bd 44%,#ffc79c 62%,#ffe2ae 74%,#ffc7a6 88%,#e7a6c0 100%);opacity:.92;}
+.bt-sun{width:var(--sw,560px);height:var(--sw,560px);left:var(--sx,50%);top:var(--sy,40%);transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(closest-side,#fffbe8 0,#fff1bf 9%,#ffd889c0 22%,#ffb98055 44%,#ffb08000 70%);}
+.bt-sun i{position:absolute;inset:-10%;border-radius:50%;opacity:.4;background:repeating-conic-gradient(from 0deg,#fff6d000 0deg 9deg,#fff6d0aa 12deg,#fff6d000 15deg 24deg);
+  -webkit-mask:radial-gradient(closest-side,#000 18%,#0000 72%);mask:radial-gradient(closest-side,#000 18%,#0000 72%);animation:bt-spin 90s linear infinite;}
+@keyframes bt-spin{to{transform:rotate(360deg)}}
+.bt-cloud{left:var(--x);top:var(--y);width:var(--w);aspect-ratio:2.6/1;opacity:var(--o,.92);animation:bt-drift var(--d,24s) ease-in-out infinite alternate;
+  background:radial-gradient(closest-side at 26% 64%,#fff8f2 0 70%,#fff8f200 100%) 0 0/46% 78% no-repeat,radial-gradient(closest-side,#fffaf5 0 72%,#fffaf500 100%) 24% 0/50% 100% no-repeat,
+  radial-gradient(closest-side,#fff6ef 0 70%,#fff6ef00 100%) 70% 20%/44% 82% no-repeat,radial-gradient(closest-side,#ffe4d6 0 64%,#ffe4d600 100%) 50% 100%/96% 56% no-repeat;}
+@keyframes bt-drift{to{transform:translateX(var(--dx,24px))}}
+.bt-ropes i{position:absolute;width:4px;border-radius:2px;background:repeating-linear-gradient(160deg,#e3b97f 0 3px,#9a6a3a 3px 5px);box-shadow:0 0 0 .5px #6e401955;}
+.bt-isle-in{position:absolute;inset:0;animation:bt-bob 6s ease-in-out infinite;}
+.bt-isle{opacity:0;transition:opacity .5s ease;}.bt-isle.is-in{opacity:1;}
+.bt-isle img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 24px 26px #1d4a8a55);-webkit-user-drag:none;}
+.bt-tint{position:absolute;inset:0;background:linear-gradient(160deg,#ffd9a0 0%,#ffab7c 55%,#c98ac0 100%);mix-blend-mode:soft-light;opacity:.95;
+  -webkit-mask:url(src/img/home-island.webp) center/100% 100% no-repeat;mask:url(src/img/home-island.webp) center/100% 100% no-repeat;}
+@keyframes bt-bob{0%,100%{transform:none}50%{transform:translateY(-5px)}}
+.bt-sign{left:50%;width:150px;height:46px;margin-left:-75px;transform-origin:50% -40px;animation:bt-swing 3.6s ease-in-out infinite;}
+.bt-sign span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:11px;font:400 25px/1 "Lilita One","Fredoka",ui-rounded,sans-serif;letter-spacing:.5px;color:#fff6e2;
+  text-shadow:0 2px 0 #6a3c16,0 0 6px #4f2c1055;white-space:nowrap;
+  background:repeating-linear-gradient(177deg,#0000 0 8px,#5e371414 8px 9px,#0000 9px 15px,#fff1d40d 15px 16px),linear-gradient(180deg,#dda065 0%,#bf7f3f 58%,#a5652b 100%);
+  box-shadow:inset 0 2px 0 #f5cd97,inset 0 -4px 0 #8a5424,0 4px 0 #6e4019,0 12px 18px -6px #5a2a4a77;}
+.bt-sign span::before,.bt-sign span::after{content:"";position:absolute;top:7px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#c9a27a,#4f2c10 70%);}
+.bt-sign span::before{left:12px}.bt-sign span::after{right:12px}
+.bt-sign i{font-style:normal;display:inline-block;animation:bt-dot 1.2s ease-in-out infinite;}
+.bt-sign i:nth-child(2){animation-delay:.15s}.bt-sign i:nth-child(3){animation-delay:.3s}
+@keyframes bt-dot{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes bt-swing{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
+.bt-bridge{left:50%;width:340px;height:100px;margin-left:-170px;transform-origin:50% 50%;}
+.bt-bridge svg{position:absolute;left:0;top:0;width:340px;height:100px;overflow:visible;}
+.bt-planks{position:absolute;inset:0;}
+.bt-planks b,.bt-planks u{position:absolute;width:19px;height:44px;margin:-22px 0 0 -9.5px;border-radius:4px;}
+.bt-planks u{background:#5a2f1430;box-shadow:inset 0 0 0 1.5px #fff3dc40;}
+.bt-planks b{opacity:0;transform:translateY(-30px) rotate(var(--r)) scale(.6);transition:transform .46s cubic-bezier(.3,1.65,.5,1),opacity .18s ease,box-shadow .4s ease;
+  background:radial-gradient(circle at 50% 26%,#4f2c10 0 1.6px,#0000 2.2px),radial-gradient(circle at 50% 74%,#4f2c10 0 1.6px,#0000 2.2px),
+  repeating-linear-gradient(90deg,#0000 0 4px,#6e401918 4px 5px),linear-gradient(90deg,#a8692f,#e6ae6e 42%,#cf9152 70%,#9a5e2c);
+  box-shadow:inset 0 2px 0 #f7d6a4,inset 0 -3px 0 #8a5424,0 3px 0 #6e4019,0 5px 8px -2px #5a2a2a66;}
+.bt-planks b.is-on{opacity:1;transform:rotate(var(--r));box-shadow:inset 0 2px 0 #fff0c8,inset 0 -3px 0 #8a5424,0 3px 0 #6e4019,0 0 14px 2px #ffd56a99;}
+.bt-tip{left:24px;right:24px;margin:0;text-align:center;font:600 14px/1.35 "Fredoka",ui-rounded,sans-serif;color:#fff;letter-spacing:.2px;
+  text-shadow:0 1px 0 #8a4f7a,0 0 10px #7a3f6a99;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);}
+.bt-tip b{color:#ffe58a;font-weight:700;}
+.bt-logo{left:18px;right:18px;top:calc(env(safe-area-inset-top,0px) + 49px);transition:opacity .45s ease,transform .55s cubic-bezier(.3,1.5,.5,1);}
+#boot .nn-logo::before{display:none;}
+html.bt-nocss .bt-logo{opacity:0;transform:scale(.86);}
+/* fertig: Brücke weg, Sonnenaufgang -> Tag */
+#boot.is-done{pointer-events:none;}
+#boot.is-done .bt-planks b{animation:bt-wave .34s ease-out calc(var(--i) * 22ms) both;}
+@keyframes bt-wave{50%{transform:rotate(var(--r)) translateY(-7px) scaleY(1.08)}}
+#boot.is-done .bt-bridge{transition:transform .42s cubic-bezier(.5,0,.75,0) .24s,opacity .32s ease .3s;transform:translateY(34px) scale(.94);opacity:0;}
+#boot.is-done .bt-sign{animation:none;transition:transform .4s cubic-bezier(.5,-.4,.7,.2) .16s,opacity .3s ease .22s;transform:translateY(-26px) rotate(-7deg) scale(.9);opacity:0;}
+#boot.is-done .bt-ropes,#boot.is-done .bt-tip{transition:opacity .3s ease .12s;opacity:0;}
+#boot.is-done .bt-dawn,#boot.is-done .bt-sun,#boot.is-done .bt-cloud,#boot.is-done .bt-tint{transition:opacity .75s ease;opacity:0!important;}
+#boot.is-gone{opacity:0;}
+@media (prefers-reduced-motion:reduce){#boot *{animation:none!important;}.bt-planks b{transition:opacity .2s ease!important;transform:rotate(var(--r))!important;}
+  #boot.is-done .bt-bridge,#boot.is-done .bt-sign{transition:opacity .2s ease!important;transform:none!important;}}
+</style>
+  <script>
+/* Boot: echter Ladefortschritt (CSS, Schriften, Bilder, JS-Module, Leveldaten, Tier-GLB, App bereit) -> Seilbrücke.
+   Fertig-Ablauf (Brücke weg, Schilder ploppen auf) in src/loading.mjs. */
+(function(){
+var D=document,H=D.documentElement,now=function(){return performance.now();};
+H.classList.add('bt-on','bt-hold','bt-nocss');
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;if(RM)H.classList.add('bt-rm');
+var W={css:.1,font:.05,img:.1,js:.4,data:.04,glb:.24,app:.07},P={},k;for(k in W)P[k]=0;
+var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w5',JSB:1313287,N:12};
+function set(k,v){v=Math.min(1,v);if(v>P[k])P[k]=v;}B.set=set;
+/* CSS: <link rel=preload as=style data-bt onload="SDBoot.sheet(this)"> -> stylesheet (nicht render-blockierend) */
+var cssOk=0,cssRes,dcl=false;/* dcl: Markup geparst (Mount-Skript im body) – nicht DOMContentLoaded, das wartet auf main.mjs */B.css=new Promise(function(r){cssRes=r;});
+function cssCheck(){var n=D.querySelectorAll('link[data-bt]').length;if(n)set('css',cssOk/n);if(dcl&&cssOk>=n){cssRes();H.classList.remove('bt-nocss');fonts();glb();}}
+B.sheet=function(l,err){if(l.rel==='preload'&&!err){l.onload=function(){l.onload=null;cssOk++;cssCheck();};l.rel='stylesheet';}else{l.onload=l.onerror=null;cssOk++;cssCheck();}};
+B.parsed=function(){dcl=true;cssCheck();};
+function fonts(){var f=D.fonts;if(!f||!f.load){set('font',1);return;}var t=setTimeout(function(){set('font',1);},2500);
+  Promise.all([f.load('400 60px "Lilita One"'),f.load('600 16px Fredoka')]).then(function(){clearTimeout(t);set('font',1);},function(){set('font',1);});}
+['src/img/home-island.webp','src/img/sky-bg.webp'].forEach(function(s){var i=new Image(),d=function(){set('img',P.img+.5);};i.src=s;(i.decode?i.decode():Promise.reject()).then(d,function(){i.complete?d():(i.onload=i.onerror=d);});});
+/* JS-Module + Leveldaten: Resource Timing */
+var jsB=0,jsN=0;
+try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var n=e.name;
+  if(/\.m?js(\?|$)/.test(n)){jsN++;jsB+=e.decodedBodySize||0;set('js',Math.min(.97,jsB?jsB/B.JSB:jsN/36));}
+  else if(/levels\.json/.test(n))set('data',1);});}).observe({type:'resource',buffered:true});}catch(e){set('js',.5);set('data',1);}
+/* Tier-GLB (landet im HTTP-Cache; animals.mjs lädt dieselbe URL später ohne Netz) */
+var glbOn=false;function glb(){if(glbOn)return;glbOn=true;var ok=function(){set('glb',1);};
+  fetch(B.GLB,{priority:'low'}).then(function(r){if(!r.ok||!r.body||!r.body.getReader)return r.arrayBuffer().then(ok,ok);
+    var len=+r.headers.get('content-length')||600000,rd=r.body.getReader(),got=0;
+    return (function pump(){return rd.read().then(function(x){if(x.done)return ok();got+=x.value.length;set('glb',got/len*.98);return pump();});})();}).catch(ok);}
+/* App bereit (main.mjs setzt data-ready) */
+new MutationObserver(function(){if(H.dataset.ready==='1'){set('js',1);set('data',1);set('app',1);}}).observe(H,{attributes:true,attributeFilter:['data-ready']});
+B.mod=import('./src/loading.mjs?v=w5').catch(function(){return null;});
+B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(t,.94);};
+})();
+</script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preload" as="font" type="font/ttf" href="vendor/squish-attack/game/assets/fonts/LilitaOne-Regular.ttf" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="vendor/squish-attack/game/assets/fonts/fredoka.woff2" crossorigin />
-  <link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" />
-  <link rel="stylesheet" href="vendor/squish-attack/game/ads.css" />
-  <link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" />
-  <link rel="stylesheet" href="src/style.css?v=w5" />
-  <link rel="stylesheet" href="src/neon.css?v=w5" />
-  <link rel="stylesheet" href="src/meadow-ui.css?v=w5" />
-  <link rel="stylesheet" href="src/island-ui.css?v=w5" />
+  <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/autumn-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/ads.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/comic-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/style.css?v=w5" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/neon.css?v=w5" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w5" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w5" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="image" href="src/img/home-island.webp" />
   <link rel="preload" as="image" href="src/img/sky-bg.webp" />
+  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w5" /><link rel="stylesheet" href="src/neon.css?v=w5" /><link rel="stylesheet" href="src/meadow-ui.css?v=w5" /><link rel="stylesheet" href="src/island-ui.css?v=w5" /><style>#boot{display:none}</style></noscript>
 </head>
 <body class="aw">
+  <!-- Ladebildschirm: Insel im Sonnenaufgang, Seilbrücke = echter Ladefortschritt (wird danach zum Startmenü) -->
+  <div id="boot" role="progressbar" aria-label="SquishDoku lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="bt-dawn"></div>
+    <div class="bt-sun"><i></i></div>
+    <div class="bt-cloud" style="--x:-14%;--y:20%;--w:52%;--d:28s;--dx:30px;--o:.75"></div>
+    <div class="bt-cloud" style="--x:66%;--y:13%;--w:44%;--d:24s;--dx:-26px;--o:.7"></div>
+    <div class="bt-cloud" style="--x:-20%;--y:74%;--w:78%;--d:30s;--dx:22px"></div>
+    <div class="bt-cloud" style="--x:44%;--y:80%;--w:84%;--d:26s;--dx:-30px"></div>
+    <div class="bt-ropes"><i></i><i></i></div>
+    <div class="bt-isle"><div class="bt-isle-in"><img src="src/img/home-island.webp" alt="" draggable="false"><span class="bt-tint"></span></div></div>
+    <div class="bt-sign"><span>Lädt<i>.</i><i>.</i><i>.</i></span></div>
+    <div class="bt-bridge" aria-hidden="true">
+      <svg viewBox="0 0 340 100" fill="none" stroke-linecap="round"><path class="bt-glowsoft" d="M30 50 Q170 68 310 50" stroke="#ffc94a" stroke-width="40" opacity=".75" style="filter:blur(9px)"/><path class="bt-glowline" d="M30 50 Q170 68 310 50" stroke="#fff0b0" stroke-width="22"/></svg>
+      <div class="bt-planks"></div>
+      <svg viewBox="0 0 340 100" fill="none" stroke-linecap="round"><defs><linearGradient id="btPost" x1="0" x2="1"><stop offset="0" stop-color="#6e4019"/><stop offset=".3" stop-color="#c48a4f"/><stop offset=".5" stop-color="#e2ab6c"/><stop offset=".8" stop-color="#a8692f"/><stop offset="1" stop-color="#6a3c16"/></linearGradient></defs><path d="M11 34 Q170 52 329 34" stroke="#7a4f2a" stroke-width="6.5"/><path d="M11 34 Q170 52 329 34" stroke="#d8a86c" stroke-width="4.2"/><path d="M11 34 Q170 52 329 34" stroke="#9c6b3d" stroke-width="4.2" stroke-dasharray="2.2 3.6"/><path d="M11 33 Q170 51 329 33" stroke="#f4d39c" stroke-width="1" stroke-dasharray="2.2 3.6" opacity=".8"/><path d="M11 62 Q170 80 329 62" stroke="#7a4f2a" stroke-width="6.5"/><path d="M11 62 Q170 80 329 62" stroke="#d8a86c" stroke-width="4.2"/><path d="M11 62 Q170 80 329 62" stroke="#9c6b3d" stroke-width="4.2" stroke-dasharray="2.2 3.6"/><path d="M11 61 Q170 79 329 61" stroke="#f4d39c" stroke-width="1" stroke-dasharray="2.2 3.6" opacity=".8"/><g transform="translate(0 0)"><rect x="0" y="12" width="22" height="88" rx="6" fill="url(#btPost)"/><ellipse cx="11" cy="13" rx="11" ry="4.5" fill="#e9b97c"/><ellipse cx="11" cy="13" rx="7" ry="2.6" fill="none" stroke="#b07a42" stroke-width="1.2"/><path d="M-1 30 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 30 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 34 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 34 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 38 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 38 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 58 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 58 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 62 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 62 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 66 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 66 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/></g><g transform="translate(318 0)"><rect x="0" y="12" width="22" height="88" rx="6" fill="url(#btPost)"/><ellipse cx="11" cy="13" rx="11" ry="4.5" fill="#e9b97c"/><ellipse cx="11" cy="13" rx="7" ry="2.6" fill="none" stroke="#b07a42" stroke-width="1.2"/><path d="M-1 30 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 30 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 34 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 34 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 38 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 38 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 58 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 58 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 62 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 62 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/><path d="M-1 66 q12 4.5 24 0" stroke="#7a4f2a" stroke-width="4.5" fill="none"/><path d="M-1 66 q12 4.5 24 0" stroke="#d8a86c" stroke-width="2.6" fill="none"/></g></svg>
+    </div>
+    <div class="bt-logo" aria-hidden="true"><div class="nn-logo"><h1>SquishDoku</h1><p>Fang alle Wiesenfreunde!</p></div></div>
+    <p class="bt-tip"></p>
+  </div>
+  <script>
+(function(){
+var B=SDBoot,D=document,H=D.documentElement,boot=D.getElementById('boot'),q=function(s){return boot.querySelector(s);};
+var isle=q('.bt-isle'),sign=q('.bt-sign'),bridge=q('.bt-bridge'),ropes=q('.bt-ropes').children,sun=q('.bt-sun'),dawn=q('.bt-dawn'),tint=q('.bt-tint'),pl=q('.bt-planks'),glow=q('.bt-glowline'),glow2=q('.bt-glowsoft');
+var TIPS=['Tipp: Halte ein Feld <b>gedrückt</b>, um einen <b>Käfig</b> zu setzen.','Tipp: <b>Wische</b> über Felder, auf denen kein Tier sitzen kann.','Tipp: Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> fängst du genau ein Tier.','Tipp: Käfige berühren sich nie – auch nicht <b>schräg</b>.'];
+var ti=0;try{ti=(+localStorage.getItem('sd-boot-tip')||0)%TIPS.length;localStorage.setItem('sd-boot-tip',ti+1);}catch(e){}
+q('.bt-tip').innerHTML=TIPS[ti];
+/* Brücke: 12 Planken auf der durchhängenden Seil-Mitte (Designmaß 340x100) */
+var N=B.N,X0=30,X1=310,Y=50,SAG=9,yAt=function(x){var t=(x-X0)/(X1-X0);return Y+SAG*4*t*(1-t);},planks=[],h='';
+for(var i=0;i<N;i++){var x=X0+(X1-X0)*(i+.5)/N,r=((i*37)%7-3)*.9;h+='<u style="left:'+x+'px;top:'+yAt(x)+'px;transform:rotate('+r+'deg)"></u>';}
+for(i=0;i<N;i++){x=X0+(X1-X0)*(i+.5)/N;r=((i*37)%7-3)*.9;h+='<b style="left:'+x+'px;top:'+yAt(x)+'px;--r:'+r+'deg;--i:'+i+'"></b>';}
+pl.innerHTML=h;planks=[].slice.call(pl.querySelectorAll('b'));
+var GL=glow.getTotalLength?glow.getTotalLength():290;glow.style.strokeDasharray=glow2.style.strokeDasharray=GL+' '+GL;
+/* Layout: gleiche Inselposition wie die Startseite (gemerkt je Bildschirm, sonst Formel aus dem Start-Layout) */
+function px(v){return parseFloat(v)||0;}
+B.key=function(){var cs=getComputedStyle(boot);return innerWidth+'x'+innerHeight+'|'+px(cs.paddingTop)+'|'+px(cs.paddingBottom);};
+B.layout=function(){
+  var vw=innerWidth,vh=innerHeight,cs=getComputedStyle(boot),st=px(cs.paddingTop),sb=px(cs.paddingBottom),c=null;
+  try{c=JSON.parse(localStorage.getItem('sd-boot-rects')||'{}')[B.key()];}catch(e){}
+  var R=c&&c.isle;
+  if(!R){var tall=vh>700,top=(tall?159.7:118.7)+st,bot=vh-(tall?338.5:298.3)-Math.max(0,Math.max(12,sb-8)-12),hh=Math.max(120,Math.min(bot-top,vw*.903)),ww=hh*764/690;
+    R=[(vw-ww)/2,(top+bot)/2-hh/2,ww,hh];}
+  B.isleR=R;isle.style.cssText='left:'+R[0]+'px;top:'+R[1]+'px;width:'+R[2]+'px;height:'+R[3]+'px';
+  if(c&&c.logo)q('.bt-logo').style.top=c.logo+'px';
+  sun.style.cssText='--sx:'+(R[0]+R[2]/2)+'px;--sy:'+(R[1]+R[3]*.3)+'px;--sw:'+(R[2]*1.7)+'px';
+  var B0=R[1]+R[3],tip=vh-sb-22-40,free=Math.max(150,tip-B0),sy=B0+free*.16,by=B0+free*.6,s=Math.min(1,(vw-36)/340);
+  sign.style.top=sy+'px';bridge.style.top=(by-50)+'px';bridge.style.transform='scale('+s+')';
+  var rt=R[1]+R[3]*.82;for(var j=0;j<2;j++){var e=ropes[j];e.style.left=(vw/2+(j?52:-56))+'px';e.style.top=rt+'px';e.style.height=(sy+8-rt)+'px';}
+};
+var im=isle.querySelector('img'),shown=function(){isle.classList.add('is-in');};(im.decode?im.decode():Promise.reject()).then(shown,function(){im.complete?shown():(im.onload=im.onerror=shown);});
+B.parsed();
+B.layout();addEventListener('resize',function(){if(!B.finished)B.layout();});
+/* Anzeige: weich zum echten Fortschritt, Planken einzeln */
+var last=performance.now(),on=0;
+function frame(t){
+  var dt=Math.min(250,t-last);last=t;var tg=B.target(),s=B.shown;
+  if(tg>s){s+=Math.max((tg-s)*(1-Math.pow(.86,dt/16.7)),.0004*dt);s=Math.min(tg,s,B.shown+.0017*dt);}
+  if(tg-s<.0015&&tg>=1)s=1;B.shown=s;
+  var n=Math.floor(s*N+1e-6);while(on<n)planks[on++].classList.add('is-on');
+  var off=GL*(1-s);glow.style.strokeDashoffset=glow2.style.strokeDashoffset=off;
+  dawn.style.opacity=.92-.4*s;tint.style.opacity=.95-.45*s;boot.setAttribute('aria-valuenow',Math.round(s*100));
+  if(s>=1&&B.target()>=1&&t>=B.MIN)return B.finish();
+  if(t>20000&&H.dataset.ready!=='1'&&!B.finished)return B.finish();
+  requestAnimationFrame(frame);
+}
+B.finish=function(){if(B.finished)return;B.finished=true;B.mod.then(function(m){if(m&&m.finish)return m.finish(B);throw 0;}).catch(function(){
+  H.classList.remove('bt-hold','bt-on','bt-nocss');boot.remove();H.dataset.boot='done';});};
+requestAnimationFrame(frame);
+})();
+</script>
 
   <!-- Menüs im Neon-Nacht-Design: Start / Levels / Statistik / Regeln (+ Einstellungen als Sheet) -->
   <div class="nn-menu" id="home" data-screen="home">
