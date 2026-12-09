@@ -1,0 +1,4 @@
+/* SquishDoku – Design "Sonnenwiese": heller Himmel, Pixar-Wiese, cremige Karten, dicke runde Knöpfe. */
+html,body{background:#8fd3ff;}
+body{background:#8fd3ff url(img/meadow-bg.webp) center top/cover no-repeat fixed;}
+body::before{display:none;}

@@ -26,6 +26,8 @@ export function createBoard3D(host){
   graphics.renderer.setSize=(...a)=>{setSize(...a);requestFrame({shadows:true});};
   const setting=installCleanScreen(graphics,host,{direct:true});
   const scene=graphics.scene,camera=graphics.camera;
+  // the stone table, its bowls and the chrome frame stay out: the board is a garden cushion on the meadow
+  scene.traverse(o=>{if(/^(Stone_|25_recessed_bowls|Chrome_frame$)/.test(o.name))o.visible=false;});
   // installCleanScreen re-fits the camera from its own ResizeObserver; this one is created after it,
   // so it runs after the re-fit and redraws: the on-demand renderer would otherwise keep showing the
   // old picture while touches already map through the new camera.

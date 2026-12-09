@@ -11,7 +11,7 @@ import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sh
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
 // interim region colours: soft, cheerful and clearly apart (never gold: gold means "marked")
-export const OCCUPANT_COLORS={1:'#3d8bff',2:'#ff4a5a',3:'#ffd23f',4:'#ff9a2a',5:'#a46bff',7:'#ff69c4',8:'#1fd0c6',9:'#f4f5fb'};
+export const OCCUPANT_COLORS={1:'#3d8bff',2:'#ff4a5a',3:'#ffc414',4:'#ff9a2a',5:'#a46bff',7:'#ff69c4',8:'#1fd0c6',9:'#f4f5fb'};
 const colorOf=v=>OCCUPANT_COLORS[v]||OCCUPANT_COLORS[(v-1)%8+1]||'#ffffff';
 
 function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
