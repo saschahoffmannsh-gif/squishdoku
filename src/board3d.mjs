@@ -32,7 +32,14 @@ export function createBoard3D(host){
   const refit=new ResizeObserver(()=>{fx.setPointScale(graphics.renderer.domElement.height*.9);requestFrame({shadows:true});});
   refit.observe(host);if(host.parentElement?.querySelector(':scope > .board-slot'))refit.observe(host.parentElement.querySelector(':scope > .board-slot'));
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
-  const meadow=createMeadow(scene),fx=createFieldFx(scene);
+  // lawn density: full on real GPUs; software renderers (SwiftShader/llvmpipe: headless test browsers, devices
+  // without a GPU) get a lighter lawn so the animations and tests keep up. ?lawn=0.5 forces a value.
+  const lawnQ=(()=>{const f=+new URLSearchParams(location.search).get('lawn');if(f>0)return Math.min(1,f);
+    try{const gl=graphics.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+      const name=String(gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER));
+      if(/swiftshader|llvmpipe|softpipe|software/i.test(name))return .65;}catch{}
+    return 1;})();
+  const meadow=createMeadow(scene,{quality:lawnQ}),fx=createFieldFx(scene);
 
   // ---------- board layout ----------
   // Y0 = lawn base on the glass, HU = height unit: lift 1.2 = top of a field's occupant
@@ -202,7 +209,7 @@ export function createBoard3D(host){
     },
     refresh(){requestFrame({shadows:true});},
     dispose(){clear();refit.disconnect();cancelAnimationFrame(raf);setting.dispose?.();meadow.dispose();graphics.dispose();},
-    get stats(){return {frames,cells:cells.length,popped:cells.filter(c=>c.state==='popped').length};},
+    get stats(){return {frames,cells:cells.length,popped:cells.filter(c=>c.state==='popped').length,lawn:{quality:lawnQ,...meadow.stats}};},
   };
 
   // ---------- render loop (same scheme as Squish Attack's graphics-adapter: idle tables keep the last frame) ----------
