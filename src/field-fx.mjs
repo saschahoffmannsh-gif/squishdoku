@@ -30,7 +30,7 @@ function merge(list){
 // occupant token: a plump, soft gumdrop (base radius 1, height ~1.25)
 function tokenGeo(){
   const prof=[[0,0],[.86,0],[.98,.06],[1,.2],[.97,.42],[.88,.66],[.72,.9],[.5,1.1],[.26,1.22],[0,1.25]].map(([x,y])=>new THREE.Vector2(x,y));
-  const g=new THREE.LatheGeometry(prof,18);g.computeVertexNormals();return g;
+  return new THREE.LatheGeometry(prof,18); // lathe normals are smooth across the seam (no computeVertexNormals)
 }
 // cage stand-in: base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
 function cageGeo(){

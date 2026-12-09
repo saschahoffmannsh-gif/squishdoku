@@ -176,9 +176,11 @@ body::before{display:none;}
 .sd-res-best{color:var(--mw-mut);}
 .sd-streak{background:linear-gradient(180deg,#fff0c8,#ffe0a0);border:0;box-shadow:inset 0 -3px 0 #f5c870;}
 .sd-streak-text{color:var(--mw-ink);}.sd-streak-text b{color:#e8770c;}.sd-streak-text small{color:#a07a3a;}
-/* Konfetti-Sieg: Sonnenstrahlen hinter dem Gewinn-Dialog */
-.sd-dialog[data-kind="win"]::before,.sd-dialog[data-kind="final"]::before{content:"";position:fixed;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;z-index:-1;pointer-events:none;
-  background:repeating-conic-gradient(from 0deg,#fff6 0 10deg,#fff0 10deg 20deg);-webkit-mask-image:radial-gradient(closest-side,#000 0,#000 30%,transparent 70%);mask-image:radial-gradient(closest-side,#000 0,#000 30%,transparent 70%);animation:mw-rays 18s linear infinite;}
+/* Sieg: Sonnenstrahlen drehen sich hinter dem Gewinn-Dialog */
+.sd-veil:has(.sd-dialog[data-kind="win"])::before,.sd-veil:has(.sd-dialog[data-kind="final"])::before{content:"";position:absolute;left:50%;top:50%;width:1000px;height:1000px;margin:-500px 0 0 -500px;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,#fff8c4aa 0 9deg,#fff8c400 9deg 18deg);-webkit-mask-image:radial-gradient(closest-side,#000 0,#000 25%,transparent 62%);mask-image:radial-gradient(closest-side,#000 0,#000 25%,transparent 62%);animation:mw-rays 24s linear infinite;}
+.sd-veil:has(.sd-dialog[data-kind="win"]),.sd-veil:has(.sd-dialog[data-kind="final"]){overflow:hidden;}
+.sd-veil>.sd-dialog{position:relative;z-index:1;}
 @keyframes mw-rays{to{transform:rotate(360deg)}}
 /* Werbung */
 .ad-title{color:var(--mw-ink);font-weight:700;}
@@ -189,4 +191,4 @@ body::before{display:none;}
 .ad-reward-text b{color:#e8770c;}
 .ad-reward-text small,.ad-hint,.ad-foot,.ad-later{color:var(--mw-mut);}
 .sd-inter-count{color:#f08a0c;}
-@media (prefers-reduced-motion:reduce){.sd-dialog::before{animation:none!important;}.sd-stars>i.on{animation:none;}}
+@media (prefers-reduced-motion:reduce){.sd-veil::before{animation:none!important;}.sd-stars>i.on{animation:none;}}

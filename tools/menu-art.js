@@ -19,7 +19,7 @@ if (ONLY.length) jobs = jobs.filter(j => ONLY.includes(j.name));
   for (const j of jobs) {
     const p = await b.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 });
     p.on('pageerror', e => console.log(j.name, 'ERR', e.message));
-    await p.goto(B + '?' + j.q); await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 60000 });
+    await p.goto(B + '?' + j.q + '&lawn=1'); await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 60000 });
     const png = `${TMP}/${j.name}.png`; await p.screenshot({ path: png, omitBackground: true });
     // crop to the visible pixels (alpha bbox), scale to the target width, WebP
     execFileSync('python3', ['-c', `

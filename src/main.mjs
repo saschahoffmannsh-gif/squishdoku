@@ -227,7 +227,7 @@ for(const b of tabsEl.children){
 function homeScreen(){
   const top=el('div','nn-top',`${starsChip()}${streakChip()}<span class="nn-gap"></span><button type="button" class="nn-rb nn-glass" id="btn-settings" aria-label="Einstellungen">${NI.gear()}</button>`);
   top.querySelector('#btn-settings').addEventListener('click',()=>{tap();openSheet();});
-  const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">Halten · Leuchten · Ploppen</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Halten, Leuchten, Ploppen');
+  const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">Fang alle Wiesenfreunde!</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
   // hero: a real board rendered by the game's own squish renderer (pre-rendered, so startup stays instant)
   const stage=el('div','nn-stage','<div class="nn-stage-in"><div class="nn-halo"></div><img class="nn-board" src="src/img/hero-board.webp" alt="" decoding="async" draggable="false"><img class="nn-floaty is-glow" src="src/img/sq-glow.webp" alt="" decoding="async" draggable="false"><img class="nn-floaty is-pink" src="src/img/sq-pink.webp" alt="" decoding="async" draggable="false"></div>');
   stage.setAttribute('aria-hidden','true');
