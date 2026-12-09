@@ -1,17 +1,17 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w2';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w3';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w2';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w3';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w2';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w3';
 import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w2';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w3';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -123,7 +123,7 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w2')).json();
+const levels=await (await fetch('src/levels.json?v=w3')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
   'Halte ein Feld kurz <b>gedrückt</b> – richtig gewählt, <b>leuchtet</b> es!',
