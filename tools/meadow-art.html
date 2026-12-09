@@ -1,0 +1,42 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>SquishDoku · Menübilder (Wiese)</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}#stage{position:fixed;inset:0}#host{position:absolute;inset:0}</style></head>
+<body><div id="stage"><div id="host"></div><div class="board-slot" style="position:absolute;left:40px;top:40px;width:820px;height:820px;pointer-events:none"></div></div>
+<script type="module">
+// Pre-renders the home/menu pictures with the game's own board renderer (src/board3d.mjs + meadow3d.mjs).
+// tools/meadow-art.html?mode=hero    → a 5×5 meadow: some fields marked, some excluded
+// tools/meadow-art.html?mode=single&v=7[&lit=1] → one meadow patch (menu floaties / chapter icons)
+// tools/meadow-art.html?mode=lineup  → all 8 surfaces side by side (design check)
+// window.ART = {rect} (screen rect to crop), dataset.ready = 1. Screenshots: tools/menu-art.js
+import {createBoard3D} from '../src/board3d.mjs?v=w1';
+import {meadowReady} from '../src/meadow3d.mjs?v=w1';
+const q=new URLSearchParams(location.search),mode=q.get('mode')||'hero';
+await meadowReady;
+const board=createBoard3D(document.getElementById('host'));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+if(mode==='lineup'){
+  // all 8 surfaces as columns; one marked, the bottom row excluded
+  board.build({N:8,regions:Array(8).fill('abcdefgh'),colors:[]},g=>[3,8,4,9,7,2,5,1][g]);
+  await wait(400);for(let c=0;c<8;c++)board.vanish(7,c);board.glow(3,2,true);board.glow(5,5,true);
+}else if(mode==='hero'){
+  const R=['bbabb','bbccd','eeccd','beccc','fcccc'],COL={a:2,b:7,c:3,d:4,e:5,f:9};
+  // a consistent mid-game look: 4 marked (different rows, columns, regions, never touching), the ruled-out ones excluded
+  const S=['.*...','....*','..*..','.....','*....'],keep=['.x.x.','xx.xx','xxxx.','xxxxx','xxxx.'];
+  board.build({N:5,regions:R,colors:[]},g=>COL[String.fromCharCode(97+g)]);
+  await wait(400);
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){if(S[r][c]==='*')board.glow(r,c,true);else if(keep[r][c]!=='x'&&S[r][c]==='.')board.vanish(r,c);}
+}else{
+  const v=+(q.get('v')||1);board.build({N:1,regions:['a'],colors:[]},()=>v);await wait(400);
+  if(q.get('lit'))board.glow(0,0,true);
+  // only the patch (and its mark): hide the table meshes
+  const own=new Set(['Meadow','Cage_placeholder','Field_puff','Field_halo','Field_spark']);
+  board.graphics.scene.traverse(o=>{if((o.isMesh||o.isSprite||o.isPoints)&&!own.has(o.name))o.visible=false;});
+}
+await wait(1500);
+// the game's own tilted view for the hero; singles from 52° and a little from the side, so the turf edge reads
+if(mode==='single'){const cam=board.graphics.camera,d=cam.position.length()*1.05,el=52*Math.PI/180,az=-.3;
+  cam.position.set(Math.sin(az)*Math.cos(el)*d,Math.sin(el)*d,Math.cos(az)*Math.cos(el)*d);cam.lookAt(0,.6,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();}
+board.refresh();await wait(600);
+const a=board.screenOf(0,0,0,0),b=board.screenOf(board.N-1,board.N-1,0,0);
+window.ART={frame:board.frameRect(),cell:board.screenOf(0,0,1.2,0),a,b};
+document.documentElement.dataset.ready='1';
+</script></body></html>

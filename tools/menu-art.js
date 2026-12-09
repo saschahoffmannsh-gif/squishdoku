@@ -1,8 +1,8 @@
-// Renders the home/menu pictures (hero board, floaties, chapter icons) from tools/soap-art.html.
+// Renders the home/menu pictures (hero board, floaties, chapter icons) from tools/meadow-art.html.
 // node tools/menu-art.js  (needs the local server on :8792). Writes src/img/*.webp via PIL.
 const { chromium } = require('playwright-core');
 const { execFileSync } = require('child_process');
-const B = 'http://localhost:8792/tools/soap-art.html';
+const B = 'http://localhost:8792/tools/meadow-art.html';
 const OUT = __dirname + '/../src/img', TMP = '/tmp/menu-art'; require('fs').mkdirSync(TMP, { recursive: true });
 const ONLY = process.argv.slice(2);
 let jobs = [
