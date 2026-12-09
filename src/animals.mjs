@@ -73,7 +73,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
     herd.model=M;const nB=M.boneNames.length;
     const data=new Float32Array(nB*4*maxCells*4);
     const tex=new THREE.DataTexture(data,nB*4,maxCells,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;herd.boneTex=tex;
-    const geo=M.lods[0];
+    const geo=M.lods[Math.min(1,M.lods.length-1)];
     herd.tint=new THREE.InstancedBufferAttribute(new Float32Array(maxCells*4),4);
     for(const g of M.lods)g.setAttribute('aTint',herd.tint);
     const mesh=new THREE.InstancedMesh(geo,herdMaterial(M.map,tex,nB),maxCells);
@@ -156,7 +156,8 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
     herd,ready:herd.ready,
     get loaded(){return !!herd.mesh;},
     // LOD: the near-res body for small boards, the light one from 6×6 on
-    setBoard(N){if(!herd.mesh)return;const l=N>=6?1:0;if(l!==herd.lod){herd.lod=l;herd.mesh.geometry=herd.model.lods[Math.min(l,herd.model.lods.length-1)];}},
+    setBoard(N){if(!herd.mesh)return;const l=1; // light LOD on every board: 25 near-LOD animals alone were ~136k tris (5×5 total ~220k)
+    if(l!==herd.lod){herd.lod=l;herd.mesh.geometry=herd.model.lods[Math.min(l,herd.model.lods.length-1)];}},
     set(i,value,at,{hop=0}={}){
       if(!herd.mesh)return;const A=rig(i),R=regionOf(value);A.at=at;A.a=1;A.dy=0;A.mark=0;
       _c.set(R.tint||'#ffffff');herd.tint.setXYZW(i,_c.r,_c.g,_c.b,R.tint?1:0);herd.tint.needsUpdate=true;
