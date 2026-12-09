@@ -39,8 +39,9 @@ function cageGeo(){
   const ring=new THREE.TorusGeometry(1,.07,6,28);ring.rotateX(Math.PI/2);ring.translate(0,.05,0);parts.push(ring);
   const ring2=new THREE.TorusGeometry(.98,.05,5,28);ring2.rotateX(Math.PI/2);ring2.translate(0,1.25,0);parts.push(ring2);
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=new THREE.CylinderGeometry(.045,.045,1.22,5);b.translate(Math.cos(a)*.99,.65,Math.sin(a)*.99);parts.push(b);}
-  const dome=new THREE.SphereGeometry(1,16,5,0,Math.PI*2,0,Math.PI/2);dome.scale(.98,.42,.98);dome.translate(0,1.25,0);parts.push(dome);
-  const knob=new THREE.SphereGeometry(.13,10,6);knob.translate(0,1.72,0);parts.push(knob);
+  // open bird-cage top: two crossing arches (so the caught animal stays visible) and a round knob
+  for(const r of [0,Math.PI/2]){const arc=new THREE.TorusGeometry(.98,.045,5,18,Math.PI);arc.scale(1,.5,1);arc.rotateY(r);arc.translate(0,1.25,0);parts.push(arc);}
+  const knob=new THREE.SphereGeometry(.13,10,6);knob.translate(0,1.74,0);parts.push(knob);
   return merge(parts);
 }
 
