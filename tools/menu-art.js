@@ -7,7 +7,7 @@ const OUT = __dirname + '/../src/img', TMP = '/tmp/menu-art'; require('fs').mkdi
 const ONLY = process.argv.slice(2);
 let jobs = [
   { name: 'hero-board', q: 'mode=hero', w: 600, q2: 68 },
-  { name: 'sq-glow', q: 'mode=single&v=4&lit=1', w: 240 },
+  { name: 'sq-glow', q: 'mode=single&v=3&lit=1', w: 240 },
   { name: 'sq-pink', q: 'mode=single&v=7', w: 140 },
   { name: 'sq-blue', q: 'mode=single&v=1', w: 180 }, { name: 'sq-red', q: 'mode=single&v=2', w: 180 },
   { name: 'sq-green', q: 'mode=single&v=3', w: 180 }, { name: 'sq-orange', q: 'mode=single&v=4', w: 180 },

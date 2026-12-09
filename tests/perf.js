@@ -20,8 +20,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // instrument: wall interval between rendered frames + JS time inside each animation frame
   await p.evaluate(() => {
     const W = window.__perf = { frames: [], js: [], long: [], phys: [] };
-    // particle physics (cookie crumbs / soap cubes) runs before render: timed separately
-    const pp = SquishDoku.board.cubes || SquishDoku.board.crumbs; if (pp) { const ou = pp.update.bind(pp); pp.update = dt => { const t = performance.now(); const r = ou(dt); W.phys.push(performance.now() - t); return r; }; }
+    // field effects (puffs) run before render: timed separately
+    const pp = SquishDoku.board.fx || SquishDoku.board.cubes || SquishDoku.board.crumbs; if (pp) { const ou = pp.update.bind(pp); pp.update = dt => { const t = performance.now(); const r = ou(dt); W.phys.push(performance.now() - t); return r; }; }
     const gfx = SquishDoku.board.graphics, orig = gfx.render.bind(gfx); let lastR = 0;
     gfx.render = dt => { const t0 = performance.now(); const r = orig(dt); const t1 = performance.now(); W.js.push(t1 - t0); if (lastR) W.frames.push(t0 - lastR); lastR = t0; return r; };
     try { new PerformanceObserver(l => l.getEntries().forEach(e => W.long.push(e.duration))).observe({ entryTypes: ['longtask'] }); } catch {}

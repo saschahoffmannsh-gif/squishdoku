@@ -12,12 +12,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => SquishDoku.startLevel(2)); await sleep(3000);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const forced = n => p.evaluate(n => { const g = SquishDoku.board.graphics, t = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); g.render(0.016); g.renderer.getContext().finish(); t.push(performance.now() - t0); } t.sort((a, b) => a - b); return { p50: +t[n >> 1].toFixed(1), p90: +t[Math.floor(n * .9)].toFixed(1) }; }, n);
-  const info = await p.evaluate(() => { const r = SquishDoku.board.graphics.renderer, i = r.info; return { calls: i.render.calls, tris: i.render.triangles, programs: i.programs.length, geometries: i.memory.geometries, textures: i.memory.textures, pr: r.getPixelRatio(), cubesMesh: SquishDoku.board.cubes?.mesh.count }; });
+  const info = await p.evaluate(() => { const r = SquishDoku.board.graphics.renderer, i = r.info; return { calls: i.render.calls, tris: i.render.triangles, programs: i.programs.length, geometries: i.memory.geometries, textures: i.memory.textures, pr: r.getPixelRatio(), fxAlive: SquishDoku.board.fx?.alive }; });
   const idle = await forced(20);
-  // pops: forced render while 4 soaps are breaking
+  // pops: forced render while 4 fields are being excluded
   await p.evaluate(() => { for (const c of [[0, 0], [0, 1], [1, 0], [1, 1]]) SquishDoku.act.swipe(...c); });
   await sleep(750);
-  const during = await p.evaluate(() => { const g = SquishDoku.board.graphics, t = []; for (let i = 0; i < 6; i++) { const t0 = performance.now(); g.render(0.016); g.renderer.getContext().finish(); t.push(performance.now() - t0); } const i = g.renderer.info; return { ms: t.map(x => +x.toFixed(0)), calls: i.render.calls, tris: i.render.triangles, alive: SquishDoku.board.cubes?.alive ?? SquishDoku.board.crumbs?.alive }; });
+  const during = await p.evaluate(() => { const g = SquishDoku.board.graphics, t = []; for (let i = 0; i < 6; i++) { const t0 = performance.now(); g.render(0.016); g.renderer.getContext().finish(); t.push(performance.now() - t0); } const i = g.renderer.info; return { ms: t.map(x => +x.toFixed(0)), calls: i.render.calls, tris: i.render.triangles, alive: SquishDoku.board.fx?.alive ?? SquishDoku.board.crumbs?.alive }; });
   console.log(JSON.stringify({ base: BASE, info, idleRenderMs: idle, duringBreak: during }));
   await b.close();
 })();

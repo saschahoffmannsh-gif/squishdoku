@@ -5,12 +5,12 @@
 (function (root) {
   // rules each tutorial level may use for its hints (cumulative)
   // Strategy curriculum (missions 1–6): each mission adds one technique.
-  //  touch  M1: Einzel-Keks → halten, Nachbarn/Reihe/Spalte/Farbe weg, letzter Keks → halten
+  //  touch  M1: Einzel-Feld → halten, Nachbarn/Reihe/Spalte/Farbe weg, letztes Feld → halten
   //  claim  M2: Farbe liegt nur in einer Reihe/Spalte → Rest der Linie weg
   //  recap  M3: alles Bisherige auf 5×5 Schritt für Schritt (der Lösungsweg)
-  //  shared M4: alle Kekse einer Farbe "sehen" denselben fremden Keks → der kann weg
+  //  shared M4: alle Felder einer Farbe "sehen" dasselbe fremde Feld → das kann weg
   //  pair   M5: zwei Farben teilen sich genau zwei Reihen/Spalten → die anderen dort weg
-  //  whatif M6: würde ein Keks eine ganze Farbe/Reihe/Spalte auslöschen → er kann weg
+  //  whatif M6: würde ein Feld eine ganze Farbe/Reihe/Spalte auslöschen → es kann weg
   const BASE = ['reg', 'row', 'col', 'touch'];
   const RULES = { touch: BASE, recap: [...BASE, 'claim'], claim: [...BASE, 'claim'], shared: [...BASE, 'claim', 'shared'], pair: [...BASE, 'claim', 'shared', 'pair'], whatif: [...BASE, 'claim', 'shared', 'pair', 'whatif'] };
   const sees = (a, b) => a[0] === b[0] || a[1] === b[1] || (Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1);

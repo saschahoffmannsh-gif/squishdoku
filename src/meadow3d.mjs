@@ -101,7 +101,7 @@ void main(){
     col=mix(col,darkGround?vec3(.95,.9,.8):vec3(.17,.11,.07),mk*(darkGround?.5:.6)*dim);
   }
   if(gold>0.){
-    col=mix(col,col*vec3(1.22,1.06,.66)+vec3(.10,.07,.0),.55*gold);
+    col=mix(col,col*vec3(1.2,1.05,.7)+vec3(.09,.06,.0),.42*gold);
     float ring=exp(-pow((r-.37)/.04,2.));
     float edge=smoothstep(.34,.5,max(abs(c.x),abs(c.y)));
     col+=vec3(1.,.78,.28)*(ring*.9+edge*edge*.28)*gold;

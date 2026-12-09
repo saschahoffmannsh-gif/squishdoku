@@ -1,4 +1,4 @@
-// SquishDoku – das einzige Spielgeräusch an den Keksen: ein feines Sand-Rieseln, wenn ein Keks zerbröselt.
+// SquishDoku – das einzige Spielgeräusch auf der Wiese: ein feines Rieseln, wenn ein Feld ausgeräumt wird.
 // Granular-Synthese, einmal pro Variante vorgerechnet (beim ersten Antippen, ~ms):
 //  • Tausende winzige Körnchen (0,25–1,2 ms weißes Rauschen, Hann-gefenstert → keine Knackser) mit
 //    zufälligem Abstand (Poisson) – Dichte bis ~2600 Körner/s;
