@@ -56,7 +56,7 @@ CFG={
    arm=dict(r=(.05,.10),x=(-9,-8.9),t=.3,z=.0),leg=dict(r=(.06,.12),z=(-.40,-.33)),
    ear=dict(r=(.08,.14),y=None,z=.18,out=(.98,1.08),tt=(-.2,.35)),tail=dict(r=(.04,.08),x=(-.28,-.22)),lift=.3,wave=1),
  'animal-5':dict(what='penguin',src='animal-5.glb',frame='src',centre=(0,.015),
-   eyes=dict(guess={'L':(-.112,.213),'R':(.145,.225)}),
+   eyes=dict(guess={'L':(-.112,.213),'R':(.145,.225)}),eyewin=.05,eyewhite=.2,eyemax=.2,eyepct=60,rhok=1.3,lidoff=(.008,.011),
    L=dict(root=(0,0,-.5),hip=(0,0,-.33),neck=(.02,0,.02),top=(.04,0,.42),
     earL=((0,-.10,.33),(0,-.15,.40)),earR=((0,.10,.33),(0,.15,.40)),
     armL=((.05,-.29,-.01),(.05,-.40,-.23)),armR=((.05,.30,-.01),(.05,.41,-.23)),
@@ -111,6 +111,13 @@ else:
     ew=A.get('eyewin',.06);win=(np.abs(SP[:,1]-gy)<ew)&(np.abs(SP[:,2]-gz)<ew)&(SN[:,0]>.3)
     # front-most surface only (no back-of-head samples)
     win&=SP[:,0]>SP[win,0].max()-A.get('front',.12)
+    wi=np.nonzero(win)[0]
+    if A.get('eyewhite'):  # eye inside a pale patch next to a dark cap: only count dark samples with pale fur close by (numpy brute force)
+      pale=SP[wi[SL[wi]>.5]];dkc=wi[SL[wi]<A['eyewhite']]
+      if len(dkc)>2000:dkc=dkc[::len(dkc)//2000]
+      cnt=(np.linalg.norm(SP[dkc][:,None,:]-pale[None,::max(1,len(pale)//1500),:],axis=2)<.035).sum(1)
+      keep=np.zeros(len(SP),bool);keep[dkc[cnt>=A.get('eyepale',25)]]=True;win=win&keep
+      print('pale-surrounded dark samples',keep.sum())
     thr=min(A.get('eyemax',.16),np.percentile(SL[win],A.get('eyepct',12)));dk=win&(SL<thr)
     e=SP[dk].mean(0);rr=np.percentile(np.hypot(SP[dk,1]-e[1],SP[dk,2]-e[2]),90)
     # re-centre on the dark blob nearest the guess (drops stray dark texels such as a nose or a black cap edge)
