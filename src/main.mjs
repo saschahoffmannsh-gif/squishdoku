@@ -126,25 +126,25 @@ fitViewport();
 const levels=await (await fetch('src/levels.json?v=w12')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
-  'Halte ein Feld kurz <b>gedrückt</b> – richtig gewählt, <b>leuchtet</b> es!',
-  '<b>Wische</b> über Felder, die nicht leuchten können – so <b>räumst</b> du sie <b>aus</b>.',
-  'Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> leuchtet genau ein Feld.',
-  'Leuchtende Felder berühren sich nie – auch nicht <b>schräg</b>.',
+  'Halte ein Tier <b>gedrückt</b> oder tipp es an – das richtige gräbt ein <b>Loch</b>, und seine Reihe, Spalte und Nachbarn rennen hinein!',
+  '<b>Wische</b> über Tiere, die es nicht sein können – sie <b>stehen auf</b>. Das kostet nichts.',
+  'Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> sitzt genau ein richtiges Tier.',
+  'Richtige Tiere berühren sich nie – auch nicht <b>schräg</b>.',
   'Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.',
 ];
 // Meilenstein-Tipps für die 50er-Rampe; dazwischen wechseln die Grundregeln
 const MILESTONES={
-  7:'Jetzt allein! Wie in Mission 3: <b>Einzel-Feld</b> halten, ausräumen, Reihen-Trick, letztes Feld.',
+  7:'Jetzt allein! Wie in Mission 3: <b>Einzel-Feld</b> halten, Farbe ausräumen, Reihen-Trick, letztes Feld.',
   11:'Ab jetzt gibt es <b>kein Einzelfeld</b> mehr: Such eine kleine Farbe, die nur in <b>einer Reihe</b> liegt.',
   15:'Neu: <b>6×6</b>! Liegt eine Farbe nur in einer Spalte, gehört diese Spalte ihr.',
-  21:'Prüf auch: Würde ein Feld hier eine Farbe <b>komplett blockieren</b>? Dann kann es nicht leuchten.',
+  21:'Prüf auch: Würde ein Feld hier eine Farbe <b>komplett blockieren</b>? Dann kann es nicht das richtige sein.',
   28:'Neu: <b>7×7</b> – und <b>Weiß</b> ist eine eigene Farbe.',
   35:'Knifflig: Teilen sich <b>zwei Farben zwei Reihen</b>, gehören die Reihen nur ihnen.',
   41:'Neu: <b>8×8</b> mit acht Farben. Du schaffst das – Schritt für Schritt!',
   50:'Das letzte Level – zeig, was du gelernt hast!',
 };
 // Missionen 1–6: je ein Lösungs-Trick (tools/missions.js)
-const MISSION_SUB={touch:'Halten, ploppen, nicht berühren',claim:'Reihen-Trick: Farben abhaken',recap:'Der ganze Lösungsweg',shared:'Kreuzfeuer: was alle blockieren',pair:'Doppel-Trick: 2 Farben, 2 Reihen',whatif:'Was wäre wenn?'};
+const MISSION_SUB={touch:'Finden, wischen, nicht berühren',claim:'Reihen-Trick: Farben abhaken',recap:'Der ganze Lösungsweg',shared:'Kreuzfeuer: was alle blockieren',pair:'Doppel-Trick: 2 Farben, 2 Reihen',whatif:'Was wäre wenn?'};
 const MISSION_WIN={touch:'Mission 1 geschafft – du kennst jetzt alle Regeln!',claim:'Mission 2 geschafft – den Reihen-Trick brauchst du ab jetzt öfter!',recap:'Mission 3 geschafft – so löst du jedes Level!',shared:'Mission 4 geschafft – Kreuzfeuer sitzt!',pair:'Mission 5 geschafft – der Doppel-Trick hilft bei großen Brettern!',whatif:'Alle Missionen geschafft – du kennst jetzt jeden Trick!'};
 const DAILY_HINTS=['Tagesrätsel: Heute für alle gleich – schaffst du es <b>ohne Fehler</b>?','Jeden Tag ein neues Rätsel. Halte deine <b>Serie</b> am Leben!','Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.'];
 const hintFor=id=>typeof id!=='number'?DAILY_HINTS[(SquishDaily.dayNum(S?.L?.daily||todayKey()))%DAILY_HINTS.length]:MILESTONES[id]||HINTS[id-1]||HINTS[2+(id%3)];
@@ -335,11 +335,11 @@ function statsScreen(){
 // --- Regeln & Tipps ---
 function rulesCard(){
   const c=el('div','nn-rules');
-  const rows=[['✦','In jeder <b>Reihe</b>, jeder <b>Spalte</b> und jeder <b>Farbe</b> leuchtet genau <b>ein</b> Feld.'],
-    ['✦','Leuchtende Felder berühren sich <b>nie</b> – auch nicht schräg.'],
-    ['●','Kurz <b>gedrückt halten</b>: Das Feld leuchtet.'],
-    ['≋','<b>Wischen</b> (oder kurz antippen) <b>räumt</b> Felder <b>aus</b>, die nicht leuchten können. Antippen holt sie zurück.'],
-    ['♥','Falsch gehalten oder falsch geploppt kostet ein <b>Herz</b>. Ohne Herzen: nochmal!']];
+  const rows=[['✦','Alle Tiere <b>sitzen</b>. In jeder <b>Reihe</b>, jeder <b>Spalte</b> und jeder <b>Farbe</b> ist genau <b>ein</b> Tier das richtige.'],
+    ['✦','Richtige Tiere berühren sich <b>nie</b> – auch nicht schräg.'],
+    ['●','<b>Gedrückt halten</b> oder <b>antippen</b>: Ist es das richtige Tier, gräbt es ein <b>Loch</b>. Alle Tiere in seiner Reihe, Spalte und rundherum rennen hinein.'],
+    ['≋','<b>Wischen</b> schließt Tiere aus, die es nicht sein können: Sie <b>stehen auf</b>. Antippen setzt ein stehendes Tier wieder hin.'],
+    ['♥','Ein falsches Tier halten, antippen oder ein richtiges wegwischen kostet ein <b>Herz</b>. Ohne Herzen: nochmal!']];
   c.innerHTML=rows.map(([i,t])=>`<p><span class="sd-rule-ico">${i}</span><span>${t}</span></p>`).join('');
   return c;
 }
@@ -520,9 +520,9 @@ function pushStep(step){S.hist.push(step);if(S.hist.length>200)S.hist.shift();re
 function undo(){
   if(!canUndo()||tut?.blocking)return false;
   const a=S.hist.pop(),st=(r,c)=>S.state[r][c];
-  if(a.t==='glow'){if(st(a.r,a.c)==='glow'){S.state[a.r][a.c]='normal';S.glow--;board.glow(a.r,a.c,false);}}
-  else if(a.t==='unglow'){if(st(a.r,a.c)==='normal'){S.state[a.r][a.c]='glow';S.glow++;board.glow(a.r,a.c,true);}}
-  else if(a.t==='pop'){for(const [r,c] of a.cells.slice().reverse())if(st(r,c)==='popped'&&!S.fixed?.has(r*S.N+c)){S.state[r][c]='normal';board.restore(r,c);}}
+  if(a.t==='glow'){if(st(a.r,a.c)==='glow')unfindAt(a.r,a.c);}
+  else if(a.t==='unglow'){if(st(a.r,a.c)==='normal')findAt(a.r,a.c);}
+  else if(a.t==='pop'){for(const [r,c] of a.cells.slice().reverse())if(st(r,c)==='popped'&&!S.fixed?.has(r*S.N+c)&&board.goneInto(r,c)<0){S.state[r][c]='normal';board.restore(r,c);}}
   else if(a.t==='restore'){if(st(a.r,a.c)==='normal'){S.state[a.r][a.c]='popped';board.pop(a.r,a.c,{power:1.6});if(!TUBE)crumble.play();}}
   renderProgress();renderUndo();sfx('tap');buzz('undo');tut.changed();
   if(!reduceMotion.matches)undoBtn.animate([{transform:'rotate(0)'},{transform:'rotate(-40deg)'},{transform:'rotate(0)'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'});
@@ -546,7 +546,7 @@ async function useAdTip(){
 }
 adTip.addEventListener('click',()=>void useAdTip());
 function revealAt(r,c){
-  if(S.state[r][c]==='popped')S.state[r][c]='normal',board.restore(r,c);
+  if(S.state[r][c]==='popped'&&board.goneInto(r,c)<0)S.state[r][c]='normal',board.restore(r,c);
   const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-reveal';
   f.style.cssText=`left:${p.x}px;top:${p.y}px;--s:${p.size*2.6}px`;f.innerHTML='<i></i><i></i><b></b>';fx.append(f);setTimeout(()=>f.remove(),1300);
   board.wobble(r,c,1);if(TUBE)sfx('star',3);
@@ -567,13 +567,43 @@ function loseHeart(r,c){
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
 function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,700);}}
+// "Andersrum" (w13): a correct find digs a burrow on its field; every animal in the same row, the same column and the
+// 8 neighbouring fields (diagonals too, already standing ones included; NOT the rest of the colour region) stands up,
+// runs into the hole and is gone – those fields count as excluded. Other found animals stay; nothing else changes.
+function burrowSet(r,c){
+  const out=[],N=S.N,seen=new Set();
+  const add=(rr,cc)=>{if(rr<0||cc<0||rr>=N||cc>=N||(rr===r&&cc===c))return;const k=rr*N+cc;if(seen.has(k))return;seen.add(k);
+    if(S.state[rr][cc]==='glow'||board.goneInto(rr,cc)>=0)return;out.push([rr,cc]);};
+  for(let k=0;k<N;k++){add(r,k);add(k,c);}
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
+  return out;
+}
+function findAt(r,c){
+  const ran=burrowSet(r,c),auto=ran.filter(([rr,cc])=>S.state[rr][cc]==='normal');
+  for(const [rr,cc] of auto)S.state[rr][cc]='popped';
+  S.state[r][c]='glow';S.glow++;board.glow(r,c,true);board.burrow(r,c,ran);
+  return (S.burrow||={})[r*S.N+c]={ran,auto};
+}
+function unfindAt(r,c){
+  const b=S.burrow?.[r*S.N+c]||{ran:[],auto:[]};delete S.burrow?.[r*S.N+c];
+  S.state[r][c]='normal';S.glow--;board.glow(r,c,false);
+  board.unburrow(b.ran.filter(([rr,cc])=>board.goneInto(rr,cc)===r*S.N+c));
+  for(const [rr,cc] of b.auto)if(S.state[rr][cc]==='popped'&&!S.fixed?.has(rr*S.N+cc)){S.state[rr][cc]='normal';board.restore(rr,cc);}
+}
 function glowAt(r,c,record=true){
-  S.state[r][c]='glow';S.glow++;board.glow(r,c,true);if(record)pushStep({t:'glow',r,c});renderProgress();if(TUBE)sfx('magic');buzz('light');
-  // Nichts ploppt automatisch: nur der Spieler wischt Squishs weg.
+  findAt(r,c);if(record)pushStep({t:'glow',r,c});renderProgress();if(TUBE)sfx('magic');buzz('light');
   checkSolved();
   tut.changed();
 }
-function unglowAt(r,c){S.state[r][c]='normal';S.glow--;board.glow(r,c,false);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
+function unglowAt(r,c){unfindAt(r,c);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
+// a tap tests the animal: the right one = found (like a correct hold); a wrong one stands up (excluded) and costs a heart
+function tapCell(r,c){
+  if(S.state[r][c]!=='normal')return;
+  if(isSol(r,c)){glowAt(r,c);return;}
+  S.state[r][c]='popped';pushStep({t:'pop',cells:[[r,c]]});board.pop(r,c);
+  if(TUBE){sfx('land',2);sfx('squish');}else crumble.play();
+  loseHeart(r,c);if(tut.active)tut.ouch();tut.changed();
+}
 function restoreAt(r,c){if(S.fixed?.has(r*S.N+c))return;S.state[r][c]='normal';pushStep({t:'restore',r,c});tut.changed();board.restore(r,c);if(TUBE)sfx('tap');buzz('tap');}
 
 // Wischen über einen Squish
@@ -645,7 +675,7 @@ function bindInput(){
     if(g.mode==='pending'&&S&&!S.locked){
       hideRing(false);board.release(g.r,g.c);
       const dt=e.timeStamp-g.t,st=S.state[g.r][g.c];
-      if(e.type==='pointerup'&&dt<TAP_MS){if(st==='popped')restoreAt(g.r,g.c);else if(st==='normal')swipeCell(g.r,g.c,g.stroke);}
+      if(e.type==='pointerup'&&dt<TAP_MS){if(st==='popped'){if(board.goneInto(g.r,g.c)<0)restoreAt(g.r,g.c);}else if(st==='normal')tapCell(g.r,g.c);}
     }else if(g.mode==='pending'){hideRing(false);board.release(g.r,g.c);}
     g=null;
   };
@@ -712,7 +742,7 @@ $('btn-back').addEventListener('click',()=>{tap();tut?.stop();showHome(S?.L?.dai
 $('btn-reset').addEventListener('click',()=>{tap();restart();});
 
 // ---------- Test-/Debug-Zugriff ----------
-window.SquishDoku={crumble,act:{hold:(r,c)=>holdFire(r,c),swipe:(r,c)=>swipeCell(r,c,{wrong:new Set(),seen:new Set()}),tap:(r,c)=>{if(S.state[r][c]==='popped')restoreAt(r,c);}},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return HOLD_MS;},set holdMs(v){HOLD_MS=v;},TAP_MS,
+window.SquishDoku={crumble,act:{hold:(r,c)=>holdFire(r,c),swipe:(r,c)=>swipeCell(r,c,{wrong:new Set(),seen:new Set()}),tap:(r,c)=>{if(S.state[r][c]==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);}else tapCell(r,c);}},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return HOLD_MS;},set holdMs(v){HOLD_MS=v;},TAP_MS,
   reset(){localStorage.removeItem(STORE);store=load();},reload(){store=load();}};
 await window.SDBoot?.css; // Ladebildschirm (index.html): Stylesheets laden nicht render-blockierend – erst danach rendern
 const startAt=+new URLSearchParams(location.search).get('level');

@@ -58,7 +58,7 @@ export function createBoard3D(host){
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){
       const g=level.regions[r].charCodeAt(c)-97,value=colorOf(g);
       const cl={r,c,i:r*N+c,value,state:'normal',anim:null,seq:0,
-        spring:{held:false,releaseQueued:false,comp:0,vel:0},amp:0,wt:Math.random()*9,dim:0,gold:0,red:0,mark:0,occ:1,x:0};
+        spring:{held:false,releaseQueued:false,comp:0,vel:0},amp:0,wt:Math.random()*9,dim:0,gold:0,red:0,mark:0,occ:1,x:0,gone:false};
       cells.push(cl);cl.at=groundOf(cl);
       fx.setOccupant(cl.i,value,cl.at,.18+r*.07+c*.045,g); // the animals hop in row by row
     }
@@ -137,6 +137,7 @@ export function createBoard3D(host){
   function release(cl){if(cl.spring.held)cl.spring.releaseQueued=true;}
 
   // pop sequence timing (seconds) and shape
+  const EX_DIM=.42; // grass dim of an excluded field (the standing animal is the main signal)
   const POP_GAP=.11;let lastBoom=-1,popIndex=0; // min. spacing between two pops in a swipe (s)
   const SEQ={squash:.09,spring:.08,wobble:.15,swell:.1,flat:.42,bulge:.2,overshoot:.12,amount:.2};
   function squashSequence(cl,withSwell,done){
@@ -165,16 +166,36 @@ export function createBoard3D(host){
       squashSequence(cl,false,()=>{setScale(cl,1,1);});
       const t0=clock;cl.redJob={t0};requestFrame();
     },
-    // exclude (tap / swipe): the occupant ducks into the grass, the grass flattens, the small × appears
+    // exclude (tap / swipe / found elsewhere) – played the other way round (w13): every animal sits; an excluded one
+    // STANDS UP. The grass dims a little; no ×, the animal stays.
     pop(r,c){
       const cl=cellAt(r,c);if(cl.state==='popped')return false;
       cl.state='popped';cl.spring.held=false;cl.spring.releaseQueued=false;
       cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);cl.xInstant=false;
-      const d0=cl.dim,o0=cl.occ;
-      animate(cl,.34,t=>{const e=ease(t);cl.dim=d0+(1-d0)*e;cl.occ=o0*(1-ease(Math.min(1,t*1.5)));cl.x=Math.max(0,(t-.35)/.65);setScale(cl,1,1-.35*Math.sin(t*Math.PI)*(1-t));},
-        ()=>{cl.dim=1;cl.occ=0;cl.x=1;setScale(cl,1,1);});
+      if(cl.gone===false)fx.stand(cl.i,true);
+      const d0=cl.dim;
+      animate(cl,.34,t=>{const e=ease(t);cl.dim=d0+(EX_DIM-d0)*e;setScale(cl,1,1-.3*Math.sin(t*Math.PI)*(1-t));},
+        ()=>{cl.dim=EX_DIM;setScale(cl,1,1);});
       return true;
     },
+    // a correct find at (r,c): the listed fields' animals stand up, run into its burrow one after another and vanish.
+    // Every listed field counts as excluded (state 'popped'). Purely visual timing; input is never blocked.
+    burrow(r,c,list){
+      const h=cellAt(r,c);let k=0;
+      const order=list.map(([rr,cc])=>[rr,cc,Math.hypot(rr-r,cc-c)]).sort((a,b)=>a[2]-b[2]);
+      for(const [rr,cc] of order){const cl=cellAt(rr,cc);if(!cl||cl.gone!==false)continue;
+        if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);}
+        const wasPopped=cl.state==='popped';
+        cl.state='popped';cl.gone=h.i;cl.gold=0;cl.mark=0;cl.x=0;
+        fx.runTo(cl.i,h.at,.28+k++*.085);
+        if(!wasPopped){const d0=cl.dim;animate(cl,.5,t=>{cl.dim=d0+(EX_DIM-d0)*ease(t);},()=>{cl.dim=EX_DIM;});}
+      }
+      requestFrame();
+    },
+    // undo of a find: the animals that ran in come back (standing if their field stays excluded, see restore)
+    unburrow(list){for(const [rr,cc] of list){const cl=cellAt(rr,cc);if(!cl||cl.gone===false)continue;
+      cl.gone=false;fx.unrun(cl.i);fx.stand(cl.i,cl.state==='popped',true);wobble(cl,.5);}requestFrame();},
+    goneInto(r,c){const cl=cellAt(r,c);return cl&&cl.gone!==false?cl.gone:-1;},
     // Tap/swipe exclude (Sascha's sequence): 1 squash under the finger, 2 spring back up with a little
     // overshoot, 3 wobble, 4 swell, 5 the field is excluded. Each field runs its own clock-driven sequence
     // (no timers), so a swipe overlaps several naturally and they go one after another.
@@ -192,13 +213,15 @@ export function createBoard3D(host){
       return true;
     },
     // start state "already excluded" (tutorial): no puff
-    vanish(r,c){const cl=cellAt(r,c);cl.state='popped';cl.anim=null;cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);cl.dim=1;cl.occ=0;cl.x=1;cl.xInstant=true;setScale(cl,1,1);write(cl);requestFrame({shadows:true});},
+    vanish(r,c){const cl=cellAt(r,c);cl.state='popped';cl.anim=null;cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);cl.dim=EX_DIM;cl.x=0;cl.xInstant=true;fx.stand(cl.i,true,true);setScale(cl,1,1);write(cl);requestFrame({shadows:true});},
     restore(r,c){
       const cl=cellAt(r,c);
       if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);wobble(cl,.4);requestFrame();return;}
       if(cl.state!=='popped')return;
       cl.state='normal';
-      const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=Math.max(0,backOut(Math.min(1,t*1.15)));setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
+      if(cl.gone!==false){cl.gone=false;fx.unrun(cl.i);}
+      fx.stand(cl.i,false);
+      const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=1;setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
     },
     // hold = mark: the field turns golden, the cage placeholder pops up on it
     glow(r,c,on){

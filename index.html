@@ -149,7 +149,7 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
 (function(){
 var B=SDBoot,D=document,H=D.documentElement,boot=D.getElementById('boot'),q=function(s){return boot.querySelector(s);};
 var isle=q('.bt-isle'),sign=q('.bt-sign'),bridge=q('.bt-bridge'),ropes=q('.bt-ropes').children,sun=q('.bt-sun'),dawn=q('.bt-dawn'),tint=q('.bt-tint'),pl=q('.bt-planks'),glow=q('.bt-glowline'),glow2=q('.bt-glowsoft');
-var TIPS=['Tipp: Halte ein Feld <b>gedrückt</b>, um einen <b>Käfig</b> zu setzen.','Tipp: <b>Wische</b> über Felder, auf denen kein Tier sitzen kann.','Tipp: Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> fängst du genau ein Tier.','Tipp: Käfige berühren sich nie – auch nicht <b>schräg</b>.'];
+var TIPS=['Tipp: Halte ein Tier <b>gedrückt</b> oder tipp es an – das richtige gräbt sich ein <b>Loch</b>.','Tipp: <b>Wische</b> über Tiere, die es nicht sein können – sie <b>stehen auf</b>.','Tipp: Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> findest du genau ein Tier.','Tipp: Gefundene Tiere berühren sich nie – auch nicht <b>schräg</b>.'];
 var ti=0;try{ti=(+localStorage.getItem('sd-boot-tip')||0)%TIPS.length;localStorage.setItem('sd-boot-tip',ti+1);}catch(e){}
 q('.bt-tip').innerHTML=TIPS[ti];
 /* Brücke: 12 Planken auf der durchhängenden Seil-Mitte (Designmaß 340x100) */

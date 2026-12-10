@@ -26,6 +26,10 @@ async function run(vp, dpr) {
     await p.evaluate(() => { SquishDoku.holdMs = 1500; });
     const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(150);
     await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
+  // wipe a single field: a short drag inside it (a tap would test the animal and cost a heart if it is wrong)
+  async function nudge(r, c) { const q = await pos(r, c); await p.evaluate(() => { SquishDoku.holdMs = 1500; });
+    await touch('touchStart', q.x, q.y); await touch('touchMove', q.x + 20, q.y); await sleep(60); await touch('touchEnd'); await sleep(200);
+    await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
   async function swipe(cells, stepMs = 25) {
     const pts = []; for (const [r, c] of cells) pts.push(await pos(r, c));
     // start moving right away (a finger that rests >400 ms would start a hold instead)
@@ -128,14 +132,14 @@ async function run(vp, dpr) {
         await shot('06-m1-ouch'); await sleep(2400);
       }
       if (t.step.type === 'hold') { await hold(...t.step.cell); await sleep(500); }
-      else if (t.step.path.length === 1) { await tapCell(...t.step.path[0]); await sleep(500); }
+      else if (t.step.path.length === 1) { await nudge(...t.step.path[0]); await sleep(500); }
       else { await p.evaluate(() => SquishDoku.holdMs = 1500); await swipe(t.step.path); await sleep(700); await p.evaluate(() => SquishDoku.holdMs = 400); }
       n++;
     }
     return seen;
   }
-  let seen = await followTutorial(1, { wrongAt: 1, shotAt: { intro: '04-m1-hearts', 'pop:touch': '05-m1-touch' } });
-  ok(seen.includes('hold:reg') && seen.includes('pop:touch') && seen.includes('pop:known'), `L1 steps: ${[...new Set(seen)].join(', ')}`);
+  let seen = await followTutorial(1, { wrongAt: 1, shotAt: { intro: '04-m1-hearts', 'pop:known': '05-m1-known' } });
+  ok(seen.includes('hold:reg') && seen.filter(k => k.startsWith('hold:')).length >= 2, `L1 steps (row, column and neighbours run into the burrow by themselves, no pop:touch needed): ${[...new Set(seen)].join(', ')}`);
   await p.waitForFunction(() => !document.getElementById('veil').hidden, null, { timeout: 15000 }); await sleep(1300);
   ok(await dialog() === 'win' && /Mission 1 geschafft/.test(await p.textContent('#dialog')), 'L1 won → "Mission 1 geschafft"');
   await p.click('#btn-next'); await sleep(1500);
@@ -157,7 +161,7 @@ async function run(vp, dpr) {
     s = await st(); t = await tut();
     ok(s.id === m && s.N === 5 && t.active && t.kicker === `Mission ${m} · ${kick}` && !(await p.isVisible('#btn-adtip')), `M${m} (${guide}): guided, kicker "${t.kicker}", no ad button ("${t.text.slice(0, 44)}…")`);
     seen = await followTutorial(m, { shotAt: { intro: `07-m${m}-intro`, [rule]: `07-m${m}-${guide}` } });
-    ok(seen.includes(rule) && (m !== 3 || ['hold:reg', 'pop:touch', 'pop:known', 'pop:claim', 'hold:col'].every(k => seen.includes(k))), `M${m} steps: ${seen.join(', ')}`);
+    ok(seen.includes(rule) && (m !== 3 || ['hold:reg', 'pop:claim', 'hold:col'].every(k => seen.includes(k))), `M${m} steps: ${seen.join(', ')}`);
     await p.waitForFunction(() => !document.getElementById('veil').hidden, null, { timeout: 15000 }); await sleep(1300);
     ok(await dialog() === 'win' && (await p.textContent('#dialog')).includes(win) && (await st()).hearts === 3, `M${m} won → "${win}"`);
     await p.click('#btn-next'); await sleep(1500);
@@ -191,9 +195,13 @@ async function run(vp, dpr) {
   await hold(r0, c0); await sleep(1400);
   s = await st();
   ok(s.grid[r0][c0] === 'glow' && s.glow === 1, 'hold on correct squish -> glows');
-  let untouched = true;
-  for (let r = 0; r < s.N; r++) for (let c = 0; c < s.N; c++) if (!(r === r0 && c === c0)) untouched = untouched && s.grid[r][c] === 'normal';
-  ok(untouched, 'no auto-pop: every other squish stays untouched after a glow');
+  // w13 "andersrum": row, column and the 8 neighbours run into the burrow (= excluded); the rest (incl. its colour region) stays
+  let ranOk = true, restOk = true;
+  for (let r = 0; r < s.N; r++) for (let c = 0; c < s.N; c++) { if (r === r0 && c === c0) continue; const line = r === r0 || c === c0 || (Math.abs(r - r0) <= 1 && Math.abs(c - c0) <= 1);
+    if (line) ranOk = ranOk && s.grid[r][c] === 'popped'; else restOk = restOk && s.grid[r][c] === 'normal'; }
+  ok(ranOk, 'a find excludes its row, column and 8 neighbours (they run into the burrow)');
+  ok(restOk, 'everything else (also the rest of its colour) stays untouched');
+  ok(await p.evaluate(([r, c]) => SquishDoku.board.goneInto(r, c) >= 0 && SquishDoku.board.goneInto(r + 1, c) >= 0, [r0, c0 === 0 ? 1 : c0 - 1]), 'the run-in animals are gone into the burrow');
   await shot('09-L3-glow');
   // 2) swipe over non-solution squishes -> pop ; across a solution squish -> wobble + heart
   const row = 2, sc = s.sol[row];
@@ -212,7 +220,7 @@ async function run(vp, dpr) {
   await tapCell(pc[0], pc[1]); await sleep(400);
   ok((await st()).grid[pc[0]][pc[1]] === 'normal', 'tap restores a popped squish');
   await tapCell(pc[0], pc[1]); await sleep(400);
-  ok((await st()).grid[pc[0]][pc[1]] === 'popped', 'tap on a normal (non-glowing) squish pops it');
+  s2 = await st(); ok(s2.grid[pc[0]][pc[1]] === 'popped' && s2.hearts === 1, `tap on a wrong sitting animal: it stands up (excluded) and costs a heart (hearts ${s2.hearts})`);
   // 4) un-glow / re-glow
   await hold(r0, c0); await sleep(300);
   ok((await st()).grid[r0][c0] === 'normal', 'hold on glowing squish -> un-glow');
@@ -220,9 +228,9 @@ async function run(vp, dpr) {
   ok((await st()).grid[r0][c0] === 'glow', 'hold again -> glows again');
   // 5) wrong hold -> heart
   s = await st();
-  let wrong = null; for (let r = 0; r < s.N && !wrong; r++) for (let c = 0; c < s.N; c++) if (s.grid[r][c] === 'normal' && s.sol[r] !== c) { wrong = [r, c]; break; }
-  if (wrong) { await hold(...wrong); await sleep(500); s = await st(); ok(s.hearts === 1 && s.grid[wrong[0]][wrong[1]] === 'normal', 'hold on wrong squish -> wobble + heart lost'); }
-  else ok(true, '(no wrong squish left to hold)');
+  // 5) tap on the correct animal = like a correct hold (the heart for a wrong move was tested with the tap above)
+  { const tr = [...Array(s.N).keys()].find(r => s.grid[r][s.sol[r]] === 'normal'); await tapCell(tr, s.sol[tr]); await sleep(500); s = await st();
+    ok(s.grid[tr][s.sol[tr]] === 'glow' && s.hearts === 1, `tap on the correct animal finds it (glow, hearts ${s.hearts})`); }
   // 6) finish L3
   for (let r = 0; r < s.N; r++) if ((await st()).grid[r][s.sol[r]] !== 'glow') { await hold(r, s.sol[r]); await sleep(250); }
   await p.waitForFunction(() => !document.getElementById('veil').hidden, null, { timeout: 15000 });
@@ -276,8 +284,8 @@ async function run(vp, dpr) {
   ok(await skipAd(), 'ads: L50 won (5 + 3·15) → interstitial before the next level');
   s = await st(); let n = 0;
   for (let r = 0; r < s.N && n < 3; r++) for (let c = 0; c < s.N && n < 3; c++) if (s.sol[r] !== c && Math.abs(s.sol[r] - c) > 0) { await hold(r, c); n++; await sleep(150); break; }
-  await sleep(1300);
-  ok(await dialog() === 'lose', '0 hearts -> retry dialog');
+  await p.waitForFunction(() => !document.getElementById('veil').hidden, null, { timeout: 8000 }).catch(() => {}); await sleep(600);
+  ok(await dialog() === 'lose', `0 hearts -> retry dialog (hearts ${(await st()).hearts})`);
   await shot('10-lose');
   await p.click('#btn-retry'); await sleep(1200);
   s = await st(); ok(s.hearts === 3 && s.glow === 0 && !s.locked, 'retry restarts the level with 3 hearts');
