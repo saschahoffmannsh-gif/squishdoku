@@ -1,84 +1,177 @@
-# SquishDoku animal-1 (the mouse, v2) pipeline: weld + yaw-fix, decimate (2 LODs) + eyelid shells + armature + weights + clips -> GLB (webp 1024)
-# Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/animal-rig.py -- src/models/animal-1.glb   (source: /workspace/squish-doku-refs/animals/animal-1-v2.glb)
-# Env: LOD0 (near tris, default 5400), LOD1 (light tris, default 1150), VIS=1 renders weight maps to /tmp/wvis-*.png and exits
+# SquishDoku animal pipeline (all species): weld + yaw-fix, decimate (2 LODs) + eyelid shells + armature + weights + clips -> GLB (webp 1024)
+# Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/animal-rig.py -- <animal-N> [out.glb]     (default out: src/models/<animal-N>.glb)
+# Env: LOD0 (near tris, default 5200), LOD1 (light tris, default 1100), VIS=1 renders weight maps to /tmp/wvis-*.png and exits
+# Per-animal setup lives in CFG below (source GLB, landmarks, weight tuning); everything else is shared, so all species get the same
+# bone names (root body head ear.L/R lid.L/R arm.L/R leg.L/R tail tail2) and the same clips.
 import os,bpy,bmesh,mathutils,math,numpy as np,sys
 from mathutils import Vector,Quaternion,Matrix
 from mathutils.bvhtree import BVHTree
-OUT=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/animal-1.glb'
-SRC='/workspace/squish-doku-refs/animals/animal-1-v2.glb'
-YAW=-16.6   # the source mouse looks ~17 deg to its right: turn it to face +X
-SHIFT=-.06  # body centre -> x=0 (the herd stands it on its feet at the cell centre)
+ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+NAME=ARGS[0] if ARGS else 'animal-1'
+OUT=ARGS[1] if len(ARGS)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','models',NAME+'.glb')
+REFS='/workspace/squish-doku-refs/animals/'
+# Landmarks: Blender Z up, +X = face, L = -Y, 1 unit tall, feet at z=-.5.
+# frame='fixed': measured after the yaw/shift (the mouse). frame='src': measured on the raw source; yaw comes from the eye pair.
+# eyes: 'uv' = painted eye UV islands (found by hand), or 'guess' = (y,z) near each painted eye -> found by dense texture sampling.
+# arm/leg/ear/tail: smoothstep ranges for the weight masks. lift: how far the paws may lift in hop/cheer, wave: side swing factor.
+CFG={
+ 'animal-1':dict(what='mouse',src='animal-1-v2.glb',frame='fixed',yaw=-16.6,shift=(-.06,0),
+   eyes=dict(uv={'L':(110/1024,1-312/1024),'R':(450/1024,1-62/1024)}),rho=.072,
+   L=dict(root=(.06,0,-.5),hip=(.06,0,-.36),neck=(.10,0,-.03),top=(.12,0,.30),
+    earL=((.02,-.22,.17),(.03,-.41,.36)),earR=((.03,.18,.27),(.05,.41,.45)),
+    armL=((.20,-.20,-.09),(.37,-.09,-.19)),armR=((.20,.22,-.09),(.37,.16,-.19)),
+    legL=((.10,-.20,-.33),(.20,-.155,-.47)),legR=((.10,.20,-.33),(.20,.16,-.47)),
+    tail=((-.19,-.03,-.41),(-.36,-.20,-.33)),tail2=((-.36,-.20,-.33),(-.45,-.27,-.10))),
+   head=(-.12,.0),HC=(.17,.0,.10),HR=(.30,.30,.24),
+   arm=dict(r=(.045,.09),x=(.17,.30),t=.2,z=-.06),leg=dict(r=(.06,.13),z=(-.40,-.33)),
+   ear=dict(r=(.20,.30),y=.15,z=-.02,out=(1.0,1.12),tt=(-.25,.45)),tail=dict(r=(.045,.10),x=(-.23,-.15)),lift=.2,wave=1),
+ 'animal-2':dict(what='bunny',src='animal-2.glb',frame='src',centre=(.015,.05),eyepct=30,eyemax=.3,rhok=1.25,lidoff=(.008,.011),
+   eyes=dict(guess={'L':(-.04,.066),'R':(.145,.096)}),
+   L=dict(root=(.03,.05,-.5),hip=(.03,.05,-.36),neck=(.06,.05,-.08),top=(.07,.05,.25),
+    earL=((-.05,-.05,.17),(-.09,-.21,.42)),earR=((-.05,.10,.20),(-.08,.17,.47)),
+    armL=((.07,-.08,-.10),(.17,-.04,-.21)),armR=((.07,.20,-.10),(.17,.17,-.21)),
+    legL=((.02,-.06,-.33),(.08,-.06,-.47)),legR=((.02,.15,-.33),(.08,.15,-.47)),
+    tail=((-.10,.05,-.33),(-.19,.05,-.37)),tail2=((-.19,.05,-.37),(-.23,.05,-.38))),
+   head=(-.13,-.04),HC=(.05,.05,.06),HR=(.19,.21,.18),
+   arm=dict(r=(.04,.08),x=(.06,.12),t=.25,z=-.10),leg=dict(r=(.055,.11),z=(-.40,-.33)),
+   ear=dict(r=(.06,.11),y=None,z=.10,out=(.95,1.04),tt=(-.15,.4)),tail=dict(r=(.05,.09),x=(-.15,-.09)),lift=.3,wave=1),
+ 'animal-3':dict(what='bear',src='animal-3.glb',frame='src',centre=(0,.03),
+   eyes=dict(guess={'L':(-.045,.20),'R':(.155,.237)}),
+   L=dict(root=(0,.03,-.5),hip=(0,.03,-.33),neck=(.03,.03,.0),top=(.05,.03,.40),
+    earL=((-.01,-.155,.295),(-.01,-.28,.39)),earR=((-.01,.14,.34),(-.01,.245,.45)),
+    armL=((.08,-.20,.0),(.27,-.14,-.08)),armR=((.08,.25,.0),(.27,.22,-.08)),
+    legL=((0,-.11,-.30),(.02,-.11,-.47)),legR=((0,.15,-.30),(.02,.15,-.47)),
+    tail=((-.18,.03,-.27),(-.27,.03,-.29)),tail2=((-.27,.03,-.29),(-.30,.03,-.30))),
+   head=(-.05,.05),HC=(.05,.03,.21),HR=(.25,.27,.23),
+   arm=dict(r=(.05,.10),x=(.10,.19),t=.25,z=.06),leg=dict(r=(.06,.12),z=(-.38,-.31)),
+   ear=dict(r=(.07,.12),y=None,z=.22,out=(.98,1.08),tt=(-.3,.4)),tail=dict(r=(.05,.09),x=(-.22,-.16)),lift=.35,wave=1),
+ 'animal-4':dict(what='pig',src='animal-4.glb',frame='src',centre=(0,0),
+   eyes=dict(guess={'L':(-.108,.253),'R':(.145,.206)}),
+   L=dict(root=(0,0,-.5),hip=(0,0,-.33),neck=(.03,0,.03),top=(.05,0,.42),
+    earL=((.04,-.155,.32),(.04,-.32,.41)),earR=((.04,.15,.365),(.04,.34,.25)),
+    armL=((.05,-.22,-.02),(.19,-.27,-.13)),armR=((.05,.18,-.02),(.19,.21,-.15)),
+    legL=((0,-.20,-.33),(0,-.21,-.47)),legR=((0,.14,-.33),(0,.14,-.47)),
+    tail=((-.25,0,-.23),(-.33,0,-.25)),tail2=((-.33,0,-.25),(-.36,0,-.26))),
+   head=(-.03,.07),HC=(.08,0,.22),HR=(.27,.29,.22),
+   arm=dict(r=(.05,.10),x=(-9,-8.9),t=.3,z=.0),leg=dict(r=(.06,.12),z=(-.40,-.33)),
+   ear=dict(r=(.08,.14),y=None,z=.18,out=(.98,1.08),tt=(-.2,.35)),tail=dict(r=(.04,.08),x=(-.28,-.22)),lift=.3,wave=1),
+ 'animal-5':dict(what='penguin',src='animal-5.glb',frame='src',centre=(0,.015),
+   eyes=dict(guess={'L':(-.112,.213),'R':(.145,.225)}),
+   L=dict(root=(0,0,-.5),hip=(0,0,-.33),neck=(.02,0,.02),top=(.04,0,.42),
+    earL=((0,-.10,.33),(0,-.15,.40)),earR=((0,.10,.33),(0,.15,.40)),
+    armL=((.05,-.29,-.01),(.05,-.40,-.23)),armR=((.05,.30,-.01),(.05,.41,-.23)),
+    legL=((.03,-.18,-.38),(.12,-.18,-.48)),legR=((.03,.15,-.38),(.12,.15,-.48)),
+    tail=((-.20,0,-.35),(-.30,0,-.40)),tail2=((-.30,0,-.40),(-.36,0,-.42))),
+   head=(-.05,.06),HC=(.05,0,.22),HR=(.28,.30,.24),
+   arm=dict(r=(.06,.11),x=(-9,-8.9),t=.15,z=.05),leg=dict(r=(.06,.11),z=(-.45,-.40)),
+   ear=None,tail=dict(r=(.06,.10),x=(-.26,-.18)),lift=.45,wave=2.2),
+}
+A=CFG[NAME]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=SRC)
+bpy.ops.import_scene.gltf(filepath=REFS+A['src'])
 src=[x for x in bpy.data.objects if x.type=='MESH'][0];m=src.data
 bpy.context.view_layer.objects.active=src;src.select_set(True);bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 img=[i for i in bpy.data.images if i.name.startswith('Color')][0];W,H=img.size;px=np.array(img.pixels[:]).reshape(H,W,4)
 uvl=m.uv_layers.active.data;uvs=np.zeros((len(m.vertices),2))
 for l in m.loops:uvs[l.vertex_index]=uvl[l.index].uv
-m.transform(Matrix.Translation((SHIFT,0,0))@Matrix.Rotation(math.radians(YAW),4,'Z'))
-P=np.array([v.co[:] for v in m.vertices]);NV=len(P)
-C=px[np.clip((uvs[:,1]%1*H).astype(int),0,H-1),np.clip((uvs[:,0]%1*W).astype(int),0,W-1),:3];lum=C@[.3,.59,.11]
-sat=(C.max(1)-C.min(1))/np.maximum(C.max(1),1e-3)
-def sx(p):return (p[0]+SHIFT,p[1],p[2])   # landmarks below are measured in the yaw-fixed, unshifted frame
-# ---------- eyes: painted brown eyes sit in two tiny UV islands (found by hand in the 2048 atlas); the head surface there is ~a sphere ----------
-EYEUV={'L':(110/1024,1-312/1024),'R':(450/1024,1-62/1024)}
+def tex(uv):return px[np.clip((uv[:,1]%1*H).astype(int),0,H-1),np.clip((uv[:,0]%1*W).astype(int),0,W-1),:3]
 def sphere_fit(Q):
   c=Q.mean(0);R=.3
   for it in range(3):
-    A=np.c_[2*Q,np.ones(len(Q))];b=(Q**2).sum(1);x=np.linalg.lstsq(A,b,rcond=None)[0];c=x[:3];R=float(np.sqrt(x[3]+c@c))
+    A_=np.c_[2*Q,np.ones(len(Q))];b=(Q**2).sum(1);x=np.linalg.lstsq(A_,b,rcond=None)[0];c=x[:3];R=float(np.sqrt(x[3]+c@c))
     r=np.abs(np.linalg.norm(Q-c,axis=1)-R);keep=r<max(1.5*r.std(),.004)
     if keep.sum()<20:break
     Q=Q[keep]
   return c,R
+def xform(yaw,shift):return Matrix.Translation((shift[0],shift[1],0))@Matrix.Rotation(math.radians(yaw),4,'Z')
 eyes={}
-for s,(u,v) in EYEUV.items():
-  sel=np.hypot(uvs[:,0]-u,uvs[:,1]-v)<.03;e=P[sel].mean(0)-np.array([0,0,.014])   # the vertex mean sits a little above the visible pupil
-  near=np.linalg.norm(P-e,axis=1);reg=(near<.30)&(P[:,2]>-.04)&(np.abs(P[:,1])<.26)&(P[:,0]>.0)
-  c,R=sphere_fit(P[reg]);a=e-c;a/=np.linalg.norm(a)
-  # fur colour for the lid: the median fur-like texel ring around the eye
-  ring=(near>.075)&(near<.15)&(lum>.55)&(sat<.26);med=np.median(C[ring],axis=0)
-  idx=np.nonzero(ring)[0];fi=idx[np.argmin(np.linalg.norm(C[idx]-med,axis=1))]
-  eyes[s]=dict(e=Vector(e),c=Vector(c),R=R,a=Vector(a),fur=uvs[fi])
-  print('eye',s,e.round(3),'sphere',c.round(3),round(R,3),'fur',C[fi].round(2))
-# ---------- landmarks (from the grid renders; yaw-fixed frame, Blender Z up, +X = face, L = -Y) ----------
-L=dict(root=(.06,0,-.5),hip=(.06,0,-.36),neck=(.10,0,-.03),top=(.12,0,.30),
-  earL=((.02,-.22,.17),(.03,-.41,.36)),earR=((.03,.18,.27),(.05,.41,.45)),
-  armL=((.20,-.20,-.09),(.37,-.09,-.19)),armR=((.20,.22,-.09),(.37,.16,-.19)),
-  legL=((.10,-.20,-.33),(.20,-.155,-.47)),legR=((.10,.20,-.33),(.20,.16,-.47)),
-  tail=((-.19,-.03,-.41),(-.36,-.20,-.33)),tail2=((-.36,-.20,-.33),(-.45,-.27,-.10)))
-for k,v in list(L.items()):L[k]=tuple(sx(p) for p in v) if isinstance(v[0],tuple) else sx(v)
+if A['frame']=='fixed':
+  T=xform(A['yaw'],A['shift']);m.transform(T)
+  P=np.array([v.co[:] for v in m.vertices])
+  C=tex(uvs);lum=C@[.3,.59,.11];sat=(C.max(1)-C.min(1))/np.maximum(C.max(1),1e-3)
+  for s,(u,v) in A['eyes']['uv'].items():
+    sel=np.hypot(uvs[:,0]-u,uvs[:,1]-v)<.03;e=P[sel].mean(0)-np.array([0,0,.014])   # the vertex mean sits a little above the visible pupil
+    near=np.linalg.norm(P-e,axis=1);reg=(near<.30)&(P[:,2]>-.04)&(np.abs(P[:,1])<.26)&(P[:,0]>.0)
+    c,R=sphere_fit(P[reg]);a=e-c;a/=np.linalg.norm(a)
+    ring=(near>.075)&(near<.15)&(lum>.55)&(sat<.26);med=np.median(C[ring],axis=0)
+    idx=np.nonzero(ring)[0];fi=idx[np.argmin(np.linalg.norm(C[idx]-med,axis=1))]
+    eyes[s]=dict(e=Vector(e),c=Vector(c),R=R,a=Vector(a),fur=uvs[fi],rho=A['rho'])
+  sh=A['shift'];L={k:(tuple((p[0]+sh[0],p[1]+sh[1],p[2]) for p in v) if isinstance(v[0],tuple) else (v[0]+sh[0],v[1]+sh[1],v[2])) for k,v in A['L'].items()}
+else:
+  # dense samples over every triangle (position, uv, colour, normal): painted eyes are small, vertices alone are too coarse
+  P=np.array([v.co[:] for v in m.vertices])
+  m.calc_loop_triangles();TV=np.array([t.vertices[:] for t in m.loop_triangles]);TL=np.array([t.loops[:] for t in m.loop_triangles])
+  LUV=np.array([d.uv[:] for d in uvl]);rng=np.random.default_rng(1)
+  K=8;bc=rng.dirichlet((1,1,1),size=(len(TV),K))
+  SP=np.einsum('tkj,tjd->tkd',bc,P[TV]).reshape(-1,3);SU=np.einsum('tkj,tjd->tkd',bc,LUV[TL]).reshape(-1,2)
+  FN=np.cross(P[TV[:,1]]-P[TV[:,0]],P[TV[:,2]]-P[TV[:,0]]);FN/=np.maximum(np.linalg.norm(FN,axis=1),1e-12)[:,None];SN=np.repeat(FN,K,0)
+  SC=tex(SU);SL=SC@[.3,.59,.11]
+  E={}
+  for s,(gy,gz) in A['eyes']['guess'].items():
+    win=(np.abs(SP[:,1]-gy)<.06)&(np.abs(SP[:,2]-gz)<.06)&(SN[:,0]>.3)
+    # front-most surface only (no back-of-head samples)
+    win&=SP[:,0]>SP[win,0].max()-.12
+    thr=min(A.get('eyemax',.16),np.percentile(SL[win],A.get('eyepct',12)));dk=win&(SL<thr)
+    e=SP[dk].mean(0);rr=np.percentile(np.hypot(SP[dk,1]-e[1],SP[dk,2]-e[2]),90)
+    # re-centre on the dark blob nearest the guess (drops stray dark texels such as a nose or a black cap edge)
+    dk&=np.linalg.norm(SP-e,axis=1)<rr*1.2;e=SP[dk].mean(0);rr=np.percentile(np.linalg.norm(SP[dk]-e,axis=1),92)
+    E[s]=(e,rr,dk.sum());print('eye',s,e.round(3),'r',round(rr,3),'n',dk.sum(),'thr',round(thr,3))
+  d=E['R'][0]-E['L'][0];yaw=-math.degrees(math.atan2(d[0],d[1]))
+  Rz=Matrix.Rotation(math.radians(yaw),4,'Z');cc=Rz@Vector((A['centre'][0],A['centre'][1],0));T=Matrix.Translation((-cc.x,-cc.y,0))@Rz
+  print('auto yaw',round(yaw,2),'shift',round(-cc.x,3),round(-cc.y,3))
+  m.transform(T);TN=np.array(T);tp=lambda p:(TN[:3,:3]@np.array(p)+TN[:3,3])
+  P=np.array([v.co[:] for v in m.vertices]);SP=SP@TN[:3,:3].T+TN[:3,3]
+  for s,(e,rr,_) in E.items():
+    e=tp(e);near=np.linalg.norm(P-e,axis=1);reg=(near<.22)&(P[:,0]>e[0]-.18)
+    c,R=sphere_fit(P[reg]);a=e-c;a/=np.linalg.norm(a)
+    sn=np.linalg.norm(SP-e,axis=1);ring=(sn>rr*1.25)&(sn<rr*2.4)&(SL>.25)&(SP[:,2]>e[2]+rr*.6)   # fur above the eye (the brow), not the paler muzzle
+    med=SC[ring][np.argsort(SL[ring])[int(ring.sum()*A.get('furpct',.35))]];fi=np.nonzero(ring)[0][np.argmin(np.linalg.norm(SC[ring]-med,axis=1))]
+    eyes[s]=dict(e=Vector(e),c=Vector(c),R=R,a=Vector(a),fur=SU[fi],rho=A.get('rho',float(np.clip(rr*A.get('rhok',1.3),.035,.085))))
+  L={k:(tuple(tuple(tp(p)) for p in v) if isinstance(v[0],tuple) else tuple(tp(v))) for k,v in A['L'].items()}
+  # weights below use thresholds measured on the source frame: evaluate them on the un-transformed positions
+  Pw=np.array([v.co[:] for v in m.vertices]);Pw=(Pw-TN[:3,3])@TN[:3,:3]
+for s,e in eyes.items():print('eye',s,np.array(e['e']).round(3),'sphere',np.array(e['c']).round(3),round(e['R'],3),'rho',round(e['rho'],3),'fur uv',np.round(e['fur'],3))
+NV=len(P)
 # ---------- weights on the full mesh (decimation keeps them) ----------
 def seg_d(p,a,b):
   a=np.array(a);b=np.array(b);ab=b-a;t=np.clip(((p-a)@ab)/(ab@ab),0,1);return np.linalg.norm(p-(a+t[:,None]*ab),axis=1),t
 def ss(e0,e1,x):t=np.clip((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)
-z=P[:,2];x=P[:,0];y=P[:,1]
-wHead=ss(-.12,.0,z)
+if A['frame']=='fixed':Pw=P;LW=L
+else:LW=A['L']
+z=Pw[:,2];x=Pw[:,0];y=Pw[:,1]
+wHead=ss(*A['head'],z)
 wBody=(1-wHead)*ss(-.47,-.30,z);wRoot=(1-wHead)*(1-ss(-.47,-.30,z))
 G={'root':wRoot,'body':wBody,'head':wHead}
 def local(name,w):
   for k in G:G[k]=G[k]*(1-w)
   G[name]=w
-d,t=seg_d(P,*L['armL']);local('arm.L',(1-ss(.045,.09,d))*ss(.17,.30,x)*(t>0.2)*(z<-.06))
-d,t=seg_d(P,*L['armR']);local('arm.R',(1-ss(.045,.09,d))*ss(.17,.30,x)*(t>0.2)*(z<-.06))
-d,t=seg_d(P,*L['legL']);local('leg.L',(1-ss(.06,.13,d))*(1-ss(-.40,-.33,z)))
-d,t=seg_d(P,*L['legR']);local('leg.R',(1-ss(.06,.13,d))*(1-ss(-.40,-.33,z)))
-# ears: big flat discs; everything beyond the head's side belongs to the ear, the outer part moves most
-HC=np.array(sx((.17,.0,.10)));HR=np.array([.30,.30,.24])
-outside=np.linalg.norm((P-HC)/HR,axis=1)
-for s,k,sg in (('L','earL',-1),('R','earR',1)):
-  a,b=np.array(L[k][0]),np.array(L[k][1]);ab=b-a;tt=((P-a)@ab)/(ab@ab)
-  d,_=seg_d(P,a,b);mask=(1-ss(.20,.30,d))*(sg*y>.15)*(z>-.02)*ss(1.0,1.12,outside)
-  local('ear.'+s,mask*ss(-.25,.45,tt))
+ar=A['arm'];lg=A['leg']
+for s in 'LR':
+  d,t=seg_d(Pw,*LW['arm'+s]);local('arm.'+s,(1-ss(*ar['r'],d))*ss(*ar['x'],x)*(t>ar['t'])*(z<ar['z']))
+  d,t=seg_d(Pw,*LW['leg'+s]);local('leg.'+s,(1-ss(*lg['r'],d))*(1-ss(*lg['z'],z)))
+# ears: whatever sticks out of the head ellipsoid near the ear segment; the outer part moves most (penguin: none, the bones stay unweighted)
+if A['ear']:
+  er=A['ear'];HC=np.array(A['HC']);HR=np.array(A['HR'])
+  if A['frame']=='fixed':HC=HC+np.array([A['shift'][0],A['shift'][1],0])
+  outside=np.linalg.norm((Pw-HC)/HR,axis=1)
+  dd={s:seg_d(Pw,*LW['ear'+s])[0] for s in 'LR'}
+  for s,sg in (('L',-1),('R',1)):
+    a,b=np.array(LW['ear'+s][0]),np.array(LW['ear'+s][1]);ab=b-a;tt=((Pw-a)@ab)/(ab@ab)
+    o='R' if s=='L' else 'L';side=(sg*y>er['y']) if er['y'] is not None else (dd[s]<dd[o])
+    mask=(1-ss(*er['r'],dd[s]))*side*(z>er['z'])*ss(*er['out'],outside)
+    local('ear.'+s,mask*ss(*er['tt'],tt))
 # tail: two bones, the whole thing behind the body
-d1,t1=seg_d(P,*L['tail']);d2,t2=seg_d(P,*L['tail2'])
+d1,t1=seg_d(Pw,*LW['tail']);d2,t2=seg_d(Pw,*LW['tail2'])
 dd=np.minimum(d1,d2);sp=np.where(d1<=d2,t1*.5,.5+t2*.5)
-tm=(1-ss(.045,.10,dd))*(1-ss(-.23,-.15,x))
+tm=(1-ss(*A['tail']['r'],dd))*(1-ss(*A['tail']['x'],x))
 local('tail',tm*(1-ss(.35,.65,sp)));local('tail2',tm*ss(.35,.65,sp))
 tot=sum(G.values());
 for k in G:G[k]=G[k]/np.maximum(tot,1e-6)
 for k,w in G.items():
   vg=src.vertex_groups.new(name=k);idx=np.nonzero(w>.004)[0]
   for i in idx:vg.add([int(i)],float(w[i]),'REPLACE')
+for s in 'LR':
+  if 'ear.'+s not in src.vertex_groups:src.vertex_groups.new(name='ear.'+s)
 print('weights',{k:int((w>.5).sum()) for k,w in G.items()})
 if os.environ.get('VIS'):
   import colorsys
@@ -117,7 +210,7 @@ decimate(lod0,int(os.environ.get("LOD0","5200")));decimate(lod1,int(os.environ.g
 bpy.data.objects.remove(src)
 # ---------- eyelids: a fur shell per eye, hugging the head surface (ray-cast on THIS lod, so it follows the decimated shape).
 # rest pose = open: the shell is tipped up and sunk into the head (hidden); blink rotates + scales it back onto the eye ----------
-OPEN=.70;SINK=.88;RHO=float(os.environ.get('LIDR','.072'))
+OPEN=.70;SINK=.88
 def lid(o,e,s,rings,segs,off):
   bm=bmesh.new();c=e['c'];a=e['a'];dist=(e['e']-c).length;up=(Vector((0,0,1))-a*a.z).normalized();side=a.cross(up).normalized()
   deps=bpy.context.evaluated_depsgraph_get();bvh=BVHTree.FromObject(o,deps)
@@ -130,7 +223,7 @@ def lid(o,e,s,rings,segs,off):
   for i in range(rings+1):
     row=[]
     for j in range(segs if i else 1):
-      psi=2*math.pi*j/segs;row.append(vert((up*math.cos(psi)+side*math.sin(psi))*RHO*i/rings))
+      psi=2*math.pi*j/segs;row.append(vert((up*math.cos(psi)+side*math.sin(psi))*float(os.environ.get('LIDR',e['rho']))*i/rings))
     verts.append(row)
   for j in range(segs):bm.faces.new((verts[0][0],verts[1][j],verts[1][(j+1)%segs]))
   for i in range(1,rings):
@@ -144,7 +237,8 @@ def lid(o,e,s,rings,segs,off):
   for p in me.polygons:p.use_smooth=True
   bpy.ops.object.select_all(action='DESELECT');lo.select_set(True);o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.join()
   e['side']=side
-for o,(r,sg,off) in ((lod0,(5,14,.004)),(lod1,(3,9,.007))):
+LO=A.get('lidoff',(.004,.007))
+for o,(r,sg,off) in ((lod0,(5,14,LO[0])),(lod1,(3,9,LO[1]))):
   for s in 'LR':lid(o,eyes[s],s,r,sg,off)
 # ---------- armature ----------
 ad=bpy.data.armatures.new('rig');arm=bpy.data.objects.new('animal',ad);bpy.context.collection.objects.link(arm)
@@ -184,7 +278,7 @@ def clip(name,keys,bones):
   arm.animation_data.action=None
 BODY=['root','body','head','ear.L','ear.R','arm.L','arm.R','leg.L','leg.R','tail','tail2']
 def armsUp(deg,wave=0):  # arms lift forward/up (rotate about the side axis), wave = side swing
-  deg=deg*.2 if deg>0 else deg  # only the paws move (the arms are fused with the belly): keep the lift small
+  deg=deg*A['lift'] if deg>0 else deg;wave=wave*A['wave'] # only the paws move (the arms are fused with the belly): keep the lift small
   return {'arm.L':{'r':[(SIDE,-deg),(FWD,-wave)]},'arm.R':{'r':[(SIDE,-deg),(FWD,wave)]}}
 def M(*ds):
   out={}
@@ -257,5 +351,5 @@ for p in pb:p.rotation_quaternion=Quaternion();p.location=Vector();p.scale=Vecto
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_image_format='WEBP',export_image_quality=80,export_animation_mode='NLA_TRACKS',
   export_skins=True,export_all_influences=False,export_def_bones=False,export_optimize_animation_size=True,export_force_sampling=True,export_frame_step=1,
   export_texcoords=True,export_normals=True,export_tangents=False,export_materials='EXPORT',use_selection=False,export_yup=True,export_apply=False,export_morph=False)
-bpy.ops.wm.save_as_mainfile(filepath='/workspace/squish-doku-refs/animals/work/animal-1-rig.blend')
+bpy.ops.wm.save_as_mainfile(filepath='/workspace/squish-doku-refs/animals/work/'+NAME+'-rig.blend')
 print('EXPORTED',OUT)

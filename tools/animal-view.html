@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#9fd46a}canvas{display:block}</style></head><body>
 <script type="module">
-// Rig check: one animal as a plain SkinnedMesh. ?clip=idle&t=0.5&lod=0&yaw=0&blink=0.09
+// Rig check: one animal as a plain SkinnedMesh. ?model=animal-2&clip=idle&t=0.5&lod=0&yaw=0&blink=0.09
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js';
 const q=new URLSearchParams(location.search);
@@ -10,7 +10,7 @@ const s=new THREE.Scene();s.background=new THREE.Color(q.get('bg')||'#a7dc76');
 s.add(new THREE.HemisphereLight(0xffffff,0x5a8a3a,1.6));const d=new THREE.DirectionalLight(0xfff2dd,2.2);d.position.set(2,4,3);s.add(d);
 const cam=new THREE.PerspectiveCamera(30,W/H,.1,50);const yaw=+(q.get('yaw')||0)*Math.PI/180,dist=+(q.get('dist')||3.2),el=+(q.get('el')||12)*Math.PI/180;
 cam.position.set(Math.sin(yaw)*dist*Math.cos(el),.5+Math.sin(el)*dist,Math.cos(yaw)*dist*Math.cos(el));cam.lookAt(0,.45,0);
-new GLTFLoader().load('../src/models/animal-1.glb',g=>{
+new GLTFLoader().load('../src/models/'+(q.get('model')||'animal-1')+'.glb',g=>{
   const root=g.scene;s.add(root);root.rotation.y=-Math.PI/2;root.position.y=.5;
   const lod=q.get('lod')||'0';root.traverse(o=>{if(o.isSkinnedMesh){o.visible=o.name.includes('lod'+lod)||o.parent?.name?.includes('lod'+lod);o.frustumCulled=false;}});
   const mx=new THREE.AnimationMixer(root),get=n=>g.animations.find(a=>a.name===n);
