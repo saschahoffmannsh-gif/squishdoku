@@ -340,6 +340,32 @@ clip('cheer',[
  (.72,M({'root':{'s':(1.18,.8,1.18)}},armsUp(60))),
  (.9, M({'root':{'s':(1.14,.84,1.14)}},armsUp(30))),
 ],BODY)
+# ---- "the other way round" (w13): every animal starts SITTING; excluded = it STANDS UP; found = burrow, the neighbours RUN in.
+# sit: hips drop and squash a little, legs point forward (feet out in front), body leans back, paws rest on the belly (loop 2.4 s, breathing)
+SIT=lambda br=0,hd=0:M({'root':{'l':(0,0,-.10),'s':(1.05+.02*br,.9-.02*br,1.05+.02*br)},'leg.L':{'r':[(SIDE,-55)]},'leg.R':{'r':[(SIDE,-55)]},
+  'body':{'r':[(SIDE,-7)]},'head':{'r':[(SIDE,8),(FWD,hd)]},'tail':{'r':[(SIDE,35)]}},armsUp(-12))
+clip('sit',[(0,SIT()),(.6,SIT(1,-4)),(1.2,SIT()),(1.8,SIT(1,4)),(2.4,SIT())],BODY)
+# stand: sit -> spring up onto the feet (anticipation, a small hop, settle in the plain standing pose = idle frame 0)
+clip('stand',[
+ (0,SIT()),
+ (.10,M(SIT(),{'root':{'l':(0,0,-.11),'s':(1.12,.84,1.12)}})),
+ (.24,M({'root':{'l':(0,0,.10),'s':(.92,1.12,.92)},'ear.L':{'r':[(FWD,10)]},'ear.R':{'r':[(FWD,-10)]}},armsUp(30,8))),
+ (.36,M({'root':{'l':(0,0,0),'s':(1.1,.9,1.1)}},armsUp(-6))),
+ (.48,M({'root':{'s':(.98,1.03,.98)}},armsUp(0))),
+ (.56,{}),
+],BODY)
+# run: quick scamper loop (legs alternate, body leans forward and bobs, paws pump), 0.36 s
+RUN=lambda a,z:M({'root':{'l':(0,0,z)},'body':{'r':[(SIDE,12)]},'head':{'r':[(SIDE,-8)]},'leg.L':{'r':[(SIDE,a)]},'leg.R':{'r':[(SIDE,-a)]},
+  'arm.L':{'r':[(SIDE,a*.8)]},'arm.R':{'r':[(SIDE,-a*.8)]},'ear.L':{'r':[(SIDE,-20)]},'ear.R':{'r':[(SIDE,-20)]},'tail':{'r':[(SIDE,-15)]}})
+clip('run',[(0,RUN(38,0)),(.09,RUN(0,.06)),(.18,RUN(-38,0)),(.27,RUN(0,.06)),(.36,RUN(38,0))],BODY)
+# sitcheer: the found animal stays seated and cheers (bounce on the bottom, paws up and waving), loop 0.9 s
+clip('sitcheer',[
+ (0,  M(SIT(),armsUp(60))),
+ (.2, M(SIT(),{'root':{'l':(0,0,-.03),'s':(.98,.96,.98)},'ear.L':{'r':[(FWD,14)]},'ear.R':{'r':[(FWD,-14)]}},armsUp(160,28))),
+ (.45,M(SIT(),{'root':{'l':(0,0,-.085),'s':(1.1,.86,1.1)},'head':{'r':[(FWD,-8),(SIDE,8)]}},armsUp(150,-20))),
+ (.65,M(SIT(),{'root':{'l':(0,0,-.04),'s':(.99,.95,.99)}},armsUp(165,25))),
+ (.9, M(SIT(),armsUp(60))),
+],BODY)
 # blink: lids only (layered over every body clip). f: 0 = open (rest pose, tucked in), 1 = shut: the shell rotates down and scales out onto the eye
 def lidQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),-math.degrees(OPEN)*f)],'s':(1+(1/SINK-1)*min(1,f*1.8),)*3}}
 clip('blink',[(0,M(lidQ('L',0),lidQ('R',0))),(.07,M(lidQ('L',.9),lidQ('R',.9))),(.10,M(lidQ('L',1),lidQ('R',1))),(.15,M(lidQ('L',1),lidQ('R',1))),(.27,M(lidQ('L',0),lidQ('R',0)))],['lid.L','lid.R'])
