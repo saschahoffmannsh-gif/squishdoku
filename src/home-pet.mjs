@@ -12,6 +12,7 @@ const Q=new URLSearchParams(location.search).get('pet');
 const FPS=30;
 // camera: the art looks slightly down on the hamster; the view is the painted sprite's rectangle (197×254 art px)
 const VIEW={w:1.18,h:1.42,feet:.223,elev:12,x:0};   // world units; feet = distance of the soles above the bottom edge
+const SCALE=1.115;   // the painted hamster fills ~80% of the box height (the 3D one was ~71%); feet stay on the same ground line
 let S=null,starting=null;                           // singleton: scene, renderer, herd, loop state
 
 function software(gl){
@@ -24,10 +25,13 @@ function boot(){
   renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;
   const scene=new THREE.Scene();
   const cam=new THREE.OrthographicCamera(-VIEW.w/2,VIEW.w/2,0,0,.1,20);
-  // the painted light comes from the upper right / front (shadows fall to the left), sky-blue shade, warm grass bounce
-  const key=new THREE.DirectionalLight('#fff0d4',2.9);key.position.set(2.2,3.2,2.6);scene.add(key);
-  scene.add(new THREE.HemisphereLight('#d6e6ff','#8aa65a',1.0));
-  const fill=new THREE.DirectionalLight('#bcd4ff',.45);fill.position.set(-2.5,1,2);scene.add(fill);
+  // painted hamster: warm, bright, soft light from the upper left / front; sky-blue fill on the shadow side, warm bounce from the grass
+  renderer.toneMapping=THREE.LinearToneMapping;renderer.toneMappingExposure=1.18;
+  const key=new THREE.DirectionalLight('#fff0dc',2.5);key.position.set(-2.2,3.0,2.6);scene.add(key);
+  scene.add(new THREE.HemisphereLight('#fff1e0','#c9d98a',1.35));
+  const fill=new THREE.DirectionalLight('#dfe9ff',.55);fill.position.set(2.6,.8,2.2);scene.add(fill);
+  const front=new THREE.DirectionalLight('#fff4e6',.7);front.position.set(-.4,.6,4);scene.add(front);
+  const rim=new THREE.DirectionalLight('#fff8ee',.9);rim.position.set(1.6,2.4,-3);scene.add(rim);
   const herd=createHerd(scene,{maxCells:1,idleHz:RM?0:FPS,lean:-.08,calm:true,still:RM});
   herd.ready.then(()=>{});
   // near LOD (rig + lids), natural colours: the herd's own api drives one animal
@@ -90,8 +94,8 @@ export function mountPet(stage){
           await S.herd.ready;
           // one animal, natural colours, standing at the origin (1 unit tall)
           S.herd.herd.lod=0;S.herd.herd.mesh.geometry=S.herd.herd.model.lods[0];
-          S.herd.set(0,0,{x:0,y:0,z:0,pitch:1/.78},{hop:0});
-          S.herd.herd.mesh.material.envMapIntensity=0;
+          S.herd.set(0,0,{x:0,y:0,z:0,pitch:SCALE/.78},{hop:0});
+          S.herd.herd.mesh.material.envMapIntensity=0;S.herd.herd.mesh.material.roughness=.95;
           S.ready=true;ok();
         }catch(e){S=null;starting=null;fail(e);}
       },{timeout:900});
