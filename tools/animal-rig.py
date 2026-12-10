@@ -45,7 +45,7 @@ CFG={
    head=(-.05,.05),HC=(.05,.03,.21),HR=(.25,.27,.23),
    arm=dict(r=(.05,.10),x=(.10,.19),t=.25,z=.06),leg=dict(r=(.06,.12),z=(-.38,-.31)),
    ear=dict(r=(.07,.12),y=None,z=.22,out=(.98,1.08),tt=(-.3,.4)),tail=dict(r=(.05,.09),x=(-.22,-.16)),lift=.35,wave=1),
- 'animal-4':dict(what='pig',src='animal-4.glb',frame='src',centre=(0,0),
+ 'animal-4':dict(what='pig',src='animal-4.glb',frame='src',centre=(0,0),front=.4,eyenorm=1,eyewin=.05,eyepct=25,eyemax=.25,rhok=1.35,furpct=.6,lidoff=(.008,.011),
    eyes=dict(guess={'L':(-.108,.253),'R':(.145,.206)}),
    L=dict(root=(0,0,-.5),hip=(0,0,-.33),neck=(.03,0,.03),top=(.05,0,.42),
     earL=((.04,-.155,.32),(.04,-.32,.41)),earR=((.04,.15,.365),(.04,.34,.25)),
@@ -110,7 +110,7 @@ else:
   for s,(gy,gz) in A['eyes']['guess'].items():
     ew=A.get('eyewin',.06);win=(np.abs(SP[:,1]-gy)<ew)&(np.abs(SP[:,2]-gz)<ew)&(SN[:,0]>.3)
     # front-most surface only (no back-of-head samples)
-    win&=SP[:,0]>SP[win,0].max()-.12
+    win&=SP[:,0]>SP[win,0].max()-A.get('front',.12)
     thr=min(A.get('eyemax',.16),np.percentile(SL[win],A.get('eyepct',12)));dk=win&(SL<thr)
     e=SP[dk].mean(0);rr=np.percentile(np.hypot(SP[dk,1]-e[1],SP[dk,2]-e[2]),90)
     # re-centre on the dark blob nearest the guess (drops stray dark texels such as a nose or a black cap edge)
@@ -124,6 +124,8 @@ else:
   for s,(e,rr,_) in E.items():
     e=tp(e)+np.array([0,0,A.get('edz',0)]);near=np.linalg.norm(P-e,axis=1);reg=(near<.22)&(P[:,0]>e[0]-.18)
     c,R=sphere_fit(P[reg]);a=e-c;a/=np.linalg.norm(a)
+    if A.get('eyenorm'):  # the head is not a sphere here (pig snout): aim along the mean surface normal around the eye instead
+      SNt=SN@TN[:3,:3].T;nb=np.linalg.norm(SP-e,axis=1)<rr*2;a=SNt[nb].mean(0);a/=np.linalg.norm(a);R=.15;c=e-a*R
     sn=np.linalg.norm(SP-e,axis=1);ring=(sn>rr*1.25)&(sn<rr*2.4)&(SL>.25)&(SP[:,2]>e[2]+rr*.6)   # fur above the eye (the brow), not the paler muzzle
     med=SC[ring][np.argsort(SL[ring])[int(ring.sum()*A.get('furpct',.35))]];fi=np.nonzero(ring)[0][np.argmin(np.linalg.norm(SC[ring]-med,axis=1))]
     eyes[s]=dict(e=Vector(e),c=Vector(c),R=R,a=Vector(a),fur=SU[fi],rho=A.get('rho',float(np.clip(rr*A.get('rhok',1.3),.035,.085))))
