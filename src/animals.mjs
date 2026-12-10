@@ -51,10 +51,10 @@ objectNormal=normalize(mat3(hSk)*objectNormal);`)
       .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(hSk*vec4(transformed,1.)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vTint;')
       .replace('#include <map_fragment>',`#include <map_fragment>
-{ vec3 t=diffuseColor.rgb;float mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),l=dot(t,vec3(.2126,.7152,.0722));
-  // fur = light, unsaturated texels (eyes are dark, ears/nose/paws pink): only those take the region colour
-  float fur=(1.-smoothstep(.10,.24,(mx-mn)/max(mx,1e-3)))*smoothstep(.025,.07,l)*vTint.a;
-  vec3 tinted=vTint.rgb*clamp(l*2.35,0.,1.25)+vec3(l*.12);
+{ vec3 t=diffuseColor.rgb;float mn=min(t.r,min(t.g,t.b)),l=dot(t,vec3(.2126,.7152,.0722));
+  // fur = the beige/cream texels (green stays close to red); the pink ears/paws/tail/nose/tongue, the brown eyes and the white eye sparkles keep their own colour
+  float fur=smoothstep(.40,.56,t.g/max(t.r,1e-3))*smoothstep(.05,.13,l)*(1.-smoothstep(.86,.95,mn))*vTint.a;
+  vec3 tinted=vTint.rgb*clamp(l*1.6,0.,1.15)+vec3(l*.10);
   diffuseColor.rgb=mix(t,tinted,fur); }`);
   };
   m.customProgramCacheKey=()=>'herd-skin';
@@ -187,7 +187,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
       for(const A of herd.animals){if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;
         if(A.hopIn>0){A.hopIn-=dt;if(A.hopIn<=0){A.hopIn=0;play(A,'hop',.05);}}
         if(A.cheerIn>0){A.cheerIn-=dt;if(A.cheerIn<=0){A.cheerIn=0;play(A,'cheer',.1);}}
-        A.blinkIn-=dt;if(A.blinkIn<=0){A.blinkIn=2.2+rnd()*4.5;A.dbl=rnd()<.18;A.act.blink.reset().setLoop(THREE.LoopOnce,1).play();A.blinking=.25;}
+        A.blinkIn-=dt;if(A.blinkIn<=0){A.blinkIn=2.2+rnd()*4.5;A.dbl=rnd()<.18;A.act.blink.reset().setLoop(THREE.LoopOnce,1).play();A.blinking=.3;}
         if(A.blinking>0){A.blinking-=dt;busy=true;}
         if(A.busy||A.act.idle.getEffectiveWeight()<.999||A.blinking>0)busy=true;
       }
