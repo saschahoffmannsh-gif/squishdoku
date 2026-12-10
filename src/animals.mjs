@@ -16,7 +16,7 @@ export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/m
 // species, untinted. Regions beyond the table use the (tinted) mouse. To add animals 6..8, add their GLBs to MODELS and append them here.
 export const SPECIES=['animal-1','animal-2','animal-3','animal-4','animal-5'];
 // per-species size factor (visual fill of a cell; the mouse reads small, the tall-eared bunny already fills its height)
-export const SPECIES_SIZE={'animal-1':1.1,'animal-2':1,'animal-3':1,'animal-4':1,'animal-5':1};
+export const SPECIES_SIZE={'animal-1':1.05,'animal-2':1.15,'animal-3':1.1,'animal-4':1.05,'animal-5':1};
 // mouse for regions without their own species / the start screen: tinted per region colour value (fur only)
 export const REGION_ANIMALS={
   0:{model:'animal-1',tint:''},                       // natural grey (start-screen friend)
