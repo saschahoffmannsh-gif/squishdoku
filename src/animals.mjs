@@ -9,13 +9,22 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-export const MODELS={'animal-1':'src/models/animal-1.glb?v=w11'};
+const V='w12';
+export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/models/animal-2.glb?v='+V,'animal-3':'src/models/animal-3.glb?v='+V,
+  'animal-4':'src/models/animal-4.glb?v='+V,'animal-5':'src/models/animal-5.glb?v='+V};
+// species table: region index g (0-based, the board's region letter) -> model. Boards with up to 5 regions give every region its own
+// species, untinted. Regions beyond the table use the (tinted) mouse. To add animals 6..8, add their GLBs to MODELS and append them here.
+export const SPECIES=['animal-1','animal-2','animal-3','animal-4','animal-5'];
+// per-species size factor (visual fill of a cell; the mouse reads small, the tall-eared bunny already fills its height)
+export const SPECIES_SIZE={'animal-1':1.1,'animal-2':1,'animal-3':1,'animal-4':1,'animal-5':1};
+// mouse for regions without their own species / the start screen: tinted per region colour value (fur only)
 export const REGION_ANIMALS={
   0:{model:'animal-1',tint:''},                       // natural grey (start-screen friend)
   1:{model:'animal-1',tint:'#3d8bff'},2:{model:'animal-1',tint:'#ff4a5a'},3:{model:'animal-1',tint:'#ffc414'},4:{model:'animal-1',tint:'#ff9a2a'},
   5:{model:'animal-1',tint:'#a46bff'},7:{model:'animal-1',tint:'#ff69c4'},8:{model:'animal-1',tint:'#1fd0c6'},9:{model:'animal-1',tint:'#f4f5fb'},
 };
 const regionOf=v=>REGION_ANIMALS[v]||REGION_ANIMALS[(v-1)%8+1]||REGION_ANIMALS[1];
+export const speciesOf=(g,v)=>g>=0&&g<SPECIES.length?{model:SPECIES[g],tint:''}:{model:'animal-1',tint:regionOf(v).tint};
 const SIZE=.78;          // ~26% bigger than the first version (.62)         // animal height in field pitches
 const LEAN=-.55;         // lean back toward the (steep) board camera so the faces read, like looking up at the player
 const IDLE_CLIPS=['idle'];
@@ -63,14 +72,14 @@ objectNormal=normalize(mat3(hSk)*objectNormal);`)
 function blobTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.55,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
 
-export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,still=false}={}){
+export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,still=false,model='animal-1',size=1,lazy=false}={}){
   const _e=new THREE.Euler(),_qi=new THREE.Quaternion(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_q0=new THREE.Quaternion();
   const herd={ready:null,mesh:null,shadow:null,lod:0,model:null,boneTex:null,animals:[],idleHz,idleAcc:0,count:0,visible:true};
   // soft contact shadows (no shadow-map work while the animals move)
   const shGeo=new THREE.PlaneGeometry(1,1);shGeo.rotateX(-Math.PI/2);
   const shadow=new THREE.InstancedMesh(shGeo,new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,toneMapped:false}),maxCells);
   shadow.name='Herd_shadow';shadow.frustumCulled=false;shadow.count=0;shadow.renderOrder=5;herd.shadow=shadow;
-  herd.ready=loadModel('animal-1').then(M=>{
+  function load(){return herd.ready||(herd.ready=loadModel(model).then(M=>{
     herd.model=M;const nB=M.boneNames.length;
     const data=new Float32Array(nB*4*maxCells*4);
     const tex=new THREE.DataTexture(data,nB*4,maxCells,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;herd.boneTex=tex;
@@ -78,10 +87,12 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     herd.tint=new THREE.InstancedBufferAttribute(new Float32Array(maxCells*4),4);
     for(const g of M.lods)g.setAttribute('aTint',herd.tint);
     const mesh=new THREE.InstancedMesh(geo,herdMaterial(M.map,tex,nB),maxCells);
-    mesh.name='Herd_animal-1';mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.count=0;mesh.renderOrder=6;
+    mesh.name='Herd_'+model;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.count=0;mesh.renderOrder=6;
+    _m.makeScale(0,0,0);for(let k=0;k<maxCells;k++){mesh.setMatrixAt(k,_m);shadow.setMatrixAt(k,_m);}   // cells of other species stay empty
     herd.mesh=mesh;scene.add(mesh);scene.add(shadow);
     return herd;
-  });
+  }));}
+  if(!lazy)load();
   // one rig per field: cloned bones, a mixer, and the clip actions
   function rig(i){
     const M=herd.model;let A=herd.animals[i];if(A)return A;
@@ -144,7 +155,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     const k=Math.exp(-dt*5);A.ox*=k;A.oz*=k;A.roll*=k;A.wdY*=k;A.yaw*=k;A.wk.kind='pause';A.wk.t=0;A.wk.dur=1.5;
   }
   function writeInst(i){
-    const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.a,s=at.pitch*SIZE;
+    const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.a,s=at.pitch*SIZE*size;
     // model origin = body centre (feet at -0.5): stand on the feet, leaning back around them toward the camera
     const h=.5*s*a;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
     _s.set(s*(.5+.5*a),s*a,s*(.5+.5*a));if(a<=0)_s.setScalar(0);
@@ -154,13 +165,13 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     _m.compose(_p,_q0,_s);shadow.setMatrixAt(i,_m);shadow.instanceMatrix.needsUpdate=true;
   }
   const api={
-    herd,ready:herd.ready,
+    herd,load,get ready(){return herd.ready;},
     get loaded(){return !!herd.mesh;},
     // LOD: the near-res body for small boards, the light one from 6×6 on
     setBoard(N){if(!herd.mesh)return;const l=1; // light LOD on every board: 25 near-LOD animals alone were ~136k tris (5×5 total ~220k)
     if(l!==herd.lod){herd.lod=l;herd.mesh.geometry=herd.model.lods[Math.min(l,herd.model.lods.length-1)];}},
-    set(i,value,at,{hop=0}={}){
-      if(!herd.mesh)return;const A=rig(i),R=regionOf(value);A.at=at;A.a=1;A.dy=0;A.mark=0;
+    set(i,value,at,{hop=0,spec=null}={}){
+      if(!herd.mesh)return;const A=rig(i),R=spec||regionOf(value);A.at=at;A.a=1;A.dy=0;A.mark=0;
       _c.set(R.tint||'#ffffff');herd.tint.setXYZW(i,_c.r,_c.g,_c.b,R.tint?1:0);herd.tint.needsUpdate=true;
       if(i+1>herd.mesh.count)herd.mesh.count=shadow.count=i+1;
       A.act.caught.stop();A.act.duck.stop();A.act.cheer.stop();A.act.hop.stop();A.act.idle.play().setEffectiveWeight(1);A.cur='idle';A.busy=0;
@@ -178,6 +189,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     // start-screen friend: single reactions (hop = hop + wave, tilt = curious head cock) and a one-eye wink
     react(i,name,fade=.12){const A=herd.animals[i];if(A&&A.act[name]){play(A,name,fade);A.blinkIn=Math.max(A.blinkIn,1.4);}},
     wink(i,side='R'){const A=herd.animals[i],w=A&&A.act['wink'+side];if(!w)return;w.reset().setLoop(THREE.LoopOnce,1);w.clampWhenFinished=false;w.enabled=true;w.setEffectiveWeight(1).play();A.blinking=.95;A.blinkIn=Math.max(A.blinkIn,1.6);A.dbl=false;},
+    // hide a cell's animal (its species changed)
+    remove(i){const A=herd.animals[i];if(!A||!herd.mesh)return;A.at=null;A.live=false;_m.makeScale(0,0,0);herd.mesh.setMatrixAt(i,_m);shadow.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true;},
+    has(i){return !!(herd.animals[i]&&herd.animals[i].at);},
     cheer(){for(const A of herd.animals)if(A&&A.at&&A.a>0){A.cheerIn=rnd()*.35;}},
     clear(){if(!herd.mesh)return;herd.mesh.count=shadow.count=0;for(const A of herd.animals)if(A){A.at=null;A.live=false;}},
     // per frame: returns true when the animals need a new picture
@@ -202,6 +216,41 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     },
     setIdleHz(v){herd.idleHz=v;},
     get stats(){return {loaded:!!herd.mesh,count:herd.mesh?.count||0,lod:herd.lod,idleHz:herd.idleHz,tris:herd.mesh?(herd.mesh.geometry.index?herd.mesh.geometry.index.count/3:0):0};},
+  };
+  return api;
+}
+
+// ---- all species of the board: same api as createHerd, one createHerd (= one instanced draw + one shadow draw) per species.
+// A species' GLB is fetched the first time a cell needs it (the mouse is loaded up front); the wrapper remembers every cell's
+// state and replays it into a species herd as soon as that one is ready. onLoaded(model) fires after each species arrives.
+export function createHerds(scene,{maxCells=81,idleHz=30,onLoaded=null}={}){
+  const hs={},cells=[];let boardN=5,hz=idleHz;
+  function herdFor(m){return hs[m]||(hs[m]=createHerd(scene,{maxCells,idleHz:hz,model:m,size:SPECIES_SIZE[m]||1,lazy:true}));}
+  function replay(m){const h=hs[m];if(!h.loaded)return;h.setBoard(boardN);
+    cells.forEach((c,i)=>{if(!c||c.model!==m)return;h.set(i,c.value,c.at,{hop:c.hop,spec:c.spec});h.occupant(i,c.a,c.dy);if(c.mark>0)h.marked(i,c.mark);});}
+  function need(m){const h=herdFor(m);if(!h.loaded&&!h.ready)h.load().then(()=>{replay(m);onLoaded?.(m);}).catch(e=>console.warn('animals: species',m,e));return h;}
+  const live=()=>Object.values(hs).filter(h=>h.loaded);
+  const api={
+    herds:hs,all:()=>live().map(h=>h.herd),
+    ready:need('animal-1').ready.then(()=>{},()=>{}).then(()=>hs['animal-1'].loaded?api:Promise.reject(new Error('mouse')) ),
+    get loaded(){return !!hs['animal-1']?.loaded;},
+    shown(i){const c=cells[i];return !!(c&&hs[c.model]?.has(i));},
+    setBoard(N){boardN=N;for(const h of live())h.setBoard(N);},
+    set(i,value,at,{hop=0,region=-1}={}){
+      const spec=speciesOf(region,value),old=cells[i];
+      if(old&&old.model!==spec.model&&hs[old.model]?.loaded)hs[old.model].remove(i);
+      const c=cells[i]={model:spec.model,spec,value,at,hop,a:1,dy:0,mark:0},h=need(spec.model);
+      if(h.loaded)h.set(i,value,at,{hop,spec});},
+    occupant(i,a,dy=0){const c=cells[i];if(!c)return;c.a=Math.max(0,a);c.dy=dy;const h=hs[c.model];if(h?.loaded)h.occupant(i,a,dy);},
+    marked(i,a){const c=cells[i];if(!c)return;c.mark=a;const h=hs[c.model];if(h?.loaded)h.marked(i,a);},
+    react(i,n,f){const c=cells[i];c&&hs[c.model]?.react(i,n,f);},
+    wink(i,side){const c=cells[i];c&&hs[c.model]?.wink(i,side);},
+    cheer(){for(const h of live())h.cheer();},
+    clear(){for(const h of live())h.clear();cells.length=0;},
+    update(dt){let b=false;for(const h of live())if(h.update(dt))b=true;return b;},
+    setIdleHz(v){hz=v;for(const h of Object.values(hs))h.setIdleHz(v);},
+    get stats(){const L=live();return {loaded:api.loaded,count:L.reduce((n,h)=>n+(h.herd.mesh?.count||0),0),lod:1,idleHz:hz,species:L.length,
+      tris:L.reduce((n,h)=>Math.max(n,h.stats.tris),0)};},
   };
   return api;
 }

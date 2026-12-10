@@ -9,8 +9,8 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w11';
-import {createFieldFx} from './field-fx.mjs?v=w11';
+import {createMeadow} from './meadow3d.mjs?v=w12';
+import {createFieldFx} from './field-fx.mjs?v=w12';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -56,11 +56,11 @@ export function createBoard3D(host){
     N=level.N;pitch=P.board.pitch*5/N*SPACING;Y0=P.board.top+.02;
     meadow.build(N,pitch,Y0);fx.setBoard(N);
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-      const value=colorOf(level.regions[r].charCodeAt(c)-97);
+      const g=level.regions[r].charCodeAt(c)-97,value=colorOf(g);
       const cl={r,c,i:r*N+c,value,state:'normal',anim:null,seq:0,
         spring:{held:false,releaseQueued:false,comp:0,vel:0},amp:0,wt:Math.random()*9,dim:0,gold:0,red:0,mark:0,occ:1,x:0};
       cells.push(cl);cl.at=groundOf(cl);
-      fx.setOccupant(cl.i,value,cl.at,.18+r*.07+c*.045); // the animals hop in row by row
+      fx.setOccupant(cl.i,value,cl.at,.18+r*.07+c*.045,g); // the animals hop in row by row
     }
     HU=(pitch*.25+.03)/1.2;
     prewarm();

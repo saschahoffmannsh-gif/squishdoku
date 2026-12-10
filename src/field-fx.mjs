@@ -8,7 +8,7 @@
 // at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
 // (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {createHerd} from './animals.mjs?v=w11';
+import {createHerds} from './animals.mjs?v=w12';
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
 // interim region colours: soft, cheerful and clearly apart (never gold: gold means "marked")
@@ -54,13 +54,14 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   tokens.count=0;scene.add(tokens);
   const occ={at:[],a:new Float32Array(maxCells),dy:new Float32Array(maxCells),v:[]};
   // ---- the animals (src/animals.mjs): replace the tokens once the GLB is in; if it never loads, the tokens stay
-  const herd=createHerd(scene,{maxCells,idleHz:idleHz??30});let onHerd=null;
-  herd.ready.then(()=>{tokens.visible=false;herd.setBoard(boardN);
-    for(let i=0;i<occ.at.length;i++)if(occ.at[i]){herd.set(i,occ.v[i],occ.at[i]);herd.occupant(i,occ.a[i],occ.dy[i]);if(cageA[i]>0)herd.marked(i,cageA[i]);}
-    onHerd?.();}).catch(e=>console.warn('animals: tokens stay',e));
+  // one herd per species (lazy): a cell shows its token until its species' GLB is in; onLoaded fires after every species
+  const herd=createHerds(scene,{maxCells,idleHz:idleHz??30,onLoaded:()=>{herd.setBoard(boardN);for(let i=0;i<occ.at.length;i++)if(occ.at[i])writeToken(i);onHerd?.();}});let onHerd=null;
+  herd.ready.catch(e=>console.warn('animals: tokens stay',e));
   let boardN=5;
   function writeToken(i){
-    const at=occ.at[i];if(!at)return;const a=occ.a[i],s=at.pitch*.25;
+    const at=occ.at[i];if(!at)return;
+    if(herd.shown(i)){_m.makeScale(0,0,0);tokens.setMatrixAt(i,_m);tokens.instanceMatrix.needsUpdate=true;return;}   // its animal is standing there
+    const a=occ.a[i],s=at.pitch*.25;
     // gone = ducked into the grass: shrinks and sinks
     _p.set(at.x,at.y-(1-a)*s*.9+occ.dy[i],at.z);_s.set(s*(.4+.6*a),s*a,s*(.4+.6*a));if(a<=0)_s.setScalar(0);
     _m.compose(_p,_q,_s);tokens.setMatrixAt(i,_m);tokens.instanceMatrix.needsUpdate=true;
@@ -142,7 +143,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   return {
     get alive(){return P.live;},update,tokens,cages,herd,
     animate(dt){return herd.update(dt);},onHerdReady(f){onHerd=f;},setBoard(N){boardN=N;herd.setBoard(N);},cheer(){herd.cheer();},
-    setOccupant(i,value,at,hop=0){occ.at[i]=at;occ.v[i]=value;occ.a[i]=1;occ.dy[i]=0;herd.set(i,value,at,{hop});tokens.setColorAt(i,_c.set(colorOf(value)));tokens.instanceColor.needsUpdate=true;if(i+1>tokens.count)tokens.count=i+1;writeToken(i);},
+    setOccupant(i,value,at,hop=0,region=-1){occ.at[i]=at;occ.v[i]=value;occ.a[i]=1;occ.dy[i]=0;herd.set(i,value,at,{hop,region});tokens.setColorAt(i,_c.set(colorOf(value)));tokens.instanceColor.needsUpdate=true;if(i+1>tokens.count)tokens.count=i+1;writeToken(i);},
     occupant(i,a,dy=0){if(occ.a[i]===Math.max(0,a)&&occ.dy[i]===dy)return;occ.a[i]=Math.max(0,a);occ.dy[i]=dy;writeToken(i);herd.occupant(i,occ.a[i],dy);},
     marked(i,a,at){
       cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();herd.marked(i,cageA[i]);
@@ -159,8 +160,10 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
       if(on){_m.makeScale(1e-4,1e-4,1e-4);cages.setMatrixAt(0,_m);xs.setMatrixAt(0,_m);cages.instanceMatrix.needsUpdate=xs.instanceMatrix.needsUpdate=true;}
       const [h,s]=haloOf(0);h.visible=s.visible=on;pg.setDrawRange(0,on?1:0);
       // the herd (animals + contact shadows) arrives asynchronously: compile its programs too
-      const hm=herd.herd.mesh;if(hm&&on&&!hm.count){herd.herd.warmN=Math.max(1,occ.at.length);hm.count=herd.herd.shadow.count=1;_m.makeScale(1e-4,1e-4,1e-4);hm.setMatrixAt(0,_m);herd.herd.shadow.setMatrixAt(0,_m);hm.instanceMatrix.needsUpdate=true;}
-      if(!on){writeCages();writeXs();if(hm&&herd.herd.warmN!==undefined){hm.count=occ.at.length;herd.herd.shadow.count=occ.at.length;delete herd.herd.warmN;}}
+      for(const H of herd.all()){const hm=H.mesh;
+        if(hm&&on&&!hm.count){H.warmN=Math.max(1,occ.at.length);hm.count=H.shadow.count=1;_m.makeScale(1e-4,1e-4,1e-4);hm.setMatrixAt(0,_m);H.shadow.setMatrixAt(0,_m);hm.instanceMatrix.needsUpdate=true;}
+        if(!on&&hm&&H.warmN!==undefined){let n=0;H.animals.forEach((A,i)=>{if(A&&A.at)n=i+1;});hm.count=H.shadow.count=n;delete H.warmN;}}
+      if(!on){writeCages();writeXs();}
     },
     setPointScale(v){pMat.uniforms.uScale.value=v;},
   };
