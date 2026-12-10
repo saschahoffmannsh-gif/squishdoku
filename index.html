@@ -33,8 +33,9 @@ html.bt-on #home .nn-stage.is-island .nn-stage-in{animation-play-state:paused;}
 .bt-isle-in{position:absolute;inset:0;animation:bt-bob 6s ease-in-out infinite;}
 .bt-isle{opacity:0;transition:opacity .5s ease;}.bt-isle.is-in{opacity:1;}
 .bt-isle img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 24px 26px #1d4a8a55);-webkit-user-drag:none;}
+.bt-isle img.bt-pet{inset:auto;left:19.37%;top:13.91%;width:25.79%;height:36.8%;filter:none;}
 .bt-tint{position:absolute;inset:0;background:linear-gradient(160deg,#ffd9a0 0%,#ffab7c 55%,#c98ac0 100%);mix-blend-mode:soft-light;opacity:.95;
-  -webkit-mask:url(src/img/home-island.webp) center/100% 100% no-repeat;mask:url(src/img/home-island.webp) center/100% 100% no-repeat;}
+  -webkit-mask:url(src/img/home-island-b.webp) center/100% 100% no-repeat;mask:url(src/img/home-island-b.webp) center/100% 100% no-repeat;}
 @keyframes bt-bob{0%,100%{transform:none}50%{transform:translateY(-5px)}}
 .bt-sign{left:50%;width:150px;height:46px;margin-left:-75px;transform-origin:50% -40px;animation:bt-swing 3.6s ease-in-out infinite;}
 .bt-sign span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:11px;font:400 25px/1 "Lilita One","Fredoka",ui-rounded,sans-serif;letter-spacing:.5px;color:#fff6e2;
@@ -83,7 +84,7 @@ var D=document,H=D.documentElement,now=function(){return performance.now();};
 H.classList.add('bt-on','bt-hold','bt-nocss');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;if(RM)H.classList.add('bt-rm');
 var W={css:.1,font:.05,img:.1,js:.4,data:.04,glb:.24,app:.07},P={},k;for(k in W)P[k]=0;
-var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w7',JSB:1313287,N:12};
+var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w8',JSB:1313287,N:12};
 function set(k,v){v=Math.min(1,v);if(v>P[k])P[k]=v;}B.set=set;
 /* CSS: <link rel=preload as=style data-bt onload="SDBoot.sheet(this)"> -> stylesheet (nicht render-blockierend) */
 var cssOk=0,cssRes,dcl=false;/* dcl: Markup geparst (Mount-Skript im body) – nicht DOMContentLoaded, das wartet auf main.mjs */B.css=new Promise(function(r){cssRes=r;});
@@ -92,7 +93,7 @@ B.sheet=function(l,err){if(l.rel==='preload'&&!err){l.onload=function(){l.onload
 B.parsed=function(){dcl=true;cssCheck();};
 function fonts(){var f=D.fonts;if(!f||!f.load){set('font',1);return;}var t=setTimeout(function(){set('font',1);},2500);
   Promise.all([f.load('400 60px "Lilita One"'),f.load('600 16px Fredoka')]).then(function(){clearTimeout(t);set('font',1);},function(){set('font',1);});}
-['src/img/home-island.webp','src/img/sky-bg.webp'].forEach(function(s){var i=new Image(),d=function(){set('img',P.img+.5);};i.src=s;(i.decode?i.decode():Promise.reject()).then(d,function(){i.complete?d():(i.onload=i.onerror=d);});});
+['src/img/home-island-b.webp','src/img/home-hamster.webp','src/img/sky-bg.webp'].forEach(function(s){var i=new Image(),d=function(){set('img',P.img+.5);};i.src=s;(i.decode?i.decode():Promise.reject()).then(d,function(){i.complete?d():(i.onload=i.onerror=d);});});
 /* JS-Module + Leveldaten: Resource Timing */
 var jsB=0,jsN=0;
 try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var n=e.name;
@@ -105,7 +106,7 @@ var glbOn=false;function glb(){if(glbOn)return;glbOn=true;var ok=function(){set(
     return (function pump(){return rd.read().then(function(x){if(x.done)return ok();got+=x.value.length;set('glb',got/len*.98);return pump();});})();}).catch(ok);}
 /* App bereit (main.mjs setzt data-ready) */
 new MutationObserver(function(){if(H.dataset.ready==='1'){set('js',1);set('data',1);set('app',1);}}).observe(H,{attributes:true,attributeFilter:['data-ready']});
-B.mod=import('./src/loading.mjs?v=w7').catch(function(){return null;});
+B.mod=import('./src/loading.mjs?v=w8').catch(function(){return null;});
 B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(t,.94);};
 })();
 </script>
@@ -116,13 +117,13 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/autumn-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/ads.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/comic-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/style.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/neon.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w7" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="image" href="src/img/home-island.webp" />
+  <link rel="preload" as="style" data-bt href="src/style.css?v=w8" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/neon.css?v=w8" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w8" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w8" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="image" href="src/img/home-island-b.webp" />
   <link rel="preload" as="image" href="src/img/sky-bg.webp" />
-  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w7" /><link rel="stylesheet" href="src/neon.css?v=w7" /><link rel="stylesheet" href="src/meadow-ui.css?v=w7" /><link rel="stylesheet" href="src/island-ui.css?v=w7" /><style>#boot{display:none}</style></noscript>
+  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w8" /><link rel="stylesheet" href="src/neon.css?v=w8" /><link rel="stylesheet" href="src/meadow-ui.css?v=w8" /><link rel="stylesheet" href="src/island-ui.css?v=w8" /><style>#boot{display:none}</style></noscript>
 </head>
 <body class="aw">
   <!-- Ladebildschirm: Insel im Sonnenaufgang, Seilbrücke = echter Ladefortschritt (wird danach zum Startmenü) -->
@@ -134,7 +135,7 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
     <div class="bt-cloud" style="--x:-20%;--y:74%;--w:78%;--d:30s;--dx:22px"></div>
     <div class="bt-cloud" style="--x:44%;--y:80%;--w:84%;--d:26s;--dx:-30px"></div>
     <div class="bt-ropes"><i></i><i></i></div>
-    <div class="bt-isle"><div class="bt-isle-in"><img src="src/img/home-island.webp" alt="" draggable="false"><span class="bt-tint"></span></div></div>
+    <div class="bt-isle"><div class="bt-isle-in"><img src="src/img/home-island-b.webp" alt="" draggable="false"><img class="bt-pet" src="src/img/home-hamster.webp" alt="" draggable="false"><span class="bt-tint"></span></div></div>
     <div class="bt-sign"><span>Lädt<i>.</i><i>.</i><i>.</i></span></div>
     <div class="bt-bridge" aria-hidden="true">
       <svg viewBox="0 0 340 100" fill="none" stroke-linecap="round"><path class="bt-glowsoft" d="M30 50 Q170 68 310 50" stroke="#ffc94a" stroke-width="40" opacity=".75" style="filter:blur(9px)"/><path class="bt-glowline" d="M30 50 Q170 68 310 50" stroke="#fff0b0" stroke-width="22"/></svg>
@@ -257,8 +258,8 @@ requestAnimationFrame(frame);
   </div>
 
   <script src="src/config.js"></script>
-  <script src="src/tutorial.js?v=w7"></script>
+  <script src="src/tutorial.js?v=w8"></script>
   <script src="src/daily.js"></script>
-  <script type="module" src="src/main.mjs?v=w7"></script>
+  <script type="module" src="src/main.mjs?v=w8"></script>
 </body>
 </html>

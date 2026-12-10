@@ -9,8 +9,9 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-export const MODELS={'animal-1':'src/models/animal-1.glb?v=w7'};
+export const MODELS={'animal-1':'src/models/animal-1.glb?v=w8'};
 export const REGION_ANIMALS={
+  0:{model:'animal-1',tint:''},                       // natural grey (start-screen friend)
   1:{model:'animal-1',tint:'#3d8bff'},2:{model:'animal-1',tint:'#ff4a5a'},3:{model:'animal-1',tint:'#ffc414'},4:{model:'animal-1',tint:'#ff9a2a'},
   5:{model:'animal-1',tint:'#a46bff'},7:{model:'animal-1',tint:'#ff69c4'},8:{model:'animal-1',tint:'#1fd0c6'},9:{model:'animal-1',tint:'#f4f5fb'},
 };
@@ -28,8 +29,8 @@ function loadModel(name){
     meshes.sort((a,b)=>a.name.localeCompare(b.name));          // animal_lod0, animal_lod1
     g.scene.updateMatrixWorld(true);
     const sk=meshes[0].skeleton,rootBone=sk.bones.find(b=>!b.parent?.isBone);
-    const lid=t=>/lid/i.test(t.name);
-    const clips={};for(const c of g.animations){const k=c.clone();k.tracks=k.tracks.filter(t=>c.name==='blink'?lid(t):!lid(t));clips[c.name]=k;}
+    const lid=t=>/lid/i.test(t.name),lidClip=n=>/^(blink|wink)/.test(n);
+    const clips={};for(const c of g.animations){const k=c.clone();k.tracks=k.tracks.filter(t=>lidClip(c.name)?lid(t):!lid(t));clips[c.name]=k;}
     ok({lods:meshes.map(m=>m.geometry),map:meshes[0].material.map,boneNames:sk.bones.map(b=>b.name),boneInverses:sk.boneInverses,
       bind:meshes[0].bindMatrix.clone(),bindInv:meshes[0].bindMatrixInverse.clone(),rootBone,rootParentWorld:rootBone.parent.matrixWorld.clone(),clips});
   },undefined,fail)));
@@ -62,7 +63,7 @@ objectNormal=normalize(mat3(hSk)*objectNormal);`)
 function blobTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.55,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
 
-export function createHerd(scene,{maxCells=81,idleHz=30}={}){
+export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,still=false}={}){
   const _e=new THREE.Euler(),_qi=new THREE.Quaternion(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_q0=new THREE.Quaternion();
   const herd={ready:null,mesh:null,shadow:null,lod:0,model:null,boneTex:null,animals:[],idleHz,idleAcc:0,count:0,visible:true};
   // soft contact shadows (no shadow-map work while the animals move)
@@ -91,7 +92,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
     for(const k in M.clips)act[k]=mixer.clipAction(M.clips[k]);
     A=herd.animals[i]={holder,root,bones,mixer,act,at:null,a:1,dy:0,mark:0,cur:null,busy:0,blinkIn:1+rnd()*4,yaw:0,seed:((i+1)*2654435761)>>>0,wk:{kind:'pause',t:0,dur:1+rnd()*3,yaw0:0,yaw1:0,x0:0,z0:0,x1:0,z1:0,steps:2},ox:0,oz:0,roll:0,wdY:0,dirty:true,live:false,hopIn:0};
     mixer.addEventListener('finished',e=>{if(e.action===act.blink){if(A.dbl){A.dbl=false;act.blink.reset().play();}return;}
-      if(e.action===act.hop){A.busy=0;play(A,'idle',.25);}});
+      if(e.action===act.hop||e.action===act.tilt){A.busy=0;play(A,'idle',.25);}});
     const idle=act.idle;idle.play();idle.time=rnd()*idle.getClip().duration;idle.timeScale=.85+rnd()*.3;A.cur='idle';
     return A;
   }
@@ -123,7 +124,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
       const big=ar(A)<.3,ang=(big?.55:.3)*(.6+ar(A)*.4);w.kind='turn';w.yaw1=clamp((ar(A)<.5?-1:1)*ang,.8);w.dur=.5+ar(A)*.4;
     }else if(r<.62){ // face the camera again
       w.kind='turn';w.yaw1=(ar(A)-.5)*.12;w.dur=.5+ar(A)*.4;
-    }else if(r<.86){ // shuffle a small step within the cell, then drift back toward the centre
+    }else if(r<.86&&!calm){ // shuffle a small step within the cell, then drift back toward the centre
       w.kind='shuffle';const back=ar(A)<.35;
       w.x1=back?A.ox*.2:clamp(A.ox+(ar(A)-.5)*.1,RANGE);w.z1=back?A.oz*.2:clamp(A.oz+(ar(A)-.5)*.08,RANGE*.8);
       w.yaw1=clamp(Math.atan2(w.x1-A.ox,-(w.z1-A.oz))*.35+A.yaw*.3,.6);w.dur=.7+ar(A)*.5;w.steps=2+Math.floor(ar(A)*2);
@@ -145,9 +146,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
   function writeInst(i){
     const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.a,s=at.pitch*SIZE;
     // model origin = body centre (feet at -0.5): stand on the feet, leaning back around them toward the camera
-    const h=.5*s*a;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(LEAN),at.z+A.oz*at.pitch+h*Math.sin(LEAN));
+    const h=.5*s*a;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
     _s.set(s*(.5+.5*a),s*a,s*(.5+.5*a));if(a<=0)_s.setScalar(0);
-    _e.set(LEAN,A.yaw-Math.PI/2,A.roll,'XYZ');_qi.setFromEuler(_e);
+    _e.set(lean,A.yaw-Math.PI/2,A.roll,'XYZ');_qi.setFromEuler(_e);
     _m.compose(_p,_qi,_s);herd.mesh.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=true;
     const r=s*.62*(.4+.6*a);_p.set(at.x+A.ox*at.pitch,at.y+.004,at.z+A.oz*at.pitch+s*.04);_s.set(r,1,r*.85);if(a<=0)_s.setScalar(0);
     _m.compose(_p,_q0,_s);shadow.setMatrixAt(i,_m);shadow.instanceMatrix.needsUpdate=true;
@@ -174,6 +175,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
       if(A.mark<=0&&a>0&&A.cur!=='caught'){play(A,'caught',.06);}
       else if(A.mark>0&&a<=0&&A.cur==='caught'){play(A,'idle',.3);}
       A.mark=a;},
+    // start-screen friend: single reactions (hop = hop + wave, tilt = curious head cock) and a one-eye wink
+    react(i,name,fade=.12){const A=herd.animals[i];if(A&&A.act[name]){play(A,name,fade);A.blinkIn=Math.max(A.blinkIn,1.4);}},
+    wink(i,side='R'){const A=herd.animals[i],w=A&&A.act['wink'+side];if(!w)return;w.reset().setLoop(THREE.LoopOnce,1);w.clampWhenFinished=false;w.enabled=true;w.setEffectiveWeight(1).play();A.blinking=.95;A.blinkIn=Math.max(A.blinkIn,1.6);A.dbl=false;},
     cheer(){for(const A of herd.animals)if(A&&A.at&&A.a>0){A.cheerIn=rnd()*.35;}},
     clear(){if(!herd.mesh)return;herd.mesh.count=shadow.count=0;for(const A of herd.animals)if(A){A.at=null;A.live=false;}},
     // per frame: returns true when the animals need a new picture
@@ -192,7 +196,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30}={}){
       if(!busy){if(!herd.idleHz)return false;herd.idleAcc+=dt;if(herd.idleAcc<1/herd.idleHz)return false;step=herd.idleAcc;}
       herd.idleAcc=0;
       for(let i=0;i<herd.animals.length;i++){const A=herd.animals[i];if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;
-        if(A.cur==='idle'&&!A.mark&&A.a>.999)wander(A,step);else settle(A,step);
+        if(A.cur==='idle'&&!A.mark&&A.a>.999){if(!still)wander(A,step);}else settle(A,step);
         A.mixer.update(step);writeRig(i);writeInst(i);}
       return true;
     },

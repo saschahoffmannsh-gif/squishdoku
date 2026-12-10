@@ -1,17 +1,17 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w7';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w8';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w7';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w8';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w7';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w8';
 import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w7';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w8';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -123,7 +123,7 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w7')).json();
+const levels=await (await fetch('src/levels.json?v=w8')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
   'Halte ein Feld kurz <b>gedrückt</b> – richtig gewählt, <b>leuchtet</b> es!',
@@ -228,9 +228,11 @@ function homeScreen(){
   const top=el('div','nn-top',`${starsChip()}${streakChip()}<span class="nn-gap"></span><button type="button" class="nn-rb nn-glass" id="btn-settings" aria-label="Einstellungen">${NI.gear()}</button>`);
   top.querySelector('#btn-settings').addEventListener('click',()=>{tap();openSheet();});
   const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">Fang alle Wiesenfreunde!</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
-  // floating meadow island (pre-rendered diorama, src/img/home-island.webp) – the menu items live in the scene:
+  // floating meadow island (pre-rendered diorama, src/img/home-island-b.webp) – the menu items live in the scene:
   // mailbox = Tagesrätsel, barn = Levels, signpost = Statistik, windmill = Optionen, garden gate = play
-  const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island.webp" alt="" decoding="async" draggable="false">
+  const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island-b.webp" alt="" decoding="async" draggable="false">
+    <div class="is-pet" aria-hidden="true"><img class="is-pet-st" src="src/img/home-hamster.webp" alt="" decoding="async" draggable="false"></div><img class="is-front" src="src/img/home-front.webp" alt="" decoding="async" draggable="false">
+    <button type="button" class="is-pethit" tabindex="-1" aria-label="Hamster streicheln" style="--x:32%;--y:32%"></button>
     <button type="button" class="is-hot" data-hot="daily" style="--x:16%;--y:55%" aria-label="Tagesrätsel"><span class="is-sign">Tagesrätsel</span></button>
     <button type="button" class="is-hot" data-hot="levels" style="--x:81%;--y:43%" aria-label="Levels"><span class="is-sign">Levels</span></button>
     <button type="button" class="is-hot" data-hot="stats" style="--x:55%;--y:33.5%" aria-label="Statistik"><span class="is-sign is-arrow">Statistik</span></button>
@@ -240,6 +242,7 @@ function homeScreen(){
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
+  import('./home-pet.mjs?v=w8').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
   return [sc,playButton()];
 }
 function weekRow(today){

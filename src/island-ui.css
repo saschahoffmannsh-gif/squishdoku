@@ -1,5 +1,5 @@
 /* SquishDoku – Design „Wiesen-Insel“ (Vorschlag menu-3): die Startseite ist eine schwebende Wiesen-Insel
-   (vorgerendertes Diorama img/home-island.webp, Himmel img/sky-bg.webp). Menüpunkte sind Dinge in der Szene:
+   (vorgerendertes Diorama img/home-island-b.webp (ohne Hamster), Himmel img/sky-bg.webp). Menüpunkte sind Dinge in der Szene:
    Briefkasten = Tagesrätsel, Scheune = Levels, Wegweiser = Statistik, Windmühle = Optionen, Gartentor = Spielen.
    Der Stil (Holzschilder, Wiese, Himmel) zieht sich durch Levels, Statistik, Optionen, Dialoge und HUD.
    Liegt über neon.css + meadow-ui.css und überschreibt nur Look, nicht Layout/Logik. */
@@ -90,3 +90,12 @@
   .is-sign{font-size:12px;padding:5px 8px 6px;border-radius:8px;}
   .nn-week{margin-top:10px;}.nn-week span{height:36px;gap:2px;}.nn-daily-h{font-size:20px;margin-top:7px;}.is-sign.is-go{width:44px;height:44px;}.nn-hdr h2{font-size:20px;}}
 @media (prefers-reduced-motion:reduce){.nn-stage.is-island .nn-stage-in,.is-sign.is-go{animation:none;}}
+
+/* the island's hamster: a painted one (home-hamster.webp, same pixels as the old baked art) until the live 3D one is
+   ready; home-front.webp redraws the mailbox / gate post in front of it so it stays tucked behind the fence */
+.is-pet,.is-front,.is-pethit{position:absolute;left:19.37%;top:13.91%;width:25.79%;height:36.8%;}
+.is-pet img,.is-front{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none;pointer-events:none;}
+.is-pet img{position:absolute;inset:0;transition:opacity .3s ease;}
+.is-pet canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s ease;pointer-events:none;}
+.is-pet.is-live canvas{opacity:1;}.is-pet.is-live img{opacity:0;}
+.is-pethit{display:block;border:0;padding:0;margin:0;background:none;pointer-events:auto;-webkit-tap-highlight-color:transparent;border-radius:40%;outline:none;}
