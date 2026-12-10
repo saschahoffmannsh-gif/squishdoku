@@ -9,8 +9,8 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w12';
-import {createFieldFx} from './field-fx.mjs?v=w12';
+import {createMeadow} from './meadow3d.mjs?v=w13';
+import {createFieldFx} from './field-fx.mjs?v=w13';
 
 const P=PARAMETERS;
 let lightingApplied=false;

@@ -5,7 +5,7 @@
 // created lazily after the first paint. Software renderers (headless, no GPU) and any failure keep the painted one.
 // ?pet=1 forces the live one, ?pet=0 turns it off; prefers-reduced-motion: blinks only.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {createHerd} from './animals.mjs?v=w12';
+import {createHerd} from './animals.mjs?v=w13';
 
 const H=document.documentElement,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Q=new URLSearchParams(location.search).get('pet');
