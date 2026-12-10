@@ -35,7 +35,7 @@ CFG={
    head=(-.13,-.04),HC=(.05,.05,.06),HR=(.19,.21,.18),
    arm=dict(r=(.04,.08),x=(.06,.12),t=.25,z=-.10),leg=dict(r=(.055,.11),z=(-.40,-.33)),
    ear=dict(r=(.06,.11),y=None,z=.10,out=(.95,1.04),tt=(-.15,.4)),tail=dict(r=(.05,.09),x=(-.15,-.09)),lift=.3,wave=1),
- 'animal-3':dict(what='bear',src='animal-3.glb',frame='src',centre=(0,.03),
+ 'animal-3':dict(what='bear',src='animal-3.glb',frame='src',centre=(0,.03),eyewin=.045,eyepct=25,eyemax=.25,rho=.058,edz=-.007,lidoff=(.008,.011),
    eyes=dict(guess={'L':(-.045,.20),'R':(.155,.237)}),
    L=dict(root=(0,.03,-.5),hip=(0,.03,-.33),neck=(.03,.03,.0),top=(.05,.03,.40),
     earL=((-.01,-.155,.295),(-.01,-.28,.39)),earR=((-.01,.14,.34),(-.01,.245,.45)),
@@ -108,7 +108,7 @@ else:
   SC=tex(SU);SL=SC@[.3,.59,.11]
   E={}
   for s,(gy,gz) in A['eyes']['guess'].items():
-    win=(np.abs(SP[:,1]-gy)<.06)&(np.abs(SP[:,2]-gz)<.06)&(SN[:,0]>.3)
+    ew=A.get('eyewin',.06);win=(np.abs(SP[:,1]-gy)<ew)&(np.abs(SP[:,2]-gz)<ew)&(SN[:,0]>.3)
     # front-most surface only (no back-of-head samples)
     win&=SP[:,0]>SP[win,0].max()-.12
     thr=min(A.get('eyemax',.16),np.percentile(SL[win],A.get('eyepct',12)));dk=win&(SL<thr)
@@ -122,7 +122,7 @@ else:
   m.transform(T);TN=np.array(T);tp=lambda p:(TN[:3,:3]@np.array(p)+TN[:3,3])
   P=np.array([v.co[:] for v in m.vertices]);SP=SP@TN[:3,:3].T+TN[:3,3]
   for s,(e,rr,_) in E.items():
-    e=tp(e);near=np.linalg.norm(P-e,axis=1);reg=(near<.22)&(P[:,0]>e[0]-.18)
+    e=tp(e)+np.array([0,0,A.get('edz',0)]);near=np.linalg.norm(P-e,axis=1);reg=(near<.22)&(P[:,0]>e[0]-.18)
     c,R=sphere_fit(P[reg]);a=e-c;a/=np.linalg.norm(a)
     sn=np.linalg.norm(SP-e,axis=1);ring=(sn>rr*1.25)&(sn<rr*2.4)&(SL>.25)&(SP[:,2]>e[2]+rr*.6)   # fur above the eye (the brow), not the paler muzzle
     med=SC[ring][np.argsort(SL[ring])[int(ring.sum()*A.get('furpct',.35))]];fi=np.nonzero(ring)[0][np.argmin(np.linalg.norm(SC[ring]-med,axis=1))]
