@@ -9,7 +9,7 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-export const MODELS={'animal-1':'src/models/animal-1.glb?v=w8'};
+export const MODELS={'animal-1':'src/models/animal-1.glb?v=w9'};
 export const REGION_ANIMALS={
   0:{model:'animal-1',tint:''},                       // natural grey (start-screen friend)
   1:{model:'animal-1',tint:'#3d8bff'},2:{model:'animal-1',tint:'#ff4a5a'},3:{model:'animal-1',tint:'#ffc414'},4:{model:'animal-1',tint:'#ff9a2a'},

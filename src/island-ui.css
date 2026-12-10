@@ -94,7 +94,7 @@
 /* the island's hamster: a painted one (home-hamster.webp, same pixels as the old baked art) until the live 3D one is
    ready; home-front.webp redraws the mailbox / gate post in front of it so it stays tucked behind the fence */
 .is-pet,.is-front,.is-pethit{position:absolute;left:19.37%;top:13.91%;width:25.79%;height:36.8%;}
-.is-pet img,.is-front{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none;pointer-events:none;}
+.is-pet img,.is-pet canvas,.is-pethit{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none;pointer-events:none;}
 .is-pet img{position:absolute;inset:0;transition:opacity .3s ease;}
 .is-pet canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s ease;pointer-events:none;}
 .is-pet.is-live canvas{opacity:1;}.is-pet.is-live img{opacity:0;}
