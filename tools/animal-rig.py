@@ -198,6 +198,19 @@ clip('cheer',[
 # blink: lids only (layered over every body clip)
 def lidQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),math.degrees(eyes[s]['open'])*f)]}}
 clip('blink',[(0,M(lidQ('L',0),lidQ('R',0))),(.06,M(lidQ('L',.9),lidQ('R',.9))),(.09,M(lidQ('L',1),lidQ('R',1))),(.2,M(lidQ('L',0),lidQ('R',0)))],['lid.L','lid.R'])
+# wink: ONE eye closes (slower than a blink, held), with a tiny cheeky head tilt; winkL/winkR = which eye. Lid tracks only.
+def winkQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),math.degrees(eyes[s]['open'])*f)]}}
+for s in 'LR':
+  o='R' if s=='L' else 'L'
+  clip('wink'+s,[(0,M(winkQ(s,0),winkQ(o,0))),(.10,M(winkQ(s,.9),winkQ(o,0))),(.16,M(winkQ(s,1),winkQ(o,0))),(.52,M(winkQ(s,1),winkQ(o,0))),(.70,M(winkQ(s,.5),winkQ(o,0))),(.82,M(winkQ(s,0),winkQ(o,0)))],['lid.L','lid.R'])
+# tilt: curious look (head cocks to one side and a bit up, ears perk), a body clip for the start-screen friend
+clip('tilt',[
+ (0,{}),
+ (.35,M({'head':{'r':[(FWD,13),(SIDE,-4)]},'ear.L':{'r':[(FWD,10)]},'ear.R':{'r':[(FWD,-6)]},'body':{'r':[(UP,4)]}})),
+ (1.1,M({'head':{'r':[(FWD,13),(SIDE,-4)]},'ear.L':{'r':[(FWD,10)]},'ear.R':{'r':[(FWD,-6)]},'body':{'r':[(UP,4)]}})),
+ (1.5,M({'head':{'r':[(FWD,-8),(UP,-8)]},'ear.R':{'r':[(FWD,8)]}})),
+ (1.9,{}),
+],BODY)
 for p in pb:p.rotation_quaternion=Quaternion();p.location=Vector();p.scale=Vector((1,1,1))
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_image_format='WEBP',export_image_quality=80,export_animation_mode='NLA_TRACKS',
   export_skins=True,export_all_influences=False,export_def_bones=False,export_optimize_animation_size=True,export_force_sampling=True,export_frame_step=1,
