@@ -1,66 +1,98 @@
-# SquishDoku animal-1 pipeline: decimate (2 LODs) + eyelids + armature + weights + clips -> GLB (webp 1024)
-# Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/animal-rig.py -- src/models/animal-1.glb   (source: /workspace/squish-doku-refs/animals/animal-1.glb)
+# SquishDoku animal-1 (the mouse, v2) pipeline: weld + yaw-fix, decimate (2 LODs) + eyelid shells + armature + weights + clips -> GLB (webp 1024)
+# Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/animal-rig.py -- src/models/animal-1.glb   (source: /workspace/squish-doku-refs/animals/animal-1-v2.glb)
+# Env: LOD0 (near tris, default 5400), LOD1 (light tris, default 1150), VIS=1 renders weight maps to /tmp/wvis-*.png and exits
 import os,bpy,bmesh,mathutils,math,numpy as np,sys
 from mathutils import Vector,Quaternion,Matrix
+from mathutils.bvhtree import BVHTree
 OUT=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/animal-1.glb'
+SRC='/workspace/squish-doku-refs/animals/animal-1-v2.glb'
+YAW=-16.6   # the source mouse looks ~17 deg to its right: turn it to face +X
+SHIFT=-.06  # body centre -> x=0 (the herd stands it on its feet at the cell centre)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath='/workspace/squish-doku-refs/animals/animal-1.glb')
+bpy.ops.import_scene.gltf(filepath=SRC)
 src=[x for x in bpy.data.objects if x.type=='MESH'][0];m=src.data
 bpy.context.view_layer.objects.active=src;src.select_set(True);bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 img=[i for i in bpy.data.images if i.name.startswith('Color')][0];W,H=img.size;px=np.array(img.pixels[:]).reshape(H,W,4)
 uvl=m.uv_layers.active.data;uvs=np.zeros((len(m.vertices),2))
 for l in m.loops:uvs[l.vertex_index]=uvl[l.index].uv
+m.transform(Matrix.Translation((SHIFT,0,0))@Matrix.Rotation(math.radians(YAW),4,'Z'))
 P=np.array([v.co[:] for v in m.vertices]);NV=len(P)
 C=px[np.clip((uvs[:,1]%1*H).astype(int),0,H-1),np.clip((uvs[:,0]%1*W).astype(int),0,W-1),:3];lum=C@[.3,.59,.11]
-sat=C.max(1)-C.min(1)
-# ---------- eyes ----------
+sat=(C.max(1)-C.min(1))/np.maximum(C.max(1),1e-3)
+def sx(p):return (p[0]+SHIFT,p[1],p[2])   # landmarks below are measured in the yaw-fixed, unshifted frame
+# ---------- eyes: painted brown eyes sit in two tiny UV islands (found by hand in the 2048 atlas); the head surface there is ~a sphere ----------
+EYEUV={'L':(110/1024,1-312/1024),'R':(450/1024,1-62/1024)}
+def sphere_fit(Q):
+  c=Q.mean(0);R=.3
+  for it in range(3):
+    A=np.c_[2*Q,np.ones(len(Q))];b=(Q**2).sum(1);x=np.linalg.lstsq(A,b,rcond=None)[0];c=x[:3];R=float(np.sqrt(x[3]+c@c))
+    r=np.abs(np.linalg.norm(Q-c,axis=1)-R);keep=r<max(1.5*r.std(),.004)
+    if keep.sum()<20:break
+    Q=Q[keep]
+  return c,R
 eyes={}
-for name,g in {'L':(-.13,.27),'R':(.11,.27)}.items():
-  sel=(lum<.12)&(np.abs(P[:,1]-g[0])<.09)&(np.abs(P[:,2]-g[1])<.09)&(P[:,0]>.15)
-  Q=P[sel];A=np.c_[2*Q,np.ones(len(Q))];b=(Q**2).sum(1);x=np.linalg.lstsq(A,b,rcond=None)[0];c=x[:3];R=float(np.sqrt(x[3]+c@c))
-  a=Q.mean(0)-c;a/=np.linalg.norm(a)
-  # widest angle of the visible eye (dark + its highlight rim) from the axis
-  near=(np.linalg.norm(P-c,axis=1)<R*1.6)&(P[:,0]>.15)
-  ang=np.degrees(np.arccos(np.clip(((Q-c)/np.linalg.norm(Q-c,axis=1)[:,None])@a,-1,1)))
-  eyes[name]=dict(c=Vector(c),R=R,a=Vector(a),alpha=math.radians(float(np.percentile(ang,98))))
-  print('eye',name,c.round(3),round(R,3),a.round(2),'alpha',round(math.degrees(eyes[name]['alpha']),1))
-# fur uv for the lids: a fur texel just above each eye
-def furUV(e):
-  t=np.array(e['c']+Vector((0,0,1))*e['R']*1.55+e['a']*e['R']*.4)
-  ok=(lum>.35)&(sat<.12);d=np.linalg.norm(P-t,axis=1);d[~ok]=9;return uvs[int(d.argmin())]
-# ---------- landmarks (from the reference renders, Blender Z up, +X = face) ----------
-L=dict(root=(0,0,-.5),hip=(0,0,-.36),neck=(.03,0,.02),top=(.03,0,.44),
-  earL=((.07,-.27,.35),(.06,-.34,.45)),earR=((.07,.19,.36),(.06,.24,.46)),
-  armL=((.25,-.15,-.02),(.37,-.07,-.17)),armR=((.25,.17,-.02),(.37,.12,-.17)),
-  legL=((.12,-.21,-.40),(.22,-.22,-.495)),legR=((.12,.23,-.40),(.21,.24,-.495)),
-  tail=((-.30,-.02,-.40),(-.40,-.02,-.44)))
-# ---------- LOD meshes ----------
-def dup(name):
-  o=src.copy();o.data=src.data.copy();o.name=name;bpy.context.collection.objects.link(o);return o
+for s,(u,v) in EYEUV.items():
+  sel=np.hypot(uvs[:,0]-u,uvs[:,1]-v)<.03;e=P[sel].mean(0)-np.array([0,0,.014])   # the vertex mean sits a little above the visible pupil
+  near=np.linalg.norm(P-e,axis=1);reg=(near<.30)&(P[:,2]>-.04)&(np.abs(P[:,1])<.26)&(P[:,0]>.0)
+  c,R=sphere_fit(P[reg]);a=e-c;a/=np.linalg.norm(a)
+  # fur colour for the lid: the median fur-like texel ring around the eye
+  ring=(near>.075)&(near<.15)&(lum>.55)&(sat<.26);med=np.median(C[ring],axis=0)
+  idx=np.nonzero(ring)[0];fi=idx[np.argmin(np.linalg.norm(C[idx]-med,axis=1))]
+  eyes[s]=dict(e=Vector(e),c=Vector(c),R=R,a=Vector(a),fur=uvs[fi])
+  print('eye',s,e.round(3),'sphere',c.round(3),round(R,3),'fur',C[fi].round(2))
+# ---------- landmarks (from the grid renders; yaw-fixed frame, Blender Z up, +X = face, L = -Y) ----------
+L=dict(root=(.06,0,-.5),hip=(.06,0,-.36),neck=(.10,0,-.03),top=(.12,0,.30),
+  earL=((.02,-.22,.17),(.03,-.41,.36)),earR=((.03,.18,.27),(.05,.41,.45)),
+  armL=((.20,-.20,-.09),(.37,-.09,-.19)),armR=((.20,.22,-.09),(.37,.16,-.19)),
+  legL=((.10,-.20,-.33),(.20,-.155,-.47)),legR=((.10,.20,-.33),(.20,.16,-.47)),
+  tail=((-.19,-.03,-.41),(-.36,-.20,-.33)),tail2=((-.36,-.20,-.33),(-.45,-.27,-.10)))
+for k,v in list(L.items()):L[k]=tuple(sx(p) for p in v) if isinstance(v[0],tuple) else sx(v)
 # ---------- weights on the full mesh (decimation keeps them) ----------
 def seg_d(p,a,b):
   a=np.array(a);b=np.array(b);ab=b-a;t=np.clip(((p-a)@ab)/(ab@ab),0,1);return np.linalg.norm(p-(a+t[:,None]*ab),axis=1),t
 def ss(e0,e1,x):t=np.clip((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)
-z=P[:,2]
-wHead=ss(-.07,.10,z)
+z=P[:,2];x=P[:,0];y=P[:,1]
+wHead=ss(-.12,.0,z)
 wBody=(1-wHead)*ss(-.47,-.30,z);wRoot=(1-wHead)*(1-ss(-.47,-.30,z))
 G={'root':wRoot,'body':wBody,'head':wHead}
 def local(name,w):
   for k in G:G[k]=G[k]*(1-w)
   G[name]=w
-d,t=seg_d(P,*L['armL']);local('arm.L',(1-ss(.04,.085,d))*ss(.24,.34,P[:,0])*(t>0.25))
-d,t=seg_d(P,*L['armR']);local('arm.R',(1-ss(.04,.085,d))*ss(.24,.34,P[:,0])*(t>0.25))
-d,t=seg_d(P,*L['legL']);local('leg.L',(1-ss(.05,.10,d))*(1-ss(-.43,-.38,z)))
-d,t=seg_d(P,*L['legR']);local('leg.R',(1-ss(.05,.10,d))*(1-ss(-.43,-.38,z)))
-for s,k in (('L','earL'),('R','earR')):
-  d,t=seg_d(P,*L[k]);local('ear.'+s,(1-ss(.06,.11,d))*ss(.30,.36,z)*(t>.05))
-d,t=seg_d(P,*L['tail']);local('tail',(1-ss(.05,.11,d))*(P[:,0]<-.22))
+d,t=seg_d(P,*L['armL']);local('arm.L',(1-ss(.045,.09,d))*ss(.17,.30,x)*(t>0.2)*(z<-.06))
+d,t=seg_d(P,*L['armR']);local('arm.R',(1-ss(.045,.09,d))*ss(.17,.30,x)*(t>0.2)*(z<-.06))
+d,t=seg_d(P,*L['legL']);local('leg.L',(1-ss(.06,.13,d))*(1-ss(-.40,-.33,z)))
+d,t=seg_d(P,*L['legR']);local('leg.R',(1-ss(.06,.13,d))*(1-ss(-.40,-.33,z)))
+# ears: big flat discs; everything beyond the head's side belongs to the ear, the outer part moves most
+HC=np.array(sx((.17,.0,.10)));HR=np.array([.30,.30,.24])
+outside=np.linalg.norm((P-HC)/HR,axis=1)
+for s,k,sg in (('L','earL',-1),('R','earR',1)):
+  a,b=np.array(L[k][0]),np.array(L[k][1]);ab=b-a;tt=((P-a)@ab)/(ab@ab)
+  d,_=seg_d(P,a,b);mask=(1-ss(.20,.30,d))*(sg*y>.15)*(z>-.02)*ss(1.0,1.12,outside)
+  local('ear.'+s,mask*ss(-.25,.45,tt))
+# tail: two bones, the whole thing behind the body
+d1,t1=seg_d(P,*L['tail']);d2,t2=seg_d(P,*L['tail2'])
+dd=np.minimum(d1,d2);sp=np.where(d1<=d2,t1*.5,.5+t2*.5)
+tm=(1-ss(.045,.10,dd))*(1-ss(-.23,-.15,x))
+local('tail',tm*(1-ss(.35,.65,sp)));local('tail2',tm*ss(.35,.65,sp))
 tot=sum(G.values());
 for k in G:G[k]=G[k]/np.maximum(tot,1e-6)
 for k,w in G.items():
   vg=src.vertex_groups.new(name=k);idx=np.nonzero(w>.004)[0]
   for i in idx:vg.add([int(i)],float(w[i]),'REPLACE')
 print('weights',{k:int((w>.5).sum()) for k,w in G.items()})
+if os.environ.get('VIS'):
+  import colorsys
+  cols={'root':(.5,.5,.5),'body':(.1,.3,1),'head':(1,.8,0),'arm.L':(1,0,0),'arm.R':(1,.4,0),'leg.L':(0,1,0),'leg.R':(0,.6,.3),'ear.L':(1,0,1),'ear.R':(.6,0,1),'tail':(0,1,1),'tail2':(1,1,1)}
+  col=np.zeros((NV,4));col[:,3]=1
+  for k,w in G.items():col[:,:3]+=np.array(cols[k])[None,:]*w[:,None]
+  ca=m.color_attributes.new('vis','FLOAT_COLOR','POINT')
+  for i in range(NV):ca.data[i].color=col[i]
+  sc=bpy.context.scene;sc.render.engine='BLENDER_WORKBENCH';sc.display.shading.light='FLAT';sc.display.shading.color_type='VERTEX'
+  sc.render.resolution_x=sc.render.resolution_y=640;sc.render.film_transparent=True
+  cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));sc.collection.objects.link(cam);sc.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=1.2
+  for name,(cx,cy,cz,rx,rz) in {'face':(3,0,0,90,90),'side':(0,-3,0,90,0),'back':(-3,0,0,90,-90),'top':(0,0,3,0,0)}.items():
+    cam.location=(cx,cy,cz);cam.rotation_euler=(math.radians(rx),0,math.radians(rz));sc.render.filepath=f'/tmp/wvis-{name}.png';bpy.ops.render.render(write_still=True)
+  sys.exit(0)
 # ---------- material: base colour only (fur detail lives in the texture) ----------
 mat=src.data.materials[0];nt=mat.node_tree;bsdf=[n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
 for inp in ('Normal','Roughness','Metallic'):
@@ -69,26 +101,36 @@ bsdf.inputs['Roughness'].default_value=.78;bsdf.inputs['Metallic'].default_value
 for n in list(nt.nodes):
   if n.type in('NORMAL_MAP','SEPARATE_COLOR') or (n.type=='TEX_IMAGE' and not n.image.name.startswith('Color')):nt.nodes.remove(n)
 img.scale(1024,1024)
+# weld the tripo patches (they come split along every UV seam) so the decimator sees one closed surface
+bm=bmesh.new();bm.from_mesh(src.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5);bm.to_mesh(src.data);bm.free()
+print('welded verts',len(src.data.vertices))
 # ---------- LODs ----------
+def dup(name):
+  o=src.copy();o.data=src.data.copy();o.name=name;bpy.context.collection.objects.link(o);return o
 def decimate(o,tris):
   m=o.data;m.calc_loop_triangles();n=len(m.loop_triangles)
   md=o.modifiers.new('dec','DECIMATE');md.ratio=tris/n;md.use_collapse_triangulate=True
   bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='dec')
   o.data.calc_loop_triangles();print(o.name,'tris',len(o.data.loop_triangles))
 lod0=dup('animal_lod0');lod1=dup('animal_lod1')
-decimate(lod0,int(sys.argv[-2]) if len(sys.argv)>3 and sys.argv[-2].isdigit() else 5200);decimate(lod1,int(os.environ.get("LOD1","1100")))
+decimate(lod0,int(os.environ.get("LOD0","5200")));decimate(lod1,int(os.environ.get("LOD1","1100")))
 bpy.data.objects.remove(src)
-# ---------- eyelids: a fur cap per eye; rest pose = open (rotated up into the head), blink rotates it down ----------
-def lid(o,e,s,rings,segs):
-  bm=bmesh.new();c=e['c'];a=e['a'];up=(Vector((0,0,1))-a*a.z).normalized();side=a.cross(up).normalized()
-  Rl=e['R']*1.10;al=e['alpha']*1.18;open_=2.05*al
-  rot=Quaternion(side,-open_) # tip the cap up/back
+# ---------- eyelids: a fur shell per eye, hugging the head surface (ray-cast on THIS lod, so it follows the decimated shape).
+# rest pose = open: the shell is tipped up and sunk into the head (hidden); blink rotates + scales it back onto the eye ----------
+OPEN=.70;SINK=.88;RHO=float(os.environ.get('LIDR','.072'))
+def lid(o,e,s,rings,segs,off):
+  bm=bmesh.new();c=e['c'];a=e['a'];dist=(e['e']-c).length;up=(Vector((0,0,1))-a*a.z).normalized();side=a.cross(up).normalized()
+  deps=bpy.context.evaluated_depsgraph_get();bvh=BVHTree.FromObject(o,deps)
+  rot=Matrix.Translation(c)@Quaternion(side,OPEN).to_matrix().to_4x4()@Matrix.Scale(SINK,4)@Matrix.Translation(-c)
+  def vert(off2):
+    d=(a*dist+off2).normalized();hit=bvh.ray_cast(c,d)
+    if hit[0] is None:return None
+    return bm.verts.new(rot@(hit[0]+d*off))
   verts=[]
   for i in range(rings+1):
-    phi=al*i/rings;row=[]
+    row=[]
     for j in range(segs if i else 1):
-      psi=2*math.pi*j/segs;dirv=(a*math.cos(phi)+(up*math.cos(psi)+side*math.sin(psi))*math.sin(phi))
-      row.append(bm.verts.new(c+rot@(dirv*Rl)))
+      psi=2*math.pi*j/segs;row.append(vert((up*math.cos(psi)+side*math.sin(psi))*RHO*i/rings))
     verts.append(row)
   for j in range(segs):bm.faces.new((verts[0][0],verts[1][j],verts[1][(j+1)%segs]))
   for i in range(1,rings):
@@ -96,14 +138,14 @@ def lid(o,e,s,rings,segs):
   bmesh.ops.triangulate(bm,faces=bm.faces)
   me=bpy.data.meshes.new('lid');bm.to_mesh(me);bm.free()
   lo=bpy.data.objects.new('lid.'+s,me);bpy.context.collection.objects.link(lo)
-  uv=me.uv_layers.new(name=o.data.uv_layers.active.name);fu=furUV(e)
-  for l in uv.data:l.uv=fu
+  uv=me.uv_layers.new(name=o.data.uv_layers.active.name)
+  for l in uv.data:l.uv=e['fur']
   me.materials.append(mat);vg=lo.vertex_groups.new(name='lid.'+s);vg.add(list(range(len(me.vertices))),1.,'REPLACE')
   for p in me.polygons:p.use_smooth=True
   bpy.ops.object.select_all(action='DESELECT');lo.select_set(True);o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.join()
-  e['open']=open_;e['side']=side
-for o,(r,sg) in ((lod0,(5,14)),(lod1,(3,9))):
-  for s in 'LR':lid(o,eyes[s],s,r,sg)
+  e['side']=side
+for o,(r,sg,off) in ((lod0,(5,14,.004)),(lod1,(3,9,.007))):
+  for s in 'LR':lid(o,eyes[s],s,r,sg,off)
 # ---------- armature ----------
 ad=bpy.data.armatures.new('rig');arm=bpy.data.objects.new('animal',ad);bpy.context.collection.objects.link(arm)
 bpy.context.view_layer.objects.active=arm;bpy.ops.object.select_all(action='DESELECT');arm.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
@@ -115,7 +157,7 @@ B('root',L['root'],L['hip']);B('body',L['hip'],L['neck'],'root');B('head',L['nec
 for s in 'LR':
   B('ear.'+s,*L['ear'+s],'head');B('arm.'+s,*L['arm'+s],'body');B('leg.'+s,*L['leg'+s],'root')
   e=eyes[s];B('lid.'+s,e['c'],e['c']+e['side']*.05,'head')
-B('tail',*L['tail'],'root')
+B('tail',*L['tail'],'root');B('tail2',*L['tail2'],'tail')
 bpy.ops.object.mode_set(mode='OBJECT')
 for o in (lod0,lod1):
   o.parent=arm;md=o.modifiers.new('arm','ARMATURE');md.object=arm
@@ -140,9 +182,9 @@ def clip(name,keys,bones):
   act.use_fake_user=True
   tr=arm.animation_data.nla_tracks.new();tr.name=name;st=tr.strips.new(name,1,act);tr.mute=True
   arm.animation_data.action=None
-BODY=['root','body','head','ear.L','ear.R','arm.L','arm.R','leg.L','leg.R','tail']
+BODY=['root','body','head','ear.L','ear.R','arm.L','arm.R','leg.L','leg.R','tail','tail2']
 def armsUp(deg,wave=0):  # arms lift forward/up (rotate about the side axis), wave = side swing
-  deg=deg*.42 if deg>0 else deg  # the arms are soft blobs fused with the belly: keep the lift small
+  deg=deg*.2 if deg>0 else deg  # only the paws move (the arms are fused with the belly): keep the lift small
   return {'arm.L':{'r':[(SIDE,-deg),(FWD,-wave)]},'arm.R':{'r':[(SIDE,-deg),(FWD,wave)]}}
 def M(*ds):
   out={}
@@ -195,11 +237,11 @@ clip('cheer',[
  (.72,M({'root':{'s':(1.18,.8,1.18)}},armsUp(60))),
  (.9, M({'root':{'s':(1.14,.84,1.14)}},armsUp(30))),
 ],BODY)
-# blink: lids only (layered over every body clip)
-def lidQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),math.degrees(eyes[s]['open'])*f)]}}
-clip('blink',[(0,M(lidQ('L',0),lidQ('R',0))),(.06,M(lidQ('L',.9),lidQ('R',.9))),(.09,M(lidQ('L',1),lidQ('R',1))),(.2,M(lidQ('L',0),lidQ('R',0)))],['lid.L','lid.R'])
-# wink: ONE eye closes (slower than a blink, held), with a tiny cheeky head tilt; winkL/winkR = which eye. Lid tracks only.
-def winkQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),math.degrees(eyes[s]['open'])*f)]}}
+# blink: lids only (layered over every body clip). f: 0 = open (rest pose, tucked in), 1 = shut: the shell rotates down and scales out onto the eye
+def lidQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),-math.degrees(OPEN)*f)],'s':(1+(1/SINK-1)*min(1,f*1.8),)*3}}
+clip('blink',[(0,M(lidQ('L',0),lidQ('R',0))),(.07,M(lidQ('L',.9),lidQ('R',.9))),(.10,M(lidQ('L',1),lidQ('R',1))),(.15,M(lidQ('L',1),lidQ('R',1))),(.27,M(lidQ('L',0),lidQ('R',0)))],['lid.L','lid.R'])
+# wink: ONE eye closes (slower than a blink, held); winkL/winkR = which eye. Lid tracks only.
+winkQ=lidQ
 for s in 'LR':
   o='R' if s=='L' else 'L'
   clip('wink'+s,[(0,M(winkQ(s,0),winkQ(o,0))),(.10,M(winkQ(s,.9),winkQ(o,0))),(.16,M(winkQ(s,1),winkQ(o,0))),(.52,M(winkQ(s,1),winkQ(o,0))),(.70,M(winkQ(s,.5),winkQ(o,0))),(.82,M(winkQ(s,0),winkQ(o,0)))],['lid.L','lid.R'])
