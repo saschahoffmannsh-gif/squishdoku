@@ -366,6 +366,19 @@ clip('sitcheer',[
  (.65,M(SIT(),{'root':{'l':(0,0,-.04),'s':(.99,.95,.99)}},armsUp(165,25))),
  (.9, M(SIT(),armsUp(60))),
 ],BODY)
+# dig (1.0 s, once): bends over and scoops with alternating paws, head bobbing, bottom wiggle; the game flings dirt at the paw beats
+DIG=lambda l,r,bd,hd,z=0:M(SIT(),{'root':{'l':(0,0,-.10+z)},'body':{'r':[(SIDE,-7+bd)]},'head':{'r':[(SIDE,8+hd)]},'tail':{'r':[(SIDE,35),(FWD,10*(1 if l>r else -1))]}},{'arm.L':{'r':[(SIDE,-l)]},'arm.R':{'r':[(SIDE,-r)]}})
+clip('dig',[
+ (0,  DIG(10,10,0,0)),
+ (.12,DIG(55,10,10,12,-.01)),
+ (.25,DIG(-20,50,16,16,-.02)),
+ (.38,DIG(55,-20,16,14,-.02)),
+ (.5, DIG(-20,50,16,16,-.02)),
+ (.62,DIG(55,-20,16,14,-.02)),
+ (.74,DIG(-20,50,16,16,-.02)),
+ (.88,DIG(30,30,8,6,-.01)),
+ (1.0,DIG(10,10,0,0)),
+],BODY)
 # blink: lids only (layered over every body clip). f: 0 = open (rest pose, tucked in), 1 = shut: the shell rotates down and scales out onto the eye
 def lidQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),-math.degrees(OPEN)*f)],'s':(1+(1/SINK-1)*min(1,f*1.8),)*3}}
 clip('blink',[(0,M(lidQ('L',0),lidQ('R',0))),(.07,M(lidQ('L',.9),lidQ('R',.9))),(.10,M(lidQ('L',1),lidQ('R',1))),(.15,M(lidQ('L',1),lidQ('R',1))),(.27,M(lidQ('L',0),lidQ('R',0)))],['lid.L','lid.R'])
