@@ -42,7 +42,7 @@ const HAND = '<svg viewBox="0 0 44 52" aria-hidden="true"><path d="M12 27V6.5a4 
 const TXT = {
   // Mission 1: alle Regeln, vor allem „Leuchter berühren sich nie“ + Herzen
   touch: {
-    intro: ['Willkommen! Alle Tiere <b>sitzen</b>. In jeder <b>Farbe</b>, <b>Reihe</b> und <b>Spalte</b> ist genau <b>ein</b> Tier das richtige – und die richtigen <b>berühren sich nie</b>, auch nicht <b>schräg</b>!', 'Achtung: Ein <b>falsches</b> Tier halten oder antippen kostet ein <b>Herz</b>. Sind alle drei weg, startest du neu.'],
+    intro: ['Willkommen! Alle Tiere <b>sitzen</b>. In jeder <b>Farbe</b>, <b>Reihe</b> und <b>Spalte</b> ist genau <b>ein</b> Tier das richtige – und die richtigen <b>berühren sich nie</b>, auch nicht <b>schräg</b>!', 'Achtung: Ein <b>falsches</b> Tier <b>halten</b> kostet ein <b>Herz</b>. Sind alle drei weg, startest du neu.'],
     hold_reg: ['Los: Diese Farbe hat nur <b>ein</b> Feld – <b>halte es gedrückt!</b>', 'Siehst du? Reihe, Spalte und Nachbarn sind ins <b>Loch</b> gerannt. Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>halten!</b>'],
     pop_touch: ['Rund um ein gefundenes Tier ist kein Platz – <b>auch schräg nicht</b>. <b>Wisch</b> die <b>Nachbarn</b> weg!', 'Wieder die <b>Nachbarn</b> – auch die schrägen. <b>Weg damit!</b>'],
     pop_known: ['Siehst du? <b>Reihe</b>, <b>Spalte</b> und <b>Nachbarn</b> sind ins <b>Loch</b> gerannt. Auch in seiner <b>Farbe</b> ist kein Platz mehr – <b>wisch</b> die anderen weg!', 'Und wieder: Die anderen seiner <b>Farbe</b> – <b>weg!</b>'],
@@ -246,7 +246,6 @@ export function createTutorial({ stage, board, getS }) {
     for (const cell of cells) { const p = at(cell), m = document.createElement('i'); m.className = 'sd-tut-mark ' + (st.type === 'hold' ? 'is-hold' : 'is-pop'); Object.assign(m.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.s * (st.type === 'hold' ? 1.35 : 1.05)}px`, height: `${p.s * (st.type === 'hold' ? 1.35 : 1.05)}px` }); layer.append(m); }
     if (st0.explain) return; // explanation: marks only, the hand comes with the action
     const pts = (st.type === 'hold' ? [st.cell] : st.path).map(at); hand.classList.add('is-on');
-    if (pts.length === 1 && st.type === 'pop') pts.push({ ...pts[0], x: pts[0].x + pts[0].s * .55 }); // one field to wipe: a short swipe (a tap would test it)
     if (pts.length === 1) {
       Object.assign(hand.style, { left: `${pts[0].x}px`, top: `${pts[0].y}px` }); hand.classList.add('is-hold');
     } else {

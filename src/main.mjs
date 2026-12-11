@@ -1,17 +1,17 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w13';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w14';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w13';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w14';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w13';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w14';
 import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w13';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w14';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -123,11 +123,11 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w13')).json();
+const levels=await (await fetch('src/levels.json?v=w14')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
-  'Halte ein Tier <b>gedrückt</b> oder tipp es an – das richtige gräbt ein <b>Loch</b>, und seine Reihe, Spalte und Nachbarn rennen hinein!',
-  '<b>Wische</b> über Tiere, die es nicht sein können – sie <b>stehen auf</b>. Das kostet nichts.',
+  '<b>Halte</b> das richtige Tier gedrückt – es gräbt ein <b>Loch</b> und verschwindet darin. Seine Reihe, Spalte und Nachbarn rennen hinterher!',
+  '<b>Wische</b> über Tiere, die es nicht sein können – oder tipp sie kurz an: Sie <b>stehen auf</b>. Das kostet nichts.',
   'Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> sitzt genau ein richtiges Tier.',
   'Richtige Tiere berühren sich nie – auch nicht <b>schräg</b>.',
   'Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.',
@@ -242,7 +242,7 @@ function homeScreen(){
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
-  import('./home-pet.mjs?v=w13').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
+  import('./home-pet.mjs?v=w14').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
   return [sc,playButton()];
 }
 function weekRow(today){
@@ -337,9 +337,9 @@ function rulesCard(){
   const c=el('div','nn-rules');
   const rows=[['✦','Alle Tiere <b>sitzen</b>. In jeder <b>Reihe</b>, jeder <b>Spalte</b> und jeder <b>Farbe</b> ist genau <b>ein</b> Tier das richtige.'],
     ['✦','Richtige Tiere berühren sich <b>nie</b> – auch nicht schräg.'],
-    ['●','<b>Gedrückt halten</b> oder <b>antippen</b>: Ist es das richtige Tier, gräbt es ein <b>Loch</b>. Alle Tiere in seiner Reihe, Spalte und rundherum rennen hinein.'],
-    ['≋','<b>Wischen</b> schließt Tiere aus, die es nicht sein können: Sie <b>stehen auf</b>. Antippen setzt ein stehendes Tier wieder hin.'],
-    ['♥','Ein falsches Tier halten, antippen oder ein richtiges wegwischen kostet ein <b>Herz</b>. Ohne Herzen: nochmal!']];
+    ['●','Das richtige Tier <b>gedrückt halten</b>: Es gräbt ein <b>Loch</b> und verschwindet darin. Alle Tiere in seiner Reihe, Spalte und rundherum rennen hinterher.'],
+    ['≋','<b>Wischen</b> (oder kurz <b>antippen</b>) schließt Tiere aus, die es nicht sein können: Sie <b>stehen auf</b> – kostenlos. Antippen setzt ein stehendes Tier wieder hin.'],
+    ['♥','Ein falsches Tier <b>halten</b> kostet ein <b>Herz</b> – das richtige wegwischen oder antippen auch. Ohne Herzen: nochmal!']];
   c.innerHTML=rows.map(([i,t])=>`<p><span class="sd-rule-ico">${i}</span><span>${t}</span></p>`).join('');
   return c;
 }
@@ -566,8 +566,8 @@ function loseHeart(r,c){
 }
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
-function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,700);}}
-// "Andersrum" (w13): a correct find digs a burrow on its field; every animal in the same row, the same column and the
+function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,Math.max(700,(S.digUntil||0)-performance.now()));}} // a find: let the dig, the drop and the run-in play out first
+// "Andersrum" (w14): a correct find digs a burrow on its field; every animal in the same row, the same column and the
 // 8 neighbouring fields (diagonals too, already standing ones included; NOT the rest of the colour region) stands up,
 // runs into the hole and is gone – those fields count as excluded. Other found animals stay; nothing else changes.
 function burrowSet(r,c){
@@ -581,7 +581,7 @@ function burrowSet(r,c){
 function findAt(r,c){
   const ran=burrowSet(r,c),auto=ran.filter(([rr,cc])=>S.state[rr][cc]==='normal');
   for(const [rr,cc] of auto)S.state[rr][cc]='popped';
-  S.state[r][c]='glow';S.glow++;board.glow(r,c,true);board.burrow(r,c,ran);
+  S.state[r][c]='glow';S.glow++;S.digUntil=performance.now()+2700;board.glow(r,c,true);board.burrow(r,c,ran);
   return (S.burrow||={})[r*S.N+c]={ran,auto};
 }
 function unfindAt(r,c){
@@ -596,14 +596,8 @@ function glowAt(r,c,record=true){
   tut.changed();
 }
 function unglowAt(r,c){unfindAt(r,c);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
-// a tap tests the animal: the right one = found (like a correct hold); a wrong one stands up (excluded) and costs a heart
-function tapCell(r,c){
-  if(S.state[r][c]!=='normal')return;
-  if(isSol(r,c)){glowAt(r,c);return;}
-  S.state[r][c]='popped';pushStep({t:'pop',cells:[[r,c]]});board.pop(r,c);
-  if(TUBE){sfx('land',2);sfx('squish');}else crumble.play();
-  loseHeart(r,c);if(tut.active)tut.ouch();tut.changed();
-}
+// w14: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
+
 function restoreAt(r,c){if(S.fixed?.has(r*S.N+c))return;S.state[r][c]='normal';pushStep({t:'restore',r,c});tut.changed();board.restore(r,c);if(TUBE)sfx('tap');buzz('tap');}
 
 // Wischen über einen Squish
@@ -675,7 +669,7 @@ function bindInput(){
     if(g.mode==='pending'&&S&&!S.locked){
       hideRing(false);board.release(g.r,g.c);
       const dt=e.timeStamp-g.t,st=S.state[g.r][g.c];
-      if(e.type==='pointerup'&&dt<TAP_MS){if(st==='popped'){if(board.goneInto(g.r,g.c)<0)restoreAt(g.r,g.c);}else if(st==='normal')tapCell(g.r,g.c);}
+      if(e.type==='pointerup'&&dt<TAP_MS){if(st==='popped'){if(board.goneInto(g.r,g.c)<0)restoreAt(g.r,g.c);}else if(st==='normal')swipeCell(g.r,g.c,g.stroke);}
     }else if(g.mode==='pending'){hideRing(false);board.release(g.r,g.c);}
     g=null;
   };
@@ -742,7 +736,7 @@ $('btn-back').addEventListener('click',()=>{tap();tut?.stop();showHome(S?.L?.dai
 $('btn-reset').addEventListener('click',()=>{tap();restart();});
 
 // ---------- Test-/Debug-Zugriff ----------
-window.SquishDoku={crumble,act:{hold:(r,c)=>holdFire(r,c),swipe:(r,c)=>swipeCell(r,c,{wrong:new Set(),seen:new Set()}),tap:(r,c)=>{if(S.state[r][c]==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);}else tapCell(r,c);}},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return HOLD_MS;},set holdMs(v){HOLD_MS=v;},TAP_MS,
+window.SquishDoku={crumble,act:{hold:(r,c)=>holdFire(r,c),swipe:(r,c)=>swipeCell(r,c,{wrong:new Set(),seen:new Set()}),tap:(r,c)=>{if(S.state[r][c]==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);}else swipeCell(r,c,{wrong:new Set(),seen:new Set()});}},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return HOLD_MS;},set holdMs(v){HOLD_MS=v;},TAP_MS,
   reset(){localStorage.removeItem(STORE);store=load();},reload(){store=load();}};
 await window.SDBoot?.css; // Ladebildschirm (index.html): Stylesheets laden nicht render-blockierend – erst danach rendern
 const startAt=+new URLSearchParams(location.search).get('level');

@@ -9,8 +9,8 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w13';
-import {createFieldFx} from './field-fx.mjs?v=w13';
+import {createMeadow} from './meadow3d.mjs?v=w14';
+import {createFieldFx} from './field-fx.mjs?v=w14';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -166,7 +166,7 @@ export function createBoard3D(host){
       squashSequence(cl,false,()=>{setScale(cl,1,1);});
       const t0=clock;cl.redJob={t0};requestFrame();
     },
-    // exclude (tap / swipe / found elsewhere) – played the other way round (w13): every animal sits; an excluded one
+    // exclude (tap / swipe / found elsewhere) – played the other way round (w14): every animal sits; an excluded one
     // STANDS UP. The grass dims a little; no ×, the animal stays.
     pop(r,c){
       const cl=cellAt(r,c);if(cl.state==='popped')return false;
@@ -187,7 +187,7 @@ export function createBoard3D(host){
         if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);}
         const wasPopped=cl.state==='popped';
         cl.state='popped';cl.gone=h.i;cl.gold=0;cl.mark=0;cl.x=0;
-        fx.runTo(cl.i,h.at,.28+k++*.085);
+        fx.runTo(cl.i,h.at,1.3+k++*.085); // after the finder has dug and dropped in
         if(!wasPopped){const d0=cl.dim;animate(cl,.5,t=>{cl.dim=d0+(EX_DIM-d0)*ease(t);},()=>{cl.dim=EX_DIM;});}
       }
       requestFrame();
@@ -223,15 +223,19 @@ export function createBoard3D(host){
       fx.stand(cl.i,false);
       const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=1;setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
     },
-    // hold = mark: the field turns golden, the cage placeholder pops up on it
+    // hold = found (w14): no golden glow. The animal digs its burrow (dirt flies from its paws, the mound grows with it),
+    // then drops in and is gone; the cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
     glow(r,c,on){
-      const cl=cellAt(r,c),g0=cl.gold,m0=cl.mark;
-      if(on){cl.state='glow';
-        animate(cl,.5,t=>{const e=ease(t);cl.gold=g0+(1-g0)*e;cl.mark=m0+(1-m0)*backOut(Math.min(1,t*1.4));fx.marked(cl.i,cl.mark,cl.at);setScale(cl,1,1+.18*Math.sin(t*Math.PI));},
-          ()=>{cl.gold=1;cl.mark=1;fx.marked(cl.i,1,cl.at);setScale(cl,1,1);});
-        wobble(cl,.5);
+      const cl=cellAt(r,c),m0=cl.mark;
+      if(on){cl.state='glow';let beat=0,burst=false;
+        const BEATS=[.2,.33,.45,.58,.7,.82,.95];
+        animate(cl,1.5,t=>{const x=t*1.5,u=Math.max(0,Math.min(1,(x-.08)/1.0));cl.mark=m0+(1-m0)*backOut(u);fx.marked(cl.i,cl.mark,cl.at);
+          while(beat<BEATS.length&&x>=BEATS[beat]){fx.dirt(cl.at,false);beat++;}
+          if(!burst&&x>=1.12){burst=true;fx.dirt(cl.at,true);}},
+          ()=>{cl.mark=1;fx.marked(cl.i,1,cl.at);});
+        wobble(cl,.3);
       }else{cl.state='normal';
-        animate(cl,.25,t=>{const e=ease(t);cl.gold=g0*(1-e);cl.mark=m0*(1-e);fx.marked(cl.i,cl.mark,cl.at);},()=>{cl.gold=0;cl.mark=0;fx.marked(cl.i,0,cl.at);});
+        animate(cl,.25,t=>{const e=ease(t);cl.mark=m0*(1-e);fx.marked(cl.i,cl.mark,cl.at);},()=>{cl.mark=0;fx.marked(cl.i,0,cl.at);});
         wobble(cl,.4);
       }
     },

@@ -8,7 +8,8 @@
 // at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
 // (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {createHerds} from './animals.mjs?v=w13';
+import {createHerds,HOLE_OFF} from './animals.mjs?v=w14';
+export {HOLE_OFF};
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
 // interim region colours: soft, cheerful and clearly apart (never gold: gold means "marked")
@@ -41,13 +42,14 @@ function holeGeo(){
   const pit=new THREE.CircleGeometry(.62,20);pit.rotateX(-Math.PI/2);pit.translate(0,.03,0);add(pit,'#1c0f06');
   const pit2=new THREE.CylinderGeometry(.62,.5,.2,20,1,true);pit2.translate(0,-.05,0);add(pit2,'#2b170a');
   const rim=new THREE.TorusGeometry(.72,.16,6,22);rim.rotateX(Math.PI/2);rim.scale(1,.55,1);rim.translate(0,.04,0);add(rim,'#7b4a24');
+  const patch=new THREE.CircleGeometry(1.2,22);patch.rotateX(-Math.PI/2);patch.scale(1,1,.75);patch.translate(.05,.012,-.3);add(patch,'#7a5230'); // trodden dirt: the cell reads as "found" without any glow
   const mound=new THREE.SphereGeometry(.62,14,8,0,Math.PI*2,0,Math.PI/2);mound.scale(1.2,.9,.62);mound.translate(.05,0,-.78);add(mound,'#8d5a2b');
   for(const [x,z,r] of [[-.86,-.42,.17],[.92,-.5,.14],[.55,-1.5,.15],[-.62,-1.38,.13],[.95,.38,.1]]){const c=new THREE.SphereGeometry(r,7,5);c.scale(1,.75,1);c.translate(x,r*.4,z);add(c,'#6e4220');}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;
 }
-// hole position inside its field: right of and a little behind the found animal (which shifts left)
-export const HOLE_OFF={x:.2,z:-.1},HOLE_R=.34;
-// cage stand-in (unused since w13, kept for reference): base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
+// hole position inside its field: right of and a little behind the digging animal
+const HOLE_R=.34;
+// cage stand-in (unused since w14, kept for reference): base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
 function cageGeo(){
   const parts=[];
   const ring=new THREE.TorusGeometry(1,.07,6,28);ring.rotateX(Math.PI/2);ring.translate(0,.05,0);parts.push(ring);
@@ -127,8 +129,8 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   const puffs=new THREE.Points(pg,pMat);puffs.frustumCulled=false;puffs.renderOrder=11;puffs.name='Field_puff';scene.add(puffs);
   const LEAF=[0x4fae38,0x86c94a,0x2f8a2c,0xd8efa0].map(h=>new THREE.Color(h)),DIRT=new THREE.Color(0x8d5a2b),DIRT2=new THREE.Color(0x5a3517);
   let rs=97531;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
-  function puff({x,y,z,pitch},tint,count=14,allTint=false){
-    const size=pitch*.55;
+  function puff({x,y,z,pitch},tint,count=14,allTint=false,k=1){
+    const size=pitch*.55*k;
     for(let n=0;n<count;n++){
       const i=P.next;P.next=(P.next+1)%maxPuff;if(P.life[i]<=0)P.live++;
       const a=rnd()*Math.PI*2,r=rnd()*.3*size;
@@ -164,13 +166,11 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
     runTo(i,at,delay=0,instant=false){const o=holeOf(at);herd.runTo(i,o.x,o.z,delay,instant);},
     unrun(i){herd.unrun(i);},holeOf,
     occupant(i,a,dy=0){if(occ.a[i]===Math.max(0,a)&&occ.dy[i]===dy)return;occ.a[i]=Math.max(0,a);occ.dy[i]=dy;writeToken(i);herd.occupant(i,occ.a[i],dy);},
-    marked(i,a,at){
-      if(a>.04&&!(cageA[i]>.04)&&at){const o=holeOf(at);puff(o,DIRT,16,true);}
-      cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();herd.marked(i,cageA[i]);
-      const [h,s]=haloOf(i);h.visible=a>0;s.visible=false; // w13: no sparkle on the burrow
-      h.position.set(at.x,at.y+.03,at.z);h.scale.setScalar(at.pitch*1.45);h.material.opacity=.9*Math.min(1,a);
-      s.position.set(at.x-at.pitch*.22,at.y+at.pitch*.5,at.z-at.pitch*.15);s.scale.setScalar(at.pitch*.45*Math.min(1.2,a));s.material.rotation=a*2;
+    marked(i,a,at,instant){
+      cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();herd.marked(i,cageA[i],instant);
     },
+    // dirt flying from the digger's paws (small) / the burst when it drops into the hole (big)
+    dirt(at,big){if(big)puff(holeOf(at),DIRT,16,true,1);else puff({x:at.x+.05*at.pitch,y:at.y+.06*at.pitch,z:at.z+.17*at.pitch,pitch:at.pitch},DIRT,5,true,.6);},
     excluded(i,a,at,instant){xA[i]=Math.max(0,a);xAt[i]=at;writeXs();if(!instant&&a>0&&a<.2&&!xAt[i].puffed){xAt[i].puffed=true;puff(at,tokens.instanceColor?_c.fromArray(tokens.instanceColor.array,i*3).clone():null);}if(a<=0&&xAt[i])xAt[i].puffed=false;},
     clear(){herd.clear();occ.at.length=0;occ.a.fill(0);tokens.count=0;cageA.fill(0);cages.count=0;xA.fill(0);xs.count=0;
       for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.live=0;pg.setDrawRange(0,0);},
@@ -178,7 +178,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
     warm(on){
       cages.count=xs.count=on?1:0;
       if(on){_m.makeScale(1e-4,1e-4,1e-4);cages.setMatrixAt(0,_m);xs.setMatrixAt(0,_m);cages.instanceMatrix.needsUpdate=xs.instanceMatrix.needsUpdate=true;}
-      const [h,s]=haloOf(0);h.visible=s.visible=on;pg.setDrawRange(0,on?1:0);
+      pg.setDrawRange(0,on?1:0);
       // the herd (animals + contact shadows) arrives asynchronously: compile its programs too
       for(const H of herd.all()){const hm=H.mesh;
         if(hm&&on&&!hm.count){H.warmN=Math.max(1,occ.at.length);hm.count=H.shadow.count=1;_m.makeScale(1e-4,1e-4,1e-4);hm.setMatrixAt(0,_m);H.shadow.setMatrixAt(0,_m);hm.instanceMatrix.needsUpdate=true;}

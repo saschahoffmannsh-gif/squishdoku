@@ -26,10 +26,6 @@ async function run(vp, dpr) {
     await p.evaluate(() => { SquishDoku.holdMs = 1500; });
     const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(150);
     await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
-  // wipe a single field: a short drag inside it (a tap would test the animal and cost a heart if it is wrong)
-  async function nudge(r, c) { const q = await pos(r, c); await p.evaluate(() => { SquishDoku.holdMs = 1500; });
-    await touch('touchStart', q.x, q.y); await touch('touchMove', q.x + 20, q.y); await sleep(60); await touch('touchEnd'); await sleep(200);
-    await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
   async function swipe(cells, stepMs = 25) {
     const pts = []; for (const [r, c] of cells) pts.push(await pos(r, c));
     // start moving right away (a finger that rests >400 ms would start a hold instead)
@@ -132,7 +128,7 @@ async function run(vp, dpr) {
         await shot('06-m1-ouch'); await sleep(2400);
       }
       if (t.step.type === 'hold') { await hold(...t.step.cell); await sleep(500); }
-      else if (t.step.path.length === 1) { await nudge(...t.step.path[0]); await sleep(500); }
+      else if (t.step.path.length === 1) { await tapCell(...t.step.path[0]); await sleep(500); }
       else { await p.evaluate(() => SquishDoku.holdMs = 1500); await swipe(t.step.path); await sleep(700); await p.evaluate(() => SquishDoku.holdMs = 400); }
       n++;
     }
@@ -216,11 +212,11 @@ async function run(vp, dpr) {
   ok(path.filter(([r, c]) => c !== sc).every(([r, c]) => s2.grid[r][c] === 'popped'), 'swipe pops the other squishes');
   await shot('10-L3-swipe');
   // 3) tap restores a popped squish, tap again pops it
-  const pc = path.find(([r, c]) => c !== sc);
+  const pc = path.find(([r, c]) => c !== sc && c !== c0); // (not in the found column: those animals ran into the burrow)
   await tapCell(pc[0], pc[1]); await sleep(400);
   ok((await st()).grid[pc[0]][pc[1]] === 'normal', 'tap restores a popped squish');
   await tapCell(pc[0], pc[1]); await sleep(400);
-  s2 = await st(); ok(s2.grid[pc[0]][pc[1]] === 'popped' && s2.hearts === 1, `tap on a wrong sitting animal: it stands up (excluded) and costs a heart (hearts ${s2.hearts})`);
+  s2 = await st(); ok(s2.grid[pc[0]][pc[1]] === 'popped' && s2.hearts === 2, `a short tap is a swipe: the wrong animal stands up (excluded), no heart lost (hearts ${s2.hearts})`);
   // 4) un-glow / re-glow
   await hold(r0, c0); await sleep(300);
   ok((await st()).grid[r0][c0] === 'normal', 'hold on glowing squish -> un-glow');
@@ -228,9 +224,9 @@ async function run(vp, dpr) {
   ok((await st()).grid[r0][c0] === 'glow', 'hold again -> glows again');
   // 5) wrong hold -> heart
   s = await st();
-  // 5) tap on the correct animal = like a correct hold (the heart for a wrong move was tested with the tap above)
-  { const tr = [...Array(s.N).keys()].find(r => s.grid[r][s.sol[r]] === 'normal'); await tapCell(tr, s.sol[tr]); await sleep(500); s = await st();
-    ok(s.grid[tr][s.sol[tr]] === 'glow' && s.hearts === 1, `tap on the correct animal finds it (glow, hearts ${s.hearts})`); }
+  let wrong = null; for (let r = 0; r < s.N && !wrong; r++) for (let c = 0; c < s.N; c++) if (s.grid[r][c] === 'normal' && s.sol[r] !== c) { wrong = [r, c]; break; }
+  if (wrong) { await hold(...wrong); await sleep(500); s = await st(); ok(s.hearts === 1 && s.grid[wrong[0]][wrong[1]] === 'normal', 'hold on wrong squish -> wobble + heart lost'); }
+  else ok(true, '(no wrong squish left to hold)');
   // 6) finish L3
   for (let r = 0; r < s.N; r++) if ((await st()).grid[r][s.sol[r]] !== 'glow') { await hold(r, s.sol[r]); await sleep(250); }
   await p.waitForFunction(() => !document.getElementById('veil').hidden, null, { timeout: 15000 });

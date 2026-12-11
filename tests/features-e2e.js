@@ -33,10 +33,6 @@ async function run(vp) {
     await p.evaluate(() => { SquishDoku.holdMs = 1500; });
     const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(200);
     await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
-  // wipe a single field: a short drag inside it (a tap would test the animal and cost a heart if it is wrong)
-  async function nudge(r, c) { const q = await pos(r, c); await p.evaluate(() => { SquishDoku.holdMs = 1500; });
-    await touch('touchStart', q.x, q.y); await touch('touchMove', q.x + 20, q.y); await sleep(60); await touch('touchEnd'); await sleep(200);
-    await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
   async function swipe(cells, stepMs = 25) {
     await p.evaluate(() => { SquishDoku.holdMs = 1500; });
     const pts = []; for (const [r, c] of cells) pts.push(await pos(r, c));
@@ -240,10 +236,10 @@ async function run(vp) {
   // tap-pop, tap-restore, undo restore → popped again; undo pop → back
   await tapCell(3, [0, 1, 2, 3, 4, 5].find(c => c !== s.sol[3])); s = await st();
   const pc = [0, 1, 2, 3, 4, 5].find(c => c !== s.sol[3]);
-  ok(s.grid[3][pc] === 'popped' && s.hearts === 1, `tap on a wrong animal stands it up and costs a heart (hearts ${s.hearts})`);
+  ok(s.grid[3][pc] === 'popped' && s.hearts === 2, `a short tap is a swipe: the wrong animal stands up, no heart lost (hearts ${s.hearts})`);
   await tapCell(3, pc); s = await st(); ok(s.grid[3][pc] === 'normal', 'tap brings it back');
   await tapEl('#btn-undo'); await sleep(500); s = await st(); ok(s.grid[3][pc] === 'popped', 'undo of "bring back" pops it again');
-  await tapEl('#btn-undo'); await sleep(500); s = await st(); ok(s.grid[3][pc] === 'normal' && s.hearts === 1, 'undo of the pop → back; hearts stay lost (1)');
+  await tapEl('#btn-undo'); await sleep(500); s = await st(); ok(s.grid[3][pc] === 'normal' && s.hearts === 2, 'undo of the pop → back; hearts stay lost (2)');
   // undo of switching off
   await hold(0, s.sol[0]); await hold(0, s.sol[0]); s = await st(); ok(s.grid[0][s.sol[0]] === 'normal', 'holding a lit squish switches it off');
   await tapEl('#btn-undo'); await sleep(400); s = await st(); ok(s.grid[0][s.sol[0]] === 'glow' && s.glow === 1, 'undo of switching off lights it again');
@@ -261,7 +257,7 @@ async function run(vp) {
   let v = await vib(() => hold(0, s.sol[0]));
   ok(v.includes(JSON.stringify(P.light)), `light → ${JSON.stringify(P.light)} (${v.join(' ')})`);
   s = await st(); const pcol = [0, 1, 2, 3, 4, 5, 6].find(c => c !== s.sol[1] && s.grid[1][c] === 'normal');
-  v = await vib(async () => { await nudge(1, pcol); await waitFor(x => window.__vib.includes(x), JSON.stringify(P.pop), 6000); });
+  v = await vib(async () => { await tapCell(1, pcol); await waitFor(x => window.__vib.includes(x), JSON.stringify(P.pop), 6000); });
   ok(v.includes(JSON.stringify(P.pop)), `pop → ${JSON.stringify(P.pop)} (${v.join(' ')})`);
   s = await st(); v = await vib(() => hold(2, [0, 1, 2, 3, 4, 5, 6].find(c => c !== s.sol[2] && s.grid[2][c] === 'normal')));
   ok(v.includes(JSON.stringify(P.wrong)), `wrong → ${JSON.stringify(P.wrong)} (${v.join(' ')})`);
