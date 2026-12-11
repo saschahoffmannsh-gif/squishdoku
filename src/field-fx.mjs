@@ -8,7 +8,7 @@
 // at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
 // (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {createHerds,HOLE_OFF} from './animals.mjs?v=w14';
+import {createHerds,HOLE_OFF} from './animals.mjs?v=w15';
 export {HOLE_OFF};
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
@@ -49,7 +49,7 @@ function holeGeo(){
 }
 // hole position inside its field: right of and a little behind the digging animal
 const HOLE_R=.34;
-// cage stand-in (unused since w14, kept for reference): base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
+// cage stand-in (unused since w15, kept for reference): base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
 function cageGeo(){
   const parts=[];
   const ring=new THREE.TorusGeometry(1,.07,6,28);ring.rotateX(Math.PI/2);ring.translate(0,.05,0);parts.push(ring);

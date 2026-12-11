@@ -1,17 +1,17 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w14';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w15';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w14';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w15';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w14';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w15';
 import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w14';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w15';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -123,7 +123,7 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w14')).json();
+const levels=await (await fetch('src/levels.json?v=w15')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
   '<b>Halte</b> das richtige Tier gedrückt – es gräbt ein <b>Loch</b> und verschwindet darin. Seine Reihe, Spalte und Nachbarn rennen hinterher!',
@@ -242,7 +242,7 @@ function homeScreen(){
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
-  import('./home-pet.mjs?v=w14').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
+  import('./home-pet.mjs?v=w15').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
   return [sc,playButton()];
 }
 function weekRow(today){
@@ -567,7 +567,7 @@ function loseHeart(r,c){
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
 function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,Math.max(700,(S.digUntil||0)-performance.now()));}} // a find: let the dig, the drop and the run-in play out first
-// "Andersrum" (w14): a correct find digs a burrow on its field; every animal in the same row, the same column and the
+// "Andersrum" (w15): a correct find digs a burrow on its field; every animal in the same row, the same column and the
 // 8 neighbouring fields (diagonals too, already standing ones included; NOT the rest of the colour region) stands up,
 // runs into the hole and is gone – those fields count as excluded. Other found animals stay; nothing else changes.
 function burrowSet(r,c){
@@ -596,7 +596,7 @@ function glowAt(r,c,record=true){
   tut.changed();
 }
 function unglowAt(r,c){unfindAt(r,c);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
-// w14: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
+// w15: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
 
 function restoreAt(r,c){if(S.fixed?.has(r*S.N+c))return;S.state[r][c]='normal';pushStep({t:'restore',r,c});tut.changed();board.restore(r,c);if(TUBE)sfx('tap');buzz('tap');}
 

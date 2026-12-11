@@ -280,6 +280,28 @@ async function run(vp) {
   await shot('10-topbar');
 
   // ---------- Optionen: Zeit anzeigen, Statistik, Teilen, Zurücksetzen ----------
+  console.log('Herden (Instanzen nach Levelwechsel)');
+  // w15 regression (iPhone, w14): after another level, stale herd instances stayed in slots the new level did not refill → doubled,
+  // off-grid animals. Visible instances must equal N*N and every cell centre carries exactly one animal.
+  const PROBE = () => { const B = SquishDoku.board, S = SquishDoku.state, N = S.N, hs = B.fx.herd.herds, vis = [];
+    for (const m in hs) { const h = hs[m].herd; if (!h.mesh) continue; const a = h.mesh.instanceMatrix.array, n = h.mesh.count;
+      for (let k = 0; k < n; k++) if (Math.hypot(a[k * 16], a[k * 16 + 1], a[k * 16 + 2]) > 1e-3) vis.push({ x: a[k * 16 + 12], z: a[k * 16 + 14] }); }
+    const pitch = B.cells[0].at.pitch, bad = [];
+    for (const c of B.cells) if (vis.filter(v => Math.abs(v.x - c.at.x) < pitch * .3 && Math.abs(v.z - c.at.z) < pitch * .45).length !== 1) bad.push([c.r, c.c]);
+    return { id: S.id, N, visible: vis.length, bad: bad.slice(0, 6), badN: bad.length }; };
+  const settled = async (id, N) => { let r; for (let i = 0; i < 40; i++) { await sleep(500); r = await p.evaluate(PROBE); if (r.id === id && r.N === N && r.visible === N * N && !r.badN) break; } await sleep(600); return p.evaluate(PROBE); };
+  for (const [lv, n] of [[42, 8], [17, 6], [42, 8], [12, 5], [17, 6]]) {
+    await p.evaluate(l => SquishDoku.startLevel(l), lv); const r = await settled(lv, n);
+    ok(r.id === lv && r.visible === n * n && r.badN === 0, `L${lv} after a level switch: ${r.visible} animals = ${n}×${n}, each on its own cell centre (${JSON.stringify(r.bad)})`);
+    if (lv === 12 || lv === 42) { s = await st(); await p.evaluate(([r, c]) => SquishDoku.act.hold(r, c), [1, s.sol[1]]); await sleep(5000); }
+  }
+  await p.evaluate(() => SquishDoku.startLevel(17)); await settled(17, 6);
+  await p.evaluate(() => document.getElementById('btn-reset').click()); await sleep(800);
+  { const r = await settled(17, 6); ok(r.visible === 36 && r.badN === 0, `restart: ${r.visible} animals = 6×6 on their cell centres`); }
+  await p.evaluate(([r, c]) => SquishDoku.act.hold(r, c), [2, (await st()).sol[2]]); await sleep(5000);
+  await tapEl('#btn-undo'); await sleep(1500);
+  { const r = await settled(17, 6); ok(r.visible === 36 && r.badN === 0, `undo of a find: all ${r.visible} animals are back on their cells`); }
+
   console.log('Optionen & Statistik');
   await tapEl('#btn-settings'); await sheetReady();
   ok(await p.evaluate(() => !document.getElementById('sheet-veil').hidden), 'gear on the start screen opens the settings sheet');
