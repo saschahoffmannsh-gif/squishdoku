@@ -301,6 +301,7 @@ async function run(vp) {
   await p.evaluate(([r, c]) => SquishDoku.act.hold(r, c), [2, (await st()).sol[2]]); await sleep(5000);
   await tapEl('#btn-undo'); await sleep(1500);
   { const r = await settled(17, 6); ok(r.visible === 36 && r.badN === 0, `undo of a find: all ${r.visible} animals are back on their cells`); }
+  await p.evaluate(() => SquishDoku.showHome('home')); await sleep(500);
 
   console.log('Optionen & Statistik');
   await tapEl('#btn-settings'); await sheetReady();
