@@ -284,7 +284,8 @@ async function run(vp, dpr) {
   await pickLevel(12); await sleep(400);
   ok(await skipAd(), 'ads: L50 won (5 + 3·15) → interstitial before the next level');
   s = await st(); let n = 0;
-  for (let r = 0; r < s.N && n < 3; r++) for (let c = 0; c < s.N && n < 3; c++) if (s.sol[r] !== c && Math.abs(s.sol[r] - c) > 0) { await hold(r, c); n++; await sleep(150); break; }
+  // three wrong holds; the software renderer can swallow one (input still locked by the previous mistake's animation), so keep going until the hearts are gone (max 6)
+  for (let r = 0; r < s.N && n < 6 && (await st()).hearts > 0; r++) { const c = (s.sol[r] + 2) % s.N; await hold(r, c); n++; await sleep(450); }
   await p.waitForFunction(() => !document.getElementById('veil').hidden, null, { timeout: 8000 }).catch(() => {}); await sleep(600);
   ok(await dialog() === 'lose', `0 hearts -> retry dialog (hearts ${(await st()).hearts})`);
   await shot('10-lose');
