@@ -75,6 +75,25 @@ html.bt-nocss .bt-logo{opacity:0;transform:scale(.86);}
 #boot.is-gone{opacity:0;}
 @media (prefers-reduced-motion:reduce){#boot *{animation:none!important;}.bt-planks b{transition:opacity .2s ease!important;transform:rotate(var(--r))!important;}
   #boot.is-done .bt-bridge,#boot.is-done .bt-sign{transition:opacity .2s ease!important;transform:none!important;}}
+/* w17: Maulwurfshügel-Lader – 12 Hügel buddeln sich nacheinander hoch (= echter Fortschritt), auf 5 davon ploppt ein Tier raus */
+.bt-ropes,.bt-bridge svg{display:none!important;}
+.bt-bridge::before{content:"";position:absolute;left:14px;right:14px;top:36px;height:34px;border-radius:20px;background:linear-gradient(180deg,#8fdc5a,#5cbb3a);border:3px solid #3a2352;box-shadow:inset 0 3px 0 #c6f59a,0 5px 0 #3a2352,0 14px 20px -8px #3a235266;}
+.bt-planks u{display:none;}
+.bt-planks b{width:24px;height:15px;margin:-15px 0 0 -12px;border-radius:12px 12px 4px 4px;opacity:1;transform:scale(.35,.2);transform-origin:50% 100%;background:#6e4220;box-shadow:none;border:2.5px solid #3a2352;
+  transition:transform .42s cubic-bezier(.3,1.9,.5,1),background .2s;}
+.bt-planks b.is-on{transform:none;background:radial-gradient(circle at 40% 30%,#b47a44 0 30%,#8d5a2b 60%);box-shadow:0 0 0 0 #0000;}
+.bt-planks s{position:absolute;width:60px;height:60px;margin:-72px 0 0 -30px;text-decoration:none;opacity:0;transform:translateY(22px) scale(.3,.1);transform-origin:50% 100%;
+  background:center bottom/contain no-repeat;transition:transform .5s cubic-bezier(.25,1.9,.45,1),opacity .12s;}
+.bt-planks b.is-on+s{opacity:1;transform:none;animation:bt-bob2 1.8s ease-in-out .6s infinite;}
+@keyframes bt-bob2{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(-4deg)}}
+.bt-sign{width:auto;min-width:150px;height:auto;margin-left:0;transform:translateX(-50%) rotate(-2deg);transform-origin:50% 50%;animation:none;}
+.bt-sign span{padding:9px 16px;height:auto;border-radius:16px;font:400 19px/1.1 "Lilita One","Fredoka",ui-rounded,sans-serif;color:#3a2352;text-shadow:none;background:#fff6b0;border:3px solid #3a2352;box-shadow:0 4px 0 #3a2352;}
+.bt-sign span::before,.bt-sign span::after{display:none;}
+.bt-sign span.is-new{animation:bt-pop .45s cubic-bezier(.3,1.7,.5,1);}
+@keyframes bt-pop{0%{transform:scale(.7,1.2)}60%{transform:scale(1.06,.95)}100%{transform:none}}
+#boot.is-done .bt-sign{transform:translateX(-50%) translateY(-26px) rotate(-7deg) scale(.9);}
+.bt-tip{font-weight:700;text-shadow:0 2px 0 #3a2352,0 0 3px #3a2352;}
+@media (prefers-reduced-motion:reduce){.bt-planks b.is-on+s{animation:none}.bt-sign span.is-new{animation:none}}
 </style>
   <script>
 /* Boot: echter Ladefortschritt (CSS, Schriften, Bilder, JS-Module, Leveldaten, Tier-GLB, App bereit) -> Seilbrücke.
@@ -137,7 +156,7 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
     <div class="bt-cloud" style="--x:44%;--y:80%;--w:84%;--d:26s;--dx:-30px"></div>
     <div class="bt-ropes"><i></i><i></i></div>
     <div class="bt-isle"><div class="bt-isle-in"><img src="src/img/home-island-b.webp" alt="" draggable="false"><img class="bt-pet" src="src/img/home-hamster.webp" alt="" draggable="false"><span class="bt-tint"></span></div></div>
-    <div class="bt-sign"><span>Lädt<i>.</i><i>.</i><i>.</i></span></div>
+    <div class="bt-sign"><span>Wiese wird gemäht…</span></div>
     <div class="bt-bridge" aria-hidden="true">
       <svg viewBox="0 0 340 100" fill="none" stroke-linecap="round"><path class="bt-glowsoft" d="M30 50 Q170 68 310 50" stroke="#ffc94a" stroke-width="40" opacity=".75" style="filter:blur(9px)"/><path class="bt-glowline" d="M30 50 Q170 68 310 50" stroke="#fff0b0" stroke-width="22"/></svg>
       <div class="bt-planks"></div>
@@ -150,13 +169,13 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
 (function(){
 var B=SDBoot,D=document,H=D.documentElement,boot=D.getElementById('boot'),q=function(s){return boot.querySelector(s);};
 var isle=q('.bt-isle'),sign=q('.bt-sign'),bridge=q('.bt-bridge'),ropes=q('.bt-ropes').children,sun=q('.bt-sun'),dawn=q('.bt-dawn'),tint=q('.bt-tint'),pl=q('.bt-planks'),glow=q('.bt-glowline'),glow2=q('.bt-glowsoft');
-var TIPS=['Tipp: Halte das richtige Tier <b>gedrückt</b> – es gräbt sich ein <b>Loch</b> und verschwindet darin.','Tipp: <b>Wische</b> über Tiere, die es nicht sein können – oder tipp sie <b>kurz an</b>: Sie <b>stehen auf</b>.','Tipp: Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> findest du genau ein Tier.','Tipp: Gefundene Tiere berühren sich nie – auch nicht <b>schräg</b>.'];
+var TIPS=['Tipp: Halte das richtige Tier <b>gedrückt</b> – es buddelt ein <b>Loch</b>, und seine Nachbarn rennen hinterher.','Tipp: <b>Wische</b> über Tiere, die es nicht sein können. Die stehen dann auf. <b>Kostenlos!</b>','Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> genau ein Tier. Die Wiese ist da streng.','Richtige Tiere berühren sich <b>nie</b>. Nicht mal zum High-Five.','Fun Fact: Kein Tier wurde beim Programmieren verletzt. <b>Ein paar sind umgekippt.</b>','Kein Raten nötig. Die Tiere schummeln auch nicht. <b>Meistens.</b>'];
 var ti=0;try{ti=(+localStorage.getItem('sd-boot-tip')||0)%TIPS.length;localStorage.setItem('sd-boot-tip',ti+1);}catch(e){}
-q('.bt-tip').innerHTML=TIPS[ti];
+q('.bt-tip').innerHTML=TIPS[ti];var TAGS=['Fang alle Wiesenfreunde!','Sudoku, aber flauschig.','Jetzt mit 100 % mehr Hamster.','Kein Raten. Nur Gras und Grips.','Ab ins Loch mit euch!','Logik mit Fell drauf.'];H.dataset.tag=(Math.random()*TAGS.length)|0;q('.bt-logo p').textContent=TAGS[H.dataset.tag];
 /* Brücke: 12 Planken auf der durchhängenden Seil-Mitte (Designmaß 340x100) */
-var N=B.N,X0=30,X1=310,Y=50,SAG=9,yAt=function(x){var t=(x-X0)/(X1-X0);return Y+SAG*4*t*(1-t);},planks=[],h='';
+var N=B.N,X0=34,X1=306,Y=56,SAG=0,yAt=function(x){return Y;},planks=[],h='',PALS={2:1,4:2,6:3,8:4,10:5},PIMG=['','peek-1','peek-2','peek-3','peek-4','peek-5'];
 for(var i=0;i<N;i++){var x=X0+(X1-X0)*(i+.5)/N,r=((i*37)%7-3)*.9;h+='<u style="left:'+x+'px;top:'+yAt(x)+'px;transform:rotate('+r+'deg)"></u>';}
-for(i=0;i<N;i++){x=X0+(X1-X0)*(i+.5)/N;r=((i*37)%7-3)*.9;h+='<b style="left:'+x+'px;top:'+yAt(x)+'px;--r:'+r+'deg;--i:'+i+'"></b>';}
+for(i=0;i<N;i++){x=X0+(X1-X0)*(i+.5)/N;r=0;h+='<b style="left:'+x+'px;top:'+yAt(x)+'px;--r:'+r+'deg;--i:'+i+'"></b>';if(PALS[i])h+='<s style="left:'+x+'px;top:'+yAt(x)+'px;background-image:url(src/img/pals/'+PIMG[PALS[i]]+'.webp)"></s>';}
 pl.innerHTML=h;planks=[].slice.call(pl.querySelectorAll('b'));
 var GL=glow.getTotalLength?glow.getTotalLength():290;glow.style.strokeDasharray=glow2.style.strokeDasharray=GL+' '+GL;
 /* Layout: gleiche Inselposition wie die Startseite (gemerkt je Bildschirm, sonst Formel aus dem Start-Layout) */
@@ -179,12 +198,12 @@ var im=isle.querySelector('img'),shown=function(){isle.classList.add('is-in');};
 B.parsed();
 B.layout();addEventListener('resize',function(){if(!B.finished)B.layout();});
 /* Anzeige: weich zum echten Fortschritt, Planken einzeln */
-var last=performance.now(),on=0;
+var last=performance.now(),on=0,si=(Math.random()*9)|0,STAT=['Wiese wird gemäht…','Hasenohren werden gezählt…','Pinguin wird aufgetaut…','Schwein sucht seinen Ringelschwanz…','Bär macht Dehnübungen…','Löcher werden vorgebuddelt…','Maus übt Winken…','Gras wird gekämmt…','Tiere suchen ihren Platz…'];
 function frame(t){
   var dt=Math.min(250,t-last);last=t;var tg=B.target(),s=B.shown;
   if(tg>s){s+=Math.max((tg-s)*(1-Math.pow(.86,dt/16.7)),.0004*dt);s=Math.min(tg,s,B.shown+.0017*dt);}
   if(tg-s<.0015&&tg>=1)s=1;B.shown=s;
-  var n=Math.floor(s*N+1e-6);while(on<n)planks[on++].classList.add('is-on');
+  var n=Math.floor(s*N+1e-6);while(on<n){planks[on++].classList.add('is-on');if(on%2===0&&on<N&&!B.finished){var sp=sign.firstChild;sp.textContent=STAT[(on/2+si)%STAT.length];sp.classList.remove('is-new');void sp.offsetWidth;sp.classList.add('is-new');}}
   var off=GL*(1-s);glow.style.strokeDashoffset=glow2.style.strokeDashoffset=off;
   dawn.style.opacity=.92-.4*s;tint.style.opacity=.95-.45*s;boot.setAttribute('aria-valuenow',Math.round(s*100));
   if(s>=1&&B.target()>=1&&t>=B.MIN)return B.finish();

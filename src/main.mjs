@@ -245,7 +245,7 @@ for(const b of tabsEl.children){
 function homeScreen(){
   const top=el('div','nn-top',`${starsChip()}${streakChip()}<span class="nn-gap"></span><button type="button" class="nn-rb nn-glass" id="btn-settings" aria-label="Einstellungen">${NI.gear()}</button>`);
   top.querySelector('#btn-settings').addEventListener('click',()=>{tap();openSheet();});
-  const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">'+pick(TAGLINES)+'</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
+  const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">'+(TAGLINES[+document.documentElement.dataset.tag]||pick(TAGLINES))+'</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
   // floating meadow island (pre-rendered diorama, src/img/home-island-b.webp) – the menu items live in the scene:
   // mailbox = Tagesrätsel, barn = Levels, signpost = Statistik, windmill = Optionen, garden gate = play
   const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island-b.webp" alt="" decoding="async" draggable="false">
