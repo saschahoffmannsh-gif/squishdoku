@@ -242,7 +242,7 @@ export function createMeadow(scene,{quality=1}={}){
   group.add(flowers);
 
   // ---- w18 flower beds: a few little flowers in the corners of every field, in the colour of its region
-  const BED=13,BEDS=MAXC*BED;
+  const BED=10,BEDS=MAXC*BED;
   const bedMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   patch(bedMat,{stateTex,regTex,uniforms,tinted:true,flat:.7});
   const beds=new THREE.InstancedMesh(flowerGeo(),bedMat,BEDS);beds.name='Lawn_beds';beds.frustumCulled=false;beds.renderOrder=3;beds.count=0;
@@ -273,7 +273,7 @@ export function createMeadow(scene,{quality=1}={}){
       reg.fill(0);let k=0;const half=N*pitch/2,a=bedInst.array;let h=7;const hr=()=>(h=(h*16807)%2147483647)/2147483647;
       ids.forEach((g,i)=>{c.set(colours[g]||'#ffffff');reg[i*4]=c.r;reg[i*4+1]=c.g;reg[i*4+2]=c.b;reg[i*4+3]=(g+1)/16;
         const r=Math.floor(i/N),cc=i%N;
-        for(let j=0;j<BED&&k<BEDS;j++){if(hr()<.12)continue;
+        for(let j=0;j<BED&&k<BEDS;j++){if(hr()<.15)continue;
           const u=BEDPOS[j][0]+(hr()-.5)*.08,v=BEDPOS[j][1]+(hr()-.5)*.08,x=(cc+u)*pitch-half,z=(r+v)*pitch-half;
           e.set((hr()-.5)*.3,hr()*6.28,(hr()-.5)*.3,'YXZ');q.setFromEuler(e);const s=pitch*(.105+hr()*.04);
           p.set(x,groundY(x,z),z);sc.set(s*1.25,s*1.1,s*1.25);m.compose(p,q,sc);beds.setMatrixAt(k,m);
