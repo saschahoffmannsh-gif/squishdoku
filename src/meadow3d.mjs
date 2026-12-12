@@ -74,7 +74,7 @@ function patch(mat,{stateTex,regTex,uniforms,tinted=false,flat=.55,hedge=0}){
   mat.onBeforeCompile=sh=>{
     sh.uniforms.uState={value:stateTex};sh.uniforms.uReg={value:regTex};sh.uniforms.uPitch=uniforms.uPitch;sh.uniforms.uN=uniforms.uN;
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-      uniform sampler2D uState,uReg;uniform float uPitch,uN;attribute vec3 aInst;varying vec4 vSt;varying float vPar;varying vec4 vReg;varying float vBlo;${tinted?'attribute float aTint;':''}`)
+      uniform sampler2D uState,uReg;uniform float uPitch,uN;attribute vec3 aInst;varying vec4 vSt;varying float vPar;varying vec4 vReg;varying float vFe;varying vec3 vBase;varying float vBlo;${tinted?'attribute float aTint;':''}`)
       .replace('#include <color_vertex>',tinted?`vColor=vec3(1.);
         #ifdef USE_COLOR
           vColor=color;
@@ -86,13 +86,17 @@ function patch(mat,{stateTex,regTex,uniforms,tinted=false,flat=.55,hedge=0}){
         vec4 st=vec4(0.);float ins=0.;
         if(aInst.x>-.5){st=texelFetch(uState,ivec2(int(aInst.x+.5),0),0);ins=pow(max(sin(3.14159*aInst.y)*sin(3.14159*aInst.z),0.),.45);}
         // w18: region colour of this field (wash) + a little hedge (taller, darker blades) where the neighbour field is another region
-        vReg=vec4(0.);vBlo=0.;
+        vReg=vec4(0.);vBlo=0.;vFe=1.;vBase=vec3(1.);
+#ifdef USE_COLOR
+        vBase=color;
+#endif
         if(aInst.x>-.5){int ci=int(aInst.x+.5),n=int(uN+.5),rr=ci/n,cc=ci-rr*n;vec4 me=texelFetch(uReg,ivec2(ci,0),0);float bw=0.;
           if(cc>0&&abs(texelFetch(uReg,ivec2(ci-1,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,aInst.y));
           if(cc<n-1&&abs(texelFetch(uReg,ivec2(ci+1,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,1.-aInst.y));
           if(rr>0&&abs(texelFetch(uReg,ivec2(ci-n,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,aInst.z));
           if(rr<n-1&&abs(texelFetch(uReg,ivec2(ci+n,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,1.-aInst.z));
-          vReg=vec4(me.rgb,bw*step(.01,me.a));vBlo=step(.8,fract(sin(dot(aInst.yz,vec2(127.1,311.7)))*43758.5))*step(.01,me.a)*(1.-bw)*step(.3,position.y);transformed.y*=1.+${hedge.toFixed(2)}*vReg.a;}
+          vReg=vec4(me.rgb,bw*step(.01,me.a));vBlo=step(.8,fract(sin(dot(aInst.yz,vec2(127.1,311.7)))*43758.5))*step(.01,me.a)*(1.-bw)*step(.3,position.y);
+          {float ed=min(min(float(cc)+aInst.y,uN-float(cc)-aInst.y),min(float(rr)+aInst.z,uN-float(rr)-aInst.z));vFe=smoothstep(-.02,.6,ed);}vReg.a*=vFe;vBlo*=vFe;transformed.y*=1.+${hedge.toFixed(2)}*vReg.a;}
         float sy=length(vec3(instanceMatrix[1].xyz));
         float fl=st.y*ins;
         transformed.y*=1.-${flat.toFixed(2)}*fl;
@@ -100,10 +104,11 @@ function patch(mat,{stateTex,regTex,uniforms,tinted=false,flat=.55,hedge=0}){
         transformed.y+=st.x*uPitch*ins/max(sy,1e-4);
         vSt=vec4(st.x,fl,st.z*ins,st.w*ins);
         vPar=0.;if(aInst.x>-.5){float rr=floor((aInst.x+.5)/uN),cc=aInst.x-rr*uN;vPar=.04*(mod(cc+.25,2.)>1.?1.:-1.)+.018*(mod(rr+.25,2.)>1.?1.:-1.);}`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSt;varying float vPar;varying vec4 vReg;varying float vBlo;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSt;varying float vPar;varying vec4 vReg;varying float vBlo;varying float vFe;varying vec3 vBase;')
       .replace('#include <color_fragment>',`#include <color_fragment>
         diffuseColor.rgb*=1.+vPar;
         if(vReg.r+vReg.g+vReg.b>.01){vec3 hu=vReg.rgb-dot(vReg.rgb,vec3(.3,.59,.11));${tinted?'':'diffuseColor.rgb=mix(diffuseColor.rgb,vReg.rgb*.95,vBlo*.8);'}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.42,.06),.8*vReg.a);}
+        diffuseColor.rgb=mix(diffuseColor.rgb,vBase,1.-vFe);
         float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lum),diffuseColor.rgb,.75)*vec3(.62,.62,.66),vSt.y);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,1.08,.62)+vec3(.10,.07,0.),.55*vSt.z);
@@ -176,6 +181,9 @@ export function createMeadow(scene,{quality=1}={}){
             c+=me.rgb*.02*sw;
             c=mix(c,mix(me.rgb,vec3(1.),.12)*(.92+.14*g),.9*band);
             c=mix(c,vec3(.07,.29,.03)*(.9+.2*g),.6*bw);}
+          // w21: the board's outer rim dissolves – the fringe of the edge fields turns into plain meadow before the board ends
+          {float ed=min(min(uv.x,uN-uv.x),min(uv.y,uN-uv.y));float fe=smoothstep(-.02,.62,ed+(vn(p*4.2)-.5)*.3);
+           c=mix(vec3(.15,.46,.032)*(.96+.07*g)*(.96+.08*d),c,fe);}
           float ins=pow(max(sin(3.14159*f.x)*sin(3.14159*f.y),0.),.45);
           float lum=dot(c,vec3(.3,.59,.11));
           c=mix(c,mix(vec3(lum),c,.75)*vec3(.70,.72,.74),st.y*ins*.85);
@@ -275,6 +283,7 @@ export function createMeadow(scene,{quality=1}={}){
         const r=Math.floor(i/N),cc=i%N;
         for(let j=0;j<BED&&k<BEDS;j++){if(hr()<.15)continue;
           const u=BEDPOS[j][0]+(hr()-.5)*.08,v=BEDPOS[j][1]+(hr()-.5)*.08,x=(cc+u)*pitch-half,z=(r+v)*pitch-half;
+          {const ed=Math.min(cc+u,N-cc-u,r+v,N-r-v);if(ed<.5&&hr()<(1-ed/.5)*.95)continue;}
           e.set((hr()-.5)*.3,hr()*6.28,(hr()-.5)*.3,'YXZ');q.setFromEuler(e);const s=pitch*(.105+hr()*.04);
           p.set(x,groundY(x,z),z);sc.set(s*1.25,s*1.1,s*1.25);m.compose(p,q,sc);beds.setMatrixAt(k,m);
           beds.setColorAt(k,hr()<.08?w:c.clone().offsetHSL((hr()-.5)*.02,0,(hr()-.5)*.06));a[k*3]=i;a[k*3+1]=u;a[k*3+2]=v;k++;}});
