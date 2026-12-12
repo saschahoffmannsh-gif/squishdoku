@@ -77,15 +77,33 @@ html.bt-nocss .bt-logo{opacity:0;transform:scale(.86);}
   #boot.is-done .bt-bridge,#boot.is-done .bt-sign{transition:opacity .2s ease!important;transform:none!important;}}
 /* w18: Maulwurfshügel-Lader – 12 Hügel buddeln sich nacheinander hoch (= echter Fortschritt), auf 5 davon ploppt ein Tier raus */
 .bt-ropes,.bt-bridge svg{display:none!important;}
-.bt-bridge::before{content:"";position:absolute;left:14px;right:14px;top:36px;height:34px;border-radius:20px;background:linear-gradient(180deg,#8fdc5a,#5cbb3a);border:3px solid #3a2352;box-shadow:inset 0 3px 0 #c6f59a,0 5px 0 #3a2352,0 14px 20px -8px #3a235266;}
+.bt-bridge::before{content:"";position:absolute;left:-14px;right:-14px;top:40px;height:44px;border-radius:26px 26px 22px 22px;
+  background:radial-gradient(ellipse 30% 60% at 18% 0%,#a6e86a 0 60%,#0000 61%),radial-gradient(ellipse 34% 70% at 70% 0%,#9fe364 0 60%,#0000 61%),linear-gradient(180deg,#8fdc5a,#4fae32);
+  border:3px solid #3a2352;box-shadow:inset 0 4px 0 #c6f59a,0 5px 0 #3a2352,0 16px 22px -8px #3a235266;}
 .bt-planks u{display:none;}
-.bt-planks b{width:24px;height:15px;margin:-15px 0 0 -12px;border-radius:12px 12px 4px 4px;opacity:1;transform:scale(.35,.2);transform-origin:50% 100%;background:#6e4220;box-shadow:none;border:2.5px solid #3a2352;
-  transition:transform .42s cubic-bezier(.3,1.9,.5,1),background .2s;}
-.bt-planks b.is-on{transform:none;background:radial-gradient(circle at 40% 30%,#b47a44 0 30%,#8d5a2b 60%);box-shadow:0 0 0 0 #0000;}
-.bt-planks s{position:absolute;width:60px;height:60px;margin:-72px 0 0 -30px;text-decoration:none;opacity:0;transform:translateY(22px) scale(.3,.1);transform-origin:50% 100%;
-  background:center bottom/contain no-repeat;transition:transform .5s cubic-bezier(.25,1.9,.45,1),opacity .12s;}
-.bt-planks b.is-on+s{opacity:1;transform:none;animation:bt-bob2 1.8s ease-in-out .6s infinite;}
-@keyframes bt-bob2{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(-4deg)}}
+/* Maulwurfshügel: Kuppel aus Krümelerde, dunkles Loch oben, Erdklumpen am Fuß. Aus = platter Erdfleck, an = buddelt sich hoch */
+.bt-planks b{width:var(--w);height:calc(var(--w)*.64);margin:calc(var(--w)*-.64) 0 0 calc(var(--w)*-.5);z-index:2;opacity:1;
+  border-radius:50% 50% 18% 18%/88% 88% 14% 14%;border:2.5px solid #3a2352;box-shadow:none;
+  background:radial-gradient(ellipse 30% 17% at 50% 17%,#1d0f08 0 70%,#4a2a14 76%,#0000 80%),
+    radial-gradient(circle at 26% 46%,#c08a55 0 7%,#0000 8%),radial-gradient(circle at 70% 58%,#c08a55 0 6%,#0000 7%),radial-gradient(circle at 45% 74%,#5b3416 0 6%,#0000 7%),
+    radial-gradient(circle at 82% 36%,#5b3416 0 5%,#0000 6%),radial-gradient(circle at 16% 72%,#5b3416 0 5%,#0000 6%),
+    radial-gradient(ellipse 80% 70% at 40% 25%,#a56d3a,#7d4b22 60%,#5e3518 100%);
+  transform:scale(.7,.12);transform-origin:50% 100%;filter:saturate(.6) brightness(.85);transition:transform .5s cubic-bezier(.3,1.9,.5,1),filter .3s;}
+.bt-planks b.is-small{background:radial-gradient(ellipse 26% 18% at 50% 20%,#1d0f08 0 70%,#0000 80%),radial-gradient(circle at 30% 60%,#c08a55 0 9%,#0000 10%),radial-gradient(ellipse 80% 70% at 40% 25%,#a56d3a,#7d4b22 60%,#5e3518 100%);}
+.bt-planks b::before,.bt-planks b::after{content:"";position:absolute;bottom:-3px;width:28%;height:34%;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 40% 35%,#a56d3a,#6b3f1c);border:2px solid #3a2352;}
+.bt-planks b::before{left:-16%;transform:rotate(-12deg);}
+.bt-planks b::after{right:-14%;width:22%;height:28%;transform:rotate(14deg);}
+.bt-planks b.is-small::before{display:none}
+.bt-planks b.is-on{transform:none;filter:none;animation:bt-dig .55s cubic-bezier(.3,1.6,.5,1);}
+@keyframes bt-dig{0%{transform:scale(.7,.12)}45%{transform:scale(.86,1.22)}70%{transform:scale(1.1,.88)}100%{transform:none}}
+.bt-planks s{position:absolute;z-index:1;width:72px;height:72px;margin:0 0 0 -36px;text-decoration:none;opacity:0;transform:translateY(22px) scale(.55,.4);transform-origin:50% 100%;
+  background:center bottom/contain no-repeat;transition:transform .55s cubic-bezier(.25,1.9,.45,1) .12s,opacity .1s .12s;}
+.bt-planks b.is-on+s{opacity:1;transform:none;animation:bt-bob2 2.2s ease-in-out .9s infinite;}
+.bt-planks s::after{content:attr(data-w);position:absolute;left:58%;top:-14px;font:400 15px/1 "Lilita One","Fredoka",ui-rounded,sans-serif;color:#fff;-webkit-text-stroke:3.5px #3a2352;paint-order:stroke fill;transform:rotate(10deg) scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1) .5s;white-space:nowrap;}
+.bt-planks b.is-on+s::after{transform:rotate(10deg);}
+.bt-planks s:last-of-type::after{left:auto;right:62%;transform:rotate(-10deg) scale(0);}.bt-planks b.is-on+s:last-of-type::after{transform:rotate(-10deg);}
+@keyframes bt-bob2{0%,100%{transform:none}50%{transform:translateY(-4px) rotate(-5deg)}}
+.bt-pct{position:absolute;right:-10px;top:78px;z-index:3;font:400 17px/1 "Lilita One","Fredoka",ui-rounded,sans-serif;font-style:normal;color:#fff;background:#ff6fa8;border:3px solid #3a2352;border-radius:12px;padding:4px 8px;box-shadow:0 3px 0 #3a2352;transform:rotate(6deg);}
 .bt-sign{width:auto;min-width:150px;height:auto;margin-left:0;transform:translateX(-50%) rotate(-2deg);transform-origin:50% 50%;animation:none;}
 .bt-sign span{padding:9px 16px;height:auto;border-radius:16px;font:400 19px/1.1 "Lilita One","Fredoka",ui-rounded,sans-serif;color:#3a2352;text-shadow:none;background:#fff6b0;border:3px solid #3a2352;box-shadow:0 4px 0 #3a2352;}
 .bt-sign span::before,.bt-sign span::after{display:none;}
@@ -175,8 +193,10 @@ q('.bt-tip').innerHTML=TIPS[ti];var TAGS=['Fang alle Wiesenfreunde!','Sudoku, ab
 /* Brücke: 12 Planken auf der durchhängenden Seil-Mitte (Designmaß 340x100) */
 var N=B.N,X0=34,X1=306,Y=56,SAG=0,yAt=function(x){return Y;},planks=[],h='',PALS={2:1,4:2,6:3,8:4,10:5},PIMG=['','peek-1','peek-2','peek-3','peek-4','peek-5'];
 for(var i=0;i<N;i++){var x=X0+(X1-X0)*(i+.5)/N,r=((i*37)%7-3)*.9;h+='<u style="left:'+x+'px;top:'+yAt(x)+'px;transform:rotate('+r+'deg)"></u>';}
-for(i=0;i<N;i++){x=X0+(X1-X0)*(i+.5)/N;r=0;h+='<b style="left:'+x+'px;top:'+yAt(x)+'px;--r:'+r+'deg;--i:'+i+'"></b>';if(PALS[i])h+='<s style="left:'+x+'px;top:'+yAt(x)+'px;background-image:url(src/img/pals/'+PIMG[PALS[i]]+'.webp)"></s>';}
-pl.innerHTML=h;planks=[].slice.call(pl.querySelectorAll('b'));
+var WS=[],tot=0,WD=['Huhu!','Piep!','Grr!','Oink!','Hallo?'];for(i=0;i<N;i++){WS[i]=PALS[i]?52:22;tot+=WS[i]-2;}x=170-tot/2;
+for(i=0;i<N;i++){var w=WS[i],cx=x+w/2,y=Y+14+(PALS[i]?0:((i*5)%3)*2);x+=w-2;h+='<b class="'+(PALS[i]?'is-big':'is-small')+'" style="left:'+cx+'px;top:'+y+'px;--w:'+w+'px;--i:'+i+'"></b>';if(PALS[i])h+='<s data-w="'+WD[PALS[i]-1]+'" style="left:'+cx+'px;top:'+(y-w*.64-44)+'px;background-image:url(src/img/pals/'+PIMG[PALS[i]]+'.webp)"></s>';}
+h+='<em class="bt-pct">0 %</em>';
+pl.innerHTML=h;planks=[].slice.call(pl.querySelectorAll('b'));var pct=pl.querySelector('.bt-pct'),lastPct=-1;
 var GL=glow.getTotalLength?glow.getTotalLength():290;glow.style.strokeDasharray=glow2.style.strokeDasharray=GL+' '+GL;
 /* Layout: gleiche Inselposition wie die Startseite (gemerkt je Bildschirm, sonst Formel aus dem Start-Layout) */
 function px(v){return parseFloat(v)||0;}
@@ -190,7 +210,7 @@ B.layout=function(){
   B.isleR=R;isle.style.cssText='left:'+R[0]+'px;top:'+R[1]+'px;width:'+R[2]+'px;height:'+R[3]+'px';
   if(c&&c.logo)q('.bt-logo').style.top=c.logo+'px';
   sun.style.cssText='--sx:'+(R[0]+R[2]/2)+'px;--sy:'+(R[1]+R[3]*.3)+'px;--sw:'+(R[2]*1.7)+'px';
-  var B0=R[1]+R[3],tip=vh-sb-22-40,free=Math.max(150,tip-B0),sy=B0+free*.16,by=B0+free*.6,s=Math.min(1,(vw-36)/340);
+  var B0=R[1]+R[3],tip=vh-sb-22-40,free=Math.max(150,tip-B0),by=B0+free*.6,s=Math.min(1,(vw-36)/340),sy=Math.max(B0-34,Math.min(B0+free*.16,by-50-82*s));
   sign.style.top=sy+'px';bridge.style.top=(by-50)+'px';bridge.style.transform='scale('+s+')';
   var rt=R[1]+R[3]*.82;for(var j=0;j<2;j++){var e=ropes[j];e.style.left=(vw/2+(j?52:-56))+'px';e.style.top=rt+'px';e.style.height=(sy+8-rt)+'px';}
 };
@@ -205,7 +225,7 @@ function frame(t){
   if(tg-s<.0015&&tg>=1)s=1;B.shown=s;
   var n=Math.floor(s*N+1e-6);while(on<n){planks[on++].classList.add('is-on');if(on%2===0&&on<N&&!B.finished){var sp=sign.firstChild;sp.textContent=STAT[(on/2+si)%STAT.length];sp.classList.remove('is-new');void sp.offsetWidth;sp.classList.add('is-new');}}
   var off=GL*(1-s);glow.style.strokeDashoffset=glow2.style.strokeDashoffset=off;
-  dawn.style.opacity=.92-.4*s;tint.style.opacity=.95-.45*s;boot.setAttribute('aria-valuenow',Math.round(s*100));
+  dawn.style.opacity=.92-.4*s;tint.style.opacity=.95-.45*s;var pc=Math.round(s*100);boot.setAttribute('aria-valuenow',pc);if(pc!==lastPct){lastPct=pc;pct.textContent=pc+' %';}
   if(s>=1&&B.target()>=1&&t>=B.MIN)return B.finish();
   if(t>20000&&H.dataset.ready!=='1'&&!B.finished)return B.finish();
   requestAnimationFrame(frame);
