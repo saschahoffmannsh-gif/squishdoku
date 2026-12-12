@@ -72,9 +72,9 @@ function flowerGeo(){
 // field state in the shaders: flatten + darken (excluded), gold (marked), red (wrong), dip (lift)
 function patch(mat,{stateTex,uniforms,tinted=false,flat=.55}){
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.uState={value:stateTex};sh.uniforms.uPitch=uniforms.uPitch;
+    sh.uniforms.uState={value:stateTex};sh.uniforms.uPitch=uniforms.uPitch;sh.uniforms.uN=uniforms.uN;
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-      uniform sampler2D uState;uniform float uPitch;attribute vec3 aInst;varying vec4 vSt;${tinted?'attribute float aTint;':''}`)
+      uniform sampler2D uState;uniform float uPitch,uN;attribute vec3 aInst;varying vec4 vSt;varying float vPar;${tinted?'attribute float aTint;':''}`)
       .replace('#include <color_vertex>',tinted?`vColor=vec3(1.);
         #ifdef USE_COLOR
           vColor=color;
@@ -90,9 +90,11 @@ function patch(mat,{stateTex,uniforms,tinted=false,flat=.55}){
         transformed.y*=1.-${flat.toFixed(2)}*fl;
         transformed.z+=fl*.55*position.y;
         transformed.y+=st.x*uPitch*ins/max(sy,1e-4);
-        vSt=vec4(st.x,fl,st.z*ins,st.w*ins);`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSt;')
+        vSt=vec4(st.x,fl,st.z*ins,st.w*ins);
+        vPar=0.;if(aInst.x>-.5){float rr=floor((aInst.x+.5)/uN),cc=aInst.x-rr*uN;vPar=.075*(mod(cc+.25,2.)>1.?1.:-1.)+.035*(mod(rr+.25,2.)>1.?1.:-1.);}`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSt;varying float vPar;')
       .replace('#include <color_fragment>',`#include <color_fragment>
+        diffuseColor.rgb*=1.+vPar;
         float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lum),diffuseColor.rgb,.75)*vec3(.62,.62,.66),vSt.y);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,1.08,.62)+vec3(.10,.07,0.),.55*vSt.z);
@@ -109,52 +111,44 @@ export function createMeadow(scene,{quality=1}={}){
   const state=new Float32Array(MAXC*4);
   const stateTex=new THREE.DataTexture(state,MAXC,1,THREE.RGBAFormat,THREE.FloatType);
   stateTex.minFilter=stateTex.magFilter=THREE.NearestFilter;stateTex.needsUpdate=true;
-  const uniforms={uPitch:{value:1}};
+  const uN={value:5},uniforms={uPitch:{value:1},uN};
   const group=new THREE.Group();group.name='Meadow';scene.add(group);
   let base=0;
 
-  // ---- ground: a soft garden cushion (rounded square, bevelled grass edge, warm soil sides), one draw call
-  const E=EXTENT,R=1.05,TH=.55,BV=.16;
-  const shape=new THREE.Shape();
-  shape.moveTo(-E+R,-E);shape.lineTo(E-R,-E);shape.quadraticCurveTo(E,-E,E,-E+R);shape.lineTo(E,E-R);shape.quadraticCurveTo(E,E,E-R,E);
-  shape.lineTo(-E+R,E);shape.quadraticCurveTo(-E,E,-E,E-R);shape.lineTo(-E,-E+R);shape.quadraticCurveTo(-E,-E,-E+R,-E);
-  const gg=new THREE.ExtrudeGeometry(shape,{depth:TH,bevelEnabled:true,bevelThickness:BV,bevelSize:BV,bevelSegments:4,curveSegments:10});
-  gg.rotateX(-Math.PI/2);gg.translate(0,-TH-BV-.005,0); // top cap (with its bevel) ends just under the blade roots
-  {const p=gg.attributes.position,c=[];
-    const top=new THREE.Color('#3f9a26'),lip=new THREE.Color('#3f9a26'),soil=new THREE.Color('#2f8420'),soilD=new THREE.Color('#1f6618'),col=new THREE.Color();
-    for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i),z=p.getZ(i);
-      if(y>-.03){const n=vnoise(x*.8,z*.8);col.copy(top).offsetHSL(0,0,(n-.5)*.05-z/E*.035+x/E*.015);}
-      else if(y>-.2)col.copy(lip);
-      else{const t=Math.min(1,(-.2-y)/(TH+2*BV-.2));col.copy(soil).lerp(soilD,t);}
-      c.push(col.r,col.g,col.b);}
-    gg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));gg.computeVertexNormals();
+  // ---- ground (w16): no slab any more. One flat lawn sheet that runs past the board and dissolves (alpha) into the
+  // painted meadow behind the canvas, so field and background read as ONE meadow. One draw call.
+  const E=EXTENT,R=1.05,FADE=2.4,GE=E+FADE;
+  const gg=new THREE.PlaneGeometry(GE*2,GE*2,1,1);gg.rotateX(-Math.PI/2);gg.translate(0,-.005,0);
+  {const p=gg.attributes.position,c=[];for(let i=0;i<p.count;i++)c.push(1,1,1);
+    gg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
     gg.setAttribute('aInst',new THREE.Float32BufferAttribute(new Float32Array(p.count*3).fill(-1),3));}
-  const groundMat=new THREE.MeshLambertMaterial({vertexColors:true});
-  const uN={value:5};
+  const groundMat=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false});
   groundMat.onBeforeCompile=sh=>{
     sh.uniforms.uState={value:stateTex};sh.uniforms.uPitch=uniforms.uPitch;sh.uniforms.uN=uN;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      uniform sampler2D uState;uniform float uPitch,uN;varying vec3 vLP;
+      uniform sampler2D uState;uniform float uPitch,uN;varying vec3 vLP;float diffuseAlpha=1.;
       float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
       float rbox(vec2 p,float e,float r){vec2 q=abs(p)-vec2(e-r);return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
-      if(vLP.y>-.035){
+      {
         vec2 p=vLP.xz;
-        // soft mowing stripes (lengthwise, like the reference) + slow light/dark drift
-        float s=sin(p.x*${(Math.PI/STRIPE).toFixed(4)});float band=smoothstep(-.35,.35,s);
-        vec3 lite=vec3(.17,.50,.035),dark=vec3(.105,.37,.025);
-        vec3 c=mix(dark,lite,band);
+        vec3 c=vec3(.15,.46,.032);
         float g=vn(p*28.)*.6+vn(p*67.)*.4;           // velvet grain
         float d=vn(p*1.3);                             // big soft patches
         c*=.96+.07*g;c*=.96+.08*d;
         c*=1.+.05*(-p.y/${E.toFixed(2)})+.02*(p.x/${E.toFixed(2)}); // warm sunlit back
-        float rim=rbox(p,${E.toFixed(2)},${R.toFixed(2)});
-        c*=mix(1.,.82,smoothstep(-.55,0.,rim));        // soft shade towards the rounded edge
-        // field state under this spot: excluded = flattened, darker; marked = golden
+        // the grid, only just readable: mown checker (columns a bit stronger than rows), faded out past the board edge
         float half_=uN*uPitch*.5;vec2 uv=(p+half_)/uPitch;vec2 ce=floor(uv);
+        float out_=max(max(abs(p.x),abs(p.y))-half_,0.);float gm=1.-smoothstep(0.,uPitch*.7,out_);
+        c*=1.+gm*(.075*(mod(ce.x,2.)*2.-1.)+.035*(mod(ce.y,2.)*2.-1.));
+        // far from the board the sheet takes the painted meadow's colour and fades out into it
+        float rim=rbox(p,${E.toFixed(2)},${R.toFixed(2)});
+        float far_=smoothstep(-.4,${FADE.toFixed(2)}*.85,rim);
+        c=mix(c,vec3(.21,.47,.05),far_*.6);
+        diffuseAlpha=1.-smoothstep(.1,${FADE.toFixed(2)},rim);
         if(ce.x>=0.&&ce.y>=0.&&ce.x<uN&&ce.y<uN){
           vec4 st=texelFetch(uState,ivec2(int(ce.y*uN+ce.x+.5),0),0);vec2 f=fract(uv);
           float ins=pow(max(sin(3.14159*f.x)*sin(3.14159*f.y),0.),.45);
@@ -163,14 +157,14 @@ export function createMeadow(scene,{quality=1}={}){
           c=mix(c,c*vec3(1.22,1.08,.62)+vec3(.08,.06,0.),.5*st.z*ins);
           c=mix(c,vec3(.92,.25,.18),.45*st.w*ins);
         }
-        diffuseColor.rgb=c;
+        diffuseColor.rgb=c;diffuseColor.a*=diffuseAlpha;
       }`);
   };
   groundMat.customProgramCacheKey=()=>'lawn-ground';
-  const ground=new THREE.Mesh(gg,groundMat);ground.receiveShadow=true;ground.castShadow=false;ground.name='Lawn_ground';ground.renderOrder=1;group.add(ground);
+  const ground=new THREE.Mesh(gg,groundMat);ground.receiveShadow=true;ground.castShadow=false;ground.name='Lawn_ground';ground.renderOrder=-1;group.add(ground);
   // inside the rounded cushion (with a margin), for blade and flower placement
-  const inside=(x,z,m=.08)=>{const ax=Math.abs(x),az=Math.abs(z),e=E+BV*.6-m;if(ax>e||az>e)return false;
-    const cx=ax-(e-R),cz=az-(e-R);return cx<=0||cz<=0||cx*cx+cz*cz<=R*R;};
+  const rimD=(x,z)=>{const qx=Math.abs(x)-(E-R),qz=Math.abs(z)-(E-R);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-R;};
+  const inside=(x,z,m=.08)=>rimD(x,z)<=FADE*.75-m;   // grass runs on past the board and thins out into the painted meadow
 
   // ---- velvet fuzz: short, dense, rounded blades coloured by the mowing stripe they stand in (no spiky tufts);
   // a little longer along the rim, so the edge reads soft and grassy like the reference
@@ -182,16 +176,16 @@ export function createMeadow(scene,{quality=1}={}){
   {
     const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),p=new THREE.Vector3(),col=new THREE.Color();
     const LITE=new THREE.Color('#56bd22'),DARK=new THREE.Color('#41a018');
-    const rimD=(x,z)=>{const qx=Math.abs(x)-(E-R),qz=Math.abs(z)-(E-R);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-R;};
+    const BG=new THREE.Color('#79ad22');
     let i=0;
     while(i<BLADES){
-      const x=(rnd()*2-1)*EXTENT,z=(rnd()*2-1)*EXTENT;if(!inside(x,z,.02))continue;
-      const rim=rimD(x,z),edge=Math.max(0,Math.min(1,(rim+.45)/.45)); // 0 inside .. 1 at the rim
-      const band=Math.max(0,Math.min(1,(Math.sin(x*Math.PI/STRIPE)+.35)/.7));
-      col.copy(DARK).lerp(LITE,band).offsetHSL((rnd()-.5)*.015,(rnd()-.5)*.04,(rnd()-.5)*.03);
+      const x=(rnd()*2-1)*(E+FADE*.75),z=(rnd()*2-1)*(E+FADE*.75);if(!inside(x,z,.02))continue;
+      const rim=rimD(x,z),out=Math.max(0,Math.min(1,rim/(FADE*.75)));if(out>0&&rnd()<out*.85)continue; // thins out
+      col.copy(DARK).lerp(LITE,.5+(rnd()-.5)*.5).lerp(BG,out*.7).offsetHSL((rnd()-.5)*.015,(rnd()-.5)*.04,(rnd()-.5)*.03);
+      const edge=0;
       const yaw=rnd()*Math.PI*2,lean=.15+rnd()*.25;
       e.set(lean*.5,yaw,0,'YXZ');q.setFromEuler(e);
-      const h=(.05+rnd()*.03)*(1+edge*1.3),w=.06+rnd()*.03;
+      const h=(.05+rnd()*.03)*(1-out*.5),w=.06+rnd()*.03;
       p.set(x,groundY(x,z)-.006,z);sc.set(w,h,h*.6);m.compose(p,q,sc);blades.setMatrixAt(i,m);
       blades.setColorAt(i,col);bladeXZ[i*2]=x;bladeXZ[i*2+1]=z;i++;
     }
@@ -210,8 +204,8 @@ export function createMeadow(scene,{quality=1}={}){
     const tints=['#ffffff','#fff8e6','#ffd84a','#ffe07a','#ffd6e8'].map(c=>new THREE.Color(c));
     for(let i=0;i<FLOWERS;i++){
       // in little groups, like real lawn flowers
-      const g=i%3===0?null:i-1;let gx,gz;if(g===null){const t=rnd()*4,u=rnd()*2-1,side=Math.floor(t),o=EXTENT-.12-rnd()*.25;gx=side<2?(side?o:-o):u*EXTENT;gz=side<2?u*EXTENT:(side===2?o:-o);}else{gx=flowerXZ[g*2]+(rnd()-.5)*.3;gz=flowerXZ[g*2+1]+(rnd()-.5)*.3;}
-      let x=Math.max(-EXTENT,Math.min(EXTENT,gx)),z=Math.max(-EXTENT,Math.min(EXTENT,gz));if(!inside(x,z,.2)){x*=.9;z*=.9;}
+      const g=i%3===0?null:i-1;let gx,gz;if(g===null){const t=rnd()*4,u=rnd()*2-1,side=Math.floor(t),o=EXTENT+.15+rnd()*.9;gx=side<2?(side?o:-o):u*EXTENT;gz=side<2?u*EXTENT:(side===2?o:-o);}else{gx=flowerXZ[g*2]+(rnd()-.5)*.3;gz=flowerXZ[g*2+1]+(rnd()-.5)*.3;}
+      let x=gx,z=gz;if(!inside(x,z,.2)){x*=.9;z*=.9;}
       e.set((rnd()-.5)*.35,rnd()*Math.PI*2,(rnd()-.5)*.35,'YXZ');q.setFromEuler(e);
       const h=.12+rnd()*.06,s=.09+rnd()*.04;
       p.set(x,groundY(x,z),z);sc.set(s,h,s);m.compose(p,q,sc);flowers.setMatrixAt(i,m);

@@ -9,7 +9,7 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-const V='w15';
+const V='w16';
 export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/models/animal-2.glb?v='+V,'animal-3':'src/models/animal-3.glb?v='+V,
   'animal-4':'src/models/animal-4.glb?v='+V,'animal-5':'src/models/animal-5.glb?v='+V};
 // species table: region index g (0-based, the board's region letter) -> model. Boards with up to 5 regions give every region its own
@@ -240,9 +240,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     has(i){return !!(herd.animals[i]&&herd.animals[i].at);},
     cheer(){for(const A of herd.animals)if(A&&A.at&&A.a>0&&!A.gone&&!A.dig&&!A.run){A.cheerIn=rnd()*.35;}},
     clear(){if(!herd.mesh)return;
-      // w15: a level start must leave NO stale instance behind. count=0 alone is not enough: the next level raises the count to
+      // w16: a level start must leave NO stale instance behind. count=0 alone is not enough: the next level raises the count to
       // (highest own cell index + 1) and every slot below it that this level does not fill again (cells of OTHER species)
-      // would still draw the previous level's matrix – doubled, off-grid animals (iPhone bug w15).
+      // would still draw the previous level's matrix – doubled, off-grid animals (iPhone bug w16).
       _m.makeScale(0,0,0);const n=Math.max(herd.mesh.count,shadow.count,herd.animals.length);
       for(let k=0;k<n;k++){herd.mesh.setMatrixAt(k,_m);shadow.setMatrixAt(k,_m);}
       herd.mesh.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true;herd.mesh.count=shadow.count=0;
