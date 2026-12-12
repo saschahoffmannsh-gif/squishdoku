@@ -20,7 +20,12 @@ async function run(vp, dpr) {
   const cdp = await ctx.newCDPSession(p); if (+process.env.THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.THROTTLE }); // THROTTLE=4: CPU x4
   const touch = (type, x, y, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, ...(timestamp ? { timestamp } : {}), touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
   const pos = (r, c) => p.evaluate(([r, c]) => { const s = SquishDoku.board.screenOf(r, c); return { x: s.x, y: s.y + s.size * .1 }; }, [r, c]);
-  async function hold(r, c, ms = 650) { const q = await pos(r, c); await touch('touchStart', q.x, q.y); await sleep(ms); await touch('touchEnd'); await sleep(120); }
+  // the software renderer can stall the page so long that touchStart and touchEnd get handled back to back (= a tap, which
+  // excludes for free). Keep the finger down until the hold has visibly fired (hearts or the cell changed), max 3 s.
+  async function hold(r, c, ms = 650) { const q = await pos(r, c); const h0 = await p.evaluate(([r, c]) => { const S = SquishDoku.state; return S ? S.hearts + '|' + S.state[r][c] : ''; }, [r, c]);
+    await touch('touchStart', q.x, q.y); await sleep(ms);
+    await p.waitForFunction(([r, c, h0]) => { const S = SquishDoku.state; return !S || S.hearts + '|' + S.state[r][c] !== h0; }, [r, c, h0], { timeout: 3000, polling: 50 }).catch(() => {});
+    await touch('touchEnd'); await sleep(120); }
   async function tapCell(r, c) { const q = await pos(r, c); // explicit event timestamps: a real 60 ms tap even if the software renderer delays delivery
     // the software renderer can stall the page >400 ms between touchStart and touchEnd, which would fire the hold timer; widen it for the tap only
     await p.evaluate(() => { SquishDoku.holdMs = 1500; });
