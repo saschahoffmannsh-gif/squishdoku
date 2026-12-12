@@ -223,10 +223,10 @@
 @keyframes hg-slide{0%{transform:translateX(260%);opacity:0}6%{opacity:1}46%{transform:translateX(-260%);opacity:1}50%,100%{transform:translateX(-260%);opacity:0}}
 @keyframes hg-wob{0%{transform:rotate(-3deg)}100%{transform:rotate(3deg)}}
 /* Haustier: Sprechblase + Herzen */
-.hg-bubble{position:absolute;left:43%;top:21%;max-width:40%;transform:translate(0,-100%) scale(0);transform-origin:8% 100%;padding:7px 11px;border-radius:16px;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+.hg .hg-bubble{position:absolute;left:43%;top:21%;max-width:40%;transform:translate(0,-100%) scale(0);transform-origin:8% 100%;padding:7px 11px;border-radius:16px;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
   font:400 15px/1.15 var(--comic);color:var(--ink);text-align:center;transition:transform .3s cubic-bezier(.3,1.7,.5,1);}
-.hg-bubble::after{content:"";position:absolute;left:6px;bottom:-10px;width:14px;height:14px;background:#fff;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg) skew(10deg,10deg);}
-.hg-bubble.is-on{transform:translate(0,-100%) scale(1);}
+.hg .hg-bubble::after{content:"";position:absolute;left:6px;bottom:-10px;width:14px;height:14px;background:#fff;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg) skew(10deg,10deg);}
+.hg .hg-bubble.is-on{transform:translate(0,-100%) scale(1);}
 .hg-heart{position:absolute;left:32%;top:22%;font:400 22px/1 var(--comic);font-style:normal;color:#ff5c8a;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;animation:hg-heart 1.2s ease-out both;}
 @keyframes hg-heart{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1;transform:translate(calc(var(--dx)*.4),-20px) scale(1.2)}100%{opacity:0;transform:translate(var(--dx),-80px) scale(.9)}}
 .is-pet{transition:transform .2s;}.is-pethit:active~.is-pet,.is-pethit:active+.is-pet{transform:scale(1.06,.92);}
