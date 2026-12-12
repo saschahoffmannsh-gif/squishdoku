@@ -61,9 +61,9 @@
 .sd-pal.is-win .is-c{right:7%;height:62px;animation:fu-peek 3.2s ease-in-out 1s infinite;}
 @keyframes fu-jump{0%,100%{transform:translateY(0) scale(1.08,.92)}12%{transform:translateY(0) scale(.94,1.08)}45%{transform:translateY(-26px) scale(1,1)}78%{transform:translateY(0) scale(1.1,.9)}}
 @keyframes fu-peek{0%,100%{transform:translateY(0)}40%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}70%{transform:none}}
-.sd-pal.is-lose .is-a{left:50%;height:118px;margin-left:-70px;bottom:-30px;transform-origin:50% 80%;animation:fu-faint 2.6s ease-in-out .4s both;}
+.sd-pal.is-lose .is-a{left:50%;height:104px;margin-left:-62px;bottom:-18px;transform-origin:50% 80%;animation:fu-faint 2.6s ease-in-out .4s both;}
 @keyframes fu-faint{0%{transform:translateY(-70px) rotate(-30deg);opacity:0}18%{transform:translateY(4px) rotate(4deg);opacity:1}26%{transform:translateY(-6px) rotate(-2deg)}34%,100%{transform:none}}
-.sd-dizzy{position:absolute;left:50%;bottom:54px;width:84px;height:34px;margin-left:-62px;animation:fu-spin 1.6s linear infinite;}
+.sd-dizzy{position:absolute;left:50%;bottom:54px;width:84px;height:34px;margin-left:-92px;animation:fu-spin 1.6s linear infinite;}
 .sd-dizzy b{position:absolute;font:400 26px/1 var(--comic);color:#ffd23f;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;}
 .sd-dizzy b:nth-child(1){left:0;top:6px}.sd-dizzy b:nth-child(2){left:28px;top:-6px;color:#ff8ab0}.sd-dizzy b:nth-child(3){left:54px;top:6px;color:#7fdcff}
 @keyframes fu-spin{0%{transform:translateX(0)}25%{transform:translateX(10px) translateY(-4px)}50%{transform:translateX(0) translateY(-6px)}75%{transform:translateX(-10px) translateY(-4px)}100%{transform:translateX(0)}}
@@ -184,3 +184,5 @@
 #btn-play{overflow:visible!important;}
 .nn-play-pal{position:absolute;right:22px;bottom:calc(100% - 5px);height:58px;width:auto;pointer-events:none;transform-origin:50% 100%;animation:fu-peek 3.6s ease-in-out 1.2s infinite;}
 @media (prefers-reduced-motion:reduce){.nn-play-pal{animation:none!important;}}
+.nn-sheet h2{background:none!important;box-shadow:none!important;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)!important;font-size:30px!important;}
+.nn-sheet h2 .nn-x{-webkit-text-stroke:0;}
