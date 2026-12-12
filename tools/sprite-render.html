@@ -13,7 +13,7 @@ const cam=new THREE.PerspectiveCamera(+(q.get('fov')||30),W/H,.1,50);const yaw=+
 cam.position.set(Math.sin(yaw)*dist*Math.cos(el),ly+Math.sin(el)*dist,Math.cos(yaw)*dist*Math.cos(el));cam.lookAt(0,ly,0);
 new GLTFLoader().load('../src/models/'+(q.get('model')||'animal-1')+'.glb',g=>{
   const root=g.scene,piv=new THREE.Group();piv.add(root);s.add(piv);root.rotation.y=-Math.PI/2;root.position.y=.5;
-  piv.rotation.x=+(q.get('rx')||0)*Math.PI/180;piv.rotation.z=+(q.get('rz')||0)*Math.PI/180;piv.position.y=+(q.get('py')||0);
+  piv.rotation.x=+(q.get('rx')||0)*Math.PI/180;piv.rotation.z=+(q.get('rz')||0)*Math.PI/180;piv.position.y=+(q.get('py')||0);piv.position.z=+(q.get('pz')||0);
   root.traverse(o=>{if(o.isSkinnedMesh){o.visible=o.name.includes('lod0')||o.parent?.name?.includes('lod0');o.frustumCulled=false;}});
   const mx=new THREE.AnimationMixer(root),get=n=>g.animations.find(a=>a.name===n),lidT=t=>/lid/.test(t.name);
   const body=get(q.get('clip')||'idle').clone();body.tracks=body.tracks.filter(t=>!lidT(t));

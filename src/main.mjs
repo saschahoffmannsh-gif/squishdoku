@@ -702,7 +702,7 @@ function bindInput(){
 // comic words over the board (w18): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
 const FX_WORDS={plop:['PLOPP!','PLOP!','Blubb!','Fump!','Schwupp!'],bonk:['BONK!','Tock!','Autsch!','Dong!','Klonk!']};
 function comicPow(word,r,c,kind){const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-pow is-'+kind;f.textContent=word;
-  f.style.left=p.x+'px';f.style.top=(p.y-p.size*(kind==='bonk'?.55:.25))+'px';f.style.setProperty('--rot',((Math.random()*24-12)|0)+'deg');fx.append(f);setTimeout(()=>f.remove(),950);}
+  f.style.left=p.x+'px';f.style.top=Math.max(8,p.y-p.size*(kind==='bonk'?.7:.95))+'px';if(kind==='plop')f.style.left=(p.x+p.size*.32)+'px';f.style.setProperty('--rot',((Math.random()*24-12)|0)+'deg');fx.append(f);setTimeout(()=>f.remove(),kind==='plop'?760:950);}
 // ---------- Sieg / Niederlage ----------
 async function win(){
   const id=S.id,L=S.L,ms=Math.round(S.ms),stars=starsFor(L,S.hearts,ms),daily=L.daily;
