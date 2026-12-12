@@ -187,3 +187,55 @@
 @media (prefers-reduced-motion:reduce){.nn-play-pal{animation:none!important;}}
 .nn-sheet h2{background:none!important;box-shadow:none!important;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)!important;font-size:30px!important;}
 .nn-sheet h2 .nn-x{-webkit-text-stroke:0;}
+
+/* =====================================================================================================
+   w19 Startseite: kleine Gags auf der Insel (nur CSS-Transforms, keine Layout-Arbeit) + Haustier-Moment + dicke Tab-Leiste
+   ===================================================================================================== */
+.hg{position:absolute;inset:0;pointer-events:none;z-index:3;}
+.hg>div{position:absolute;left:var(--x);top:var(--y);width:var(--w);transform:translate(-50%,-100%);}
+.hg img{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none;}
+/* Hase pennt */
+.hg-nap img{transform-origin:50% 100%;animation:hg-breathe 3.2s ease-in-out infinite;}
+@keyframes hg-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,1.07)}}
+.hg-nap i{position:absolute;right:6%;top:-6%;font:400 15px/1 var(--comic);font-style:normal;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;opacity:0;animation:hg-z 3.6s ease-out infinite;}
+.hg-nap i:nth-of-type(2){animation-delay:1.2s;font-size:18px}.hg-nap i:nth-of-type(3){animation-delay:2.4s;font-size:22px}
+@keyframes hg-z{0%{opacity:0;transform:translate(0,6px) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate(22px,-40px) scale(1.1) rotate(12deg)}}
+/* Bär klaut den Brief und schleicht davon … erwischt! … und zurück */
+.hg-sn{position:relative;animation:hg-sneak 11s ease-in-out infinite;transform-origin:50% 100%;}
+.hg-sn img{animation:hg-tip .5s ease-in-out infinite alternate;transform-origin:50% 100%;}
+@keyframes hg-tip{0%{transform:translateY(0) rotate(-3deg)}100%{transform:translateY(-6%) rotate(3deg)}}
+.hg-env{position:absolute;right:-18%;top:44%;width:52%;aspect-ratio:1.45;background:linear-gradient(155deg,#0000 47%,#d8cfe9 48% 52%,#0000 53%),linear-gradient(25deg,#0000 47%,#d8cfe9 48% 52%,#0000 53%),#fff;border:2px solid var(--ink);border-radius:3px;transform:rotate(-12deg);}
+.hg-env::after{content:"";position:absolute;left:50%;top:38%;width:24%;aspect-ratio:1;margin-left:-12%;border-radius:50%;background:#ff4a6a;}
+.hg-sneak em{position:absolute;left:150%;top:-30%;font:400 26px/1 var(--comic);font-style:normal;color:#ffd23f;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;opacity:0;animation:hg-bang 11s ease-out infinite;}
+@keyframes hg-sneak{0%,6%{transform:translateX(0)}44%{transform:translateX(170%)}52%{transform:translateX(170%) scaleX(-1)}60%{transform:translateX(170%) scaleX(-1) translateY(-14%)}64%,70%{transform:translateX(170%) scaleX(-1)}84%{transform:translateX(0) scaleX(-1)}88%,100%{transform:translateX(0)}}
+@keyframes hg-bang{0%,50%{opacity:0;transform:scale(.3)}54%{opacity:1;transform:scale(1.3)}58%,66%{opacity:1;transform:scale(1)}70%,100%{opacity:0}}
+/* Schwein suhlt sich im Schlamm */
+.hg-puddle{position:absolute;left:-14%;right:-14%;bottom:-10%;height:46%;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#9b6a3c,#6b4220 60%,#5a361a);border:2px solid var(--ink);box-shadow:inset 0 3px 0 #b98a58;}
+.hg-mud img{position:relative;transform-origin:50% 85%;animation:hg-roll 1.9s ease-in-out infinite;}
+@keyframes hg-roll{0%,100%{transform:rotate(-14deg) translateX(-4%)}50%{transform:rotate(14deg) translateX(4%)}}
+.hg-mud i{position:absolute;bottom:20%;left:50%;width:9%;aspect-ratio:1;border-radius:50%;background:#7a4a24;border:1.5px solid var(--ink);opacity:0;animation:hg-splat 1.9s ease-out infinite;}
+.hg-mud i:nth-of-type(2){animation-delay:.95s;--sx:-1}.hg-mud i:nth-of-type(3){animation-delay:.5s;width:6%}
+@keyframes hg-splat{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}60%{opacity:1;transform:translate(calc(var(--sx,1)*180%),-260%)}100%{opacity:0;transform:translate(calc(var(--sx,1)*260%),-40%)}}
+/* Pinguin rutscht auf dem Bauch quer übers Bild */
+.hg-sl{animation:hg-slide 8s cubic-bezier(.3,0,.7,1) infinite;}
+.hg-sl img{animation:hg-wob .35s ease-in-out infinite alternate;transform-origin:50% 100%;}
+.hg-sl::after{content:"";position:absolute;left:100%;top:40%;width:70%;height:30%;background:repeating-linear-gradient(180deg,#fff 0 3px,#0000 3px 8px);opacity:.8;border-radius:3px;}
+@keyframes hg-slide{0%{transform:translateX(260%);opacity:0}6%{opacity:1}46%{transform:translateX(-260%);opacity:1}50%,100%{transform:translateX(-260%);opacity:0}}
+@keyframes hg-wob{0%{transform:rotate(-3deg)}100%{transform:rotate(3deg)}}
+/* Haustier: Sprechblase + Herzen */
+.hg-bubble{position:absolute;left:43%;top:21%;max-width:40%;transform:translate(0,-100%) scale(0);transform-origin:8% 100%;padding:7px 11px;border-radius:16px;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+  font:400 15px/1.15 var(--comic);color:var(--ink);text-align:center;transition:transform .3s cubic-bezier(.3,1.7,.5,1);}
+.hg-bubble::after{content:"";position:absolute;left:6px;bottom:-10px;width:14px;height:14px;background:#fff;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg) skew(10deg,10deg);}
+.hg-bubble.is-on{transform:translate(0,-100%) scale(1);}
+.hg-heart{position:absolute;left:32%;top:22%;font:400 22px/1 var(--comic);font-style:normal;color:#ff5c8a;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;animation:hg-heart 1.2s ease-out both;}
+@keyframes hg-heart{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1;transform:translate(calc(var(--dx)*.4),-20px) scale(1.2)}100%{opacity:0;transform:translate(var(--dx),-80px) scale(.9)}}
+.is-pet{transition:transform .2s;}.is-pethit:active~.is-pet,.is-pethit:active+.is-pet{transform:scale(1.06,.92);}
+/* dicke Comic-Tab-Leiste */
+#tabs.nn-tabs{border:3.5px solid var(--ink)!important;border-radius:24px!important;box-shadow:0 6px 0 var(--ink),0 14px 24px -10px #3a235288!important;background:#fff6dc!important;padding:7px!important;}
+#tabs.nn-tabs button{border-radius:17px;transition:transform .15s;}
+#tabs.nn-tabs button:active{transform:scale(.92) rotate(-2deg);}
+#tabs.nn-tabs button span{font-family:var(--comic)!important;font-size:13px!important;letter-spacing:.3px;color:var(--ink)!important;}
+#tabs.nn-tabs button.is-on{border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);transform:translateY(-3px) rotate(-2deg);}
+#tabs.nn-tabs button i svg{filter:drop-shadow(0 2px 0 var(--ink));}
+@media (prefers-reduced-motion:reduce){.hg *,.hg>div>*{animation:none!important;}.hg-sl,.hg-sneak em{display:none;}}
+#tabs.nn-tabs button.is-on span{color:#fff!important;text-shadow:0 2px 0 var(--ink)!important;}

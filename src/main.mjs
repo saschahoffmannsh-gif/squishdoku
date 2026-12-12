@@ -251,11 +251,24 @@ function homeScreen(){
   const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island-b.webp" alt="" decoding="async" draggable="false">
     <div class="is-pet" aria-hidden="true"><img class="is-pet-st" src="src/img/home-hamster.webp" alt="" decoding="async" draggable="false"></div><img class="is-front" src="src/img/home-front.webp" alt="" decoding="async" draggable="false">
     <button type="button" class="is-pethit" tabindex="-1" aria-label="Hamster streicheln" style="--x:32%;--y:32%"></button>
+    <div class="hg" aria-hidden="true">
+      <div class="hg-mud" style="--x:78%;--y:65%;--w:17%"><b class="hg-puddle"></b><img src="src/img/pals/faint-4.webp" alt="" draggable="false"><i></i><i></i><i></i></div>
+      <div class="hg-nap" style="--x:30%;--y:67%;--w:19%"><img src="src/img/pals/gag-nap.webp" alt="" draggable="false"><i>z</i><i>z</i><i>Z</i></div>
+      <div class="hg-sneak" style="--x:8%;--y:47%;--w:10%"><div class="hg-sn"><img src="src/img/pals/gag-sneak.webp" alt="" draggable="false"><span class="hg-env"></span></div><em>!</em></div>
+      <div class="hg-slide" style="--x:50%;--y:75%;--w:14%"><div class="hg-sl"><img src="src/img/pals/gag-slide.webp" alt="" draggable="false"></div></div>
+      <div class="hg-bubble"></div>
+    </div>
     <button type="button" class="is-hot" data-hot="daily" style="--x:16%;--y:55%" aria-label="Tagesrätsel"><span class="is-sign">Tagesrätsel</span></button>
     <button type="button" class="is-hot" data-hot="levels" style="--x:81%;--y:43%" aria-label="Levels"><span class="is-sign">Levels</span></button>
     <button type="button" class="is-hot" data-hot="stats" style="--x:55%;--y:33.5%" aria-label="Statistik"><span class="is-sign is-arrow">Statistik</span></button>
     <button type="button" class="is-hot" data-hot="settings" style="--x:72%;--y:12%" aria-label="Optionen"><span class="is-sign">Optionen</span></button>
     <button type="button" class="is-hot is-gate" data-hot="play" style="--x:50%;--y:54.5%" aria-label="Weiterspielen"><span class="is-sign is-go">${NI.play()}</span></button></div>`);
+  {const bub=stage.querySelector('.hg-bubble'),ph=stage.querySelector('.is-pethit');let bt=0,bn=0;
+    const say=t=>{bub.textContent=t;bub.classList.remove('is-on');void bub.offsetWidth;bub.classList.add('is-on');clearTimeout(bt);bt=setTimeout(()=>bub.classList.remove('is-on'),2600);};
+    ph.addEventListener('click',()=>{bn++;say(bn%4===0?`Psst… ${nextLevel()>1?'Level '+nextLevel():'Mission 1'} wartet!`:pick(PET_LINES));
+      for(let i=0;i<5;i++){const h=document.createElement('i');h.className='hg-heart';h.textContent='♥';h.style.setProperty('--dx',((i-2)*16+(Math.random()*10-5))+'px');h.style.animationDelay=(i*45)+'ms';
+        stage.querySelector('.hg').append(h);setTimeout(()=>h.remove(),1300);}});
+    setTimeout(()=>{if(stage.isConnected&&!document.documentElement.classList.contains('bt-on'))say(pick(PET_HELLO));},2400);}
   for(const h of stage.querySelectorAll('.is-hot'))h.addEventListener('click',()=>{const k=h.dataset.hot;
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
@@ -700,6 +713,7 @@ function bindInput(){
 }
 
 // comic words over the board (w19): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
+const PET_LINES=['Hihi, das kitzelt!','Nochmal! Nochmal!','Ich bin der Chef hier.','Der Bär klaut schon wieder Post…','Pssst, der Hase schläft.','Mehr Kraulen, weniger Grübeln!','Ich hab ein Loch gegraben. Für dich.','Quiiiek!'],PET_HELLO=['Na, Lust auf Buddeln?','Da bist du ja!','Heute schon geknobelt?','Ich hab dich vermisst! Ein bisschen.'];
 const FX_WORDS={plop:['PLOPP!','PLOP!','Blubb!','Fump!','Schwupp!'],bonk:['BONK!','Tock!','Autsch!','Dong!','Klonk!']};
 function comicPow(word,r,c,kind){const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-pow is-'+kind;f.textContent=word;
   f.style.left=p.x+'px';f.style.top=Math.max(8,p.y-p.size*(kind==='bonk'?.7:.95))+'px';if(kind==='plop')f.style.left=(p.x+p.size*.32)+'px';f.style.setProperty('--rot',((Math.random()*24-12)|0)+'deg');fx.append(f);setTimeout(()=>f.remove(),kind==='plop'?760:950);}
