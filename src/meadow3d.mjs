@@ -74,7 +74,7 @@ function patch(mat,{stateTex,regTex,uniforms,tinted=false,flat=.55,hedge=0}){
   mat.onBeforeCompile=sh=>{
     sh.uniforms.uState={value:stateTex};sh.uniforms.uReg={value:regTex};sh.uniforms.uPitch=uniforms.uPitch;sh.uniforms.uN=uniforms.uN;
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-      uniform sampler2D uState,uReg;uniform float uPitch,uN;attribute vec3 aInst;varying vec4 vSt;varying float vPar;varying vec4 vReg;${tinted?'attribute float aTint;':''}`)
+      uniform sampler2D uState,uReg;uniform float uPitch,uN;attribute vec3 aInst;varying vec4 vSt;varying float vPar;varying vec4 vReg;varying float vBlo;${tinted?'attribute float aTint;':''}`)
       .replace('#include <color_vertex>',tinted?`vColor=vec3(1.);
         #ifdef USE_COLOR
           vColor=color;
@@ -86,24 +86,24 @@ function patch(mat,{stateTex,regTex,uniforms,tinted=false,flat=.55,hedge=0}){
         vec4 st=vec4(0.);float ins=0.;
         if(aInst.x>-.5){st=texelFetch(uState,ivec2(int(aInst.x+.5),0),0);ins=pow(max(sin(3.14159*aInst.y)*sin(3.14159*aInst.z),0.),.45);}
         // w18: region colour of this field (wash) + a little hedge (taller, darker blades) where the neighbour field is another region
-        vReg=vec4(0.);
+        vReg=vec4(0.);vBlo=0.;
         if(aInst.x>-.5){int ci=int(aInst.x+.5),n=int(uN+.5),rr=ci/n,cc=ci-rr*n;vec4 me=texelFetch(uReg,ivec2(ci,0),0);float bw=0.;
           if(cc>0&&abs(texelFetch(uReg,ivec2(ci-1,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,aInst.y));
           if(cc<n-1&&abs(texelFetch(uReg,ivec2(ci+1,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,1.-aInst.y));
           if(rr>0&&abs(texelFetch(uReg,ivec2(ci-n,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,aInst.z));
           if(rr<n-1&&abs(texelFetch(uReg,ivec2(ci+n,0),0).a-me.a)>.01)bw=max(bw,1.-smoothstep(0.,.13,1.-aInst.z));
-          vReg=vec4(me.rgb,bw*step(.01,me.a));transformed.y*=1.+${hedge.toFixed(2)}*vReg.a;}
+          vReg=vec4(me.rgb,bw*step(.01,me.a));vBlo=step(.8,fract(sin(dot(aInst.yz,vec2(127.1,311.7)))*43758.5))*step(.01,me.a)*(1.-bw)*step(.3,position.y);transformed.y*=1.+${hedge.toFixed(2)}*vReg.a;}
         float sy=length(vec3(instanceMatrix[1].xyz));
         float fl=st.y*ins;
         transformed.y*=1.-${flat.toFixed(2)}*fl;
         transformed.z+=fl*.55*position.y;
         transformed.y+=st.x*uPitch*ins/max(sy,1e-4);
         vSt=vec4(st.x,fl,st.z*ins,st.w*ins);
-        vPar=0.;if(aInst.x>-.5){float rr=floor((aInst.x+.5)/uN),cc=aInst.x-rr*uN;vPar=.075*(mod(cc+.25,2.)>1.?1.:-1.)+.035*(mod(rr+.25,2.)>1.?1.:-1.);}`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSt;varying float vPar;varying vec4 vReg;')
+        vPar=0.;if(aInst.x>-.5){float rr=floor((aInst.x+.5)/uN),cc=aInst.x-rr*uN;vPar=.04*(mod(cc+.25,2.)>1.?1.:-1.)+.018*(mod(rr+.25,2.)>1.?1.:-1.);}`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSt;varying float vPar;varying vec4 vReg;varying float vBlo;')
       .replace('#include <color_fragment>',`#include <color_fragment>
         diffuseColor.rgb*=1.+vPar;
-        if(vReg.r+vReg.g+vReg.b>.01){vec3 hu=vReg.rgb-dot(vReg.rgb,vec3(.3,.59,.11));${tinted?'':'diffuseColor.rgb=length(hu)<.08?diffuseColor.rgb*1.1:mix(diffuseColor.rgb,mix(vReg.rgb,vec3(1.),.35),.13);'}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.42,.06),.8*vReg.a);}
+        if(vReg.r+vReg.g+vReg.b>.01){vec3 hu=vReg.rgb-dot(vReg.rgb,vec3(.3,.59,.11));${tinted?'':'diffuseColor.rgb=mix(diffuseColor.rgb,vReg.rgb*.95,vBlo*.8);'}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.42,.06),.8*vReg.a);}
         float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lum),diffuseColor.rgb,.75)*vec3(.62,.62,.66),vSt.y);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,1.08,.62)+vec3(.10,.07,0.),.55*vSt.z);
@@ -156,7 +156,7 @@ export function createMeadow(scene,{quality=1}={}){
         // the grid, only just readable: mown checker (columns a bit stronger than rows), faded out past the board edge
         float half_=uN*uPitch*.5;vec2 uv=(p+half_)/uPitch;vec2 ce=floor(uv);
         float out_=max(max(abs(p.x),abs(p.y))-half_,0.);float gm=1.-smoothstep(0.,uPitch*.7,out_);
-        c*=1.+gm*(.075*(mod(ce.x,2.)*2.-1.)+.035*(mod(ce.y,2.)*2.-1.));
+        c*=1.+gm*(.04*(mod(ce.x,2.)*2.-1.)+.018*(mod(ce.y,2.)*2.-1.));
         // far from the board the sheet takes the painted meadow's colour and fades out into it
         float rim=rbox(p,${E.toFixed(2)},${R.toFixed(2)});
         float far_=smoothstep(-.4,${FADE.toFixed(2)}*.85,rim);
@@ -164,15 +164,18 @@ export function createMeadow(scene,{quality=1}={}){
         diffuseAlpha=1.-smoothstep(.1,${FADE.toFixed(2)},rim);
         if(ce.x>=0.&&ce.y>=0.&&ce.x<uN&&ce.y<uN){
           vec4 st=texelFetch(uState,ivec2(int(ce.y*uN+ce.x+.5),0),0);vec2 f=fract(uv);
-          // region colour wash + soft dark seam where the region changes (no hard border, the blades make the hedge)
+          // w20: regions without patchwork – the grass stays green; a blurred (bilinear, rounded) region field gives a soft
+          // lush-green hedge seam where regions meet and only a whisper of the region's pastel in the grass; the flowers carry the colour
           vec4 me=regAt(ce);
-          if(me.a>.01){vec3 hue=me.rgb-dot(me.rgb,vec3(.3,.59,.11));if(length(hue)<.08)c=c*1.1+vec3(.02,.035,.0);else c=mix(c,mix(me.rgb,vec3(1.),.15)*(.5+.15*g),.3);{float lq=dot(c,vec3(.3,.59,.11));c=mix(vec3(lq),c,1.25);}
-            float bw=0.,W=.09;
-            if(abs(regAt(ce+vec2(-1,0)).a-me.a)>.01&&ce.x>0.)bw=max(bw,1.-smoothstep(0.,W,f.x));
-            if(abs(regAt(ce+vec2(1,0)).a-me.a)>.01&&ce.x<uN-1.)bw=max(bw,1.-smoothstep(0.,W,1.-f.x));
-            if(abs(regAt(ce+vec2(0,-1)).a-me.a)>.01&&ce.y>0.)bw=max(bw,1.-smoothstep(0.,W,f.y));
-            if(abs(regAt(ce+vec2(0,1)).a-me.a)>.01&&ce.y<uN-1.)bw=max(bw,1.-smoothstep(0.,W,1.-f.y));
-            c=mix(c,vec3(.08,.27,.03),.6*bw);}
+          if(me.a>.01){
+            vec2 q=uv-.5,b=floor(q),fr=smoothstep(0.,1.,fract(q));
+            vec4 r00=regAt(b),r10=regAt(b+vec2(1,0)),r01=regAt(b+vec2(0,1)),r11=regAt(b+vec2(1,1));
+            float w00=(1.-fr.x)*(1.-fr.y),w10=fr.x*(1.-fr.y),w01=(1.-fr.x)*fr.y,w11=fr.x*fr.y;
+            float sw=w00*(r00.a<.01||abs(r00.a-me.a)<.01?1.:0.)+w10*(r10.a<.01||abs(r10.a-me.a)<.01?1.:0.)+w01*(r01.a<.01||abs(r01.a-me.a)<.01?1.:0.)+w11*(r11.a<.01||abs(r11.a-me.a)<.01?1.:0.);
+            float band=smoothstep(.47,.6,sw)*(1.-smoothstep(.7,.9,sw)),bw=1.-smoothstep(.36,.52,sw);
+            c+=me.rgb*.02*sw;
+            c=mix(c,mix(me.rgb,vec3(1.),.12)*(.92+.14*g),.9*band);
+            c=mix(c,vec3(.07,.29,.03)*(.9+.2*g),.6*bw);}
           float ins=pow(max(sin(3.14159*f.x)*sin(3.14159*f.y),0.),.45);
           float lum=dot(c,vec3(.3,.59,.11));
           c=mix(c,mix(vec3(lum),c,.75)*vec3(.70,.72,.74),st.y*ins*.85);
@@ -192,7 +195,7 @@ export function createMeadow(scene,{quality=1}={}){
   // a little longer along the rim, so the edge reads soft and grassy like the reference
   const BLADES=Math.round(16000*quality);
   const bladeMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  patch(bladeMat,{stateTex,regTex,uniforms,hedge:1.9});
+  patch(bladeMat,{stateTex,regTex,uniforms,hedge:1.3});
   const blades=new THREE.InstancedMesh(bladeGeo(),bladeMat,BLADES);blades.name='Lawn_grass';blades.frustumCulled=false;blades.receiveShadow=true;blades.renderOrder=2;
   const bladeXZ=new Float32Array(BLADES*2);
   {
@@ -239,14 +242,14 @@ export function createMeadow(scene,{quality=1}={}){
   group.add(flowers);
 
   // ---- w18 flower beds: a few little flowers in the corners of every field, in the colour of its region
-  const BED=9,BEDS=MAXC*BED;
+  const BED=13,BEDS=MAXC*BED;
   const bedMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   patch(bedMat,{stateTex,regTex,uniforms,tinted:true,flat:.7});
   const beds=new THREE.InstancedMesh(flowerGeo(),bedMat,BEDS);beds.name='Lawn_beds';beds.frustumCulled=false;beds.renderOrder=3;beds.count=0;
   const bedInst=new THREE.InstancedBufferAttribute(new Float32Array(BEDS*3).fill(-1),3);beds.geometry.setAttribute('aInst',bedInst);
   {const c=new THREE.Color(1,1,1);for(let i=0;i<BEDS;i++)beds.setColorAt(i,c);}
   group.add(beds);
-  const BEDPOS=[[.12,.14],[.5,.08],[.88,.12],[.1,.5],[.9,.52],[.13,.88],[.5,.93],[.87,.87],[.3,.3]];
+  const BEDPOS=[[.12,.14],[.5,.08],[.88,.12],[.1,.5],[.9,.52],[.13,.88],[.5,.93],[.87,.87],[.3,.3],[.7,.28],[.28,.72],[.72,.7],[.32,.1]];
   // map every blade/flower to the field under it (cell index + position inside the cell) for this board size
   let N=0,pitch=1;
   function mapCells(attr,xz,count){
@@ -270,11 +273,11 @@ export function createMeadow(scene,{quality=1}={}){
       reg.fill(0);let k=0;const half=N*pitch/2,a=bedInst.array;let h=7;const hr=()=>(h=(h*16807)%2147483647)/2147483647;
       ids.forEach((g,i)=>{c.set(colours[g]||'#ffffff');reg[i*4]=c.r;reg[i*4+1]=c.g;reg[i*4+2]=c.b;reg[i*4+3]=(g+1)/16;
         const r=Math.floor(i/N),cc=i%N;
-        for(let j=0;j<BED&&k<BEDS;j++){if(hr()<.2)continue;
+        for(let j=0;j<BED&&k<BEDS;j++){if(hr()<.12)continue;
           const u=BEDPOS[j][0]+(hr()-.5)*.08,v=BEDPOS[j][1]+(hr()-.5)*.08,x=(cc+u)*pitch-half,z=(r+v)*pitch-half;
           e.set((hr()-.5)*.3,hr()*6.28,(hr()-.5)*.3,'YXZ');q.setFromEuler(e);const s=pitch*(.105+hr()*.04);
           p.set(x,groundY(x,z),z);sc.set(s*1.25,s*1.1,s*1.25);m.compose(p,q,sc);beds.setMatrixAt(k,m);
-          beds.setColorAt(k,hr()<.12?w:c.clone().offsetHSL(0,.05,-.03));a[k*3]=i;a[k*3+1]=u;a[k*3+2]=v;k++;}});
+          beds.setColorAt(k,hr()<.08?w:c.clone().offsetHSL((hr()-.5)*.02,0,(hr()-.5)*.06));a[k*3]=i;a[k*3+1]=u;a[k*3+2]=v;k++;}});
       beds.count=k;beds.instanceMatrix.needsUpdate=true;if(beds.instanceColor)beds.instanceColor.needsUpdate=true;bedInst.needsUpdate=true;regTex.needsUpdate=true;},
     // per-field look: lift (pitches), dim (excluded 0..1), gold (marked 0..1), red (wrong 0..1)
     set(i,{lift,dim,gold,red}){
