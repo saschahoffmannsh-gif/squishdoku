@@ -239,3 +239,13 @@
 #tabs.nn-tabs button i svg{filter:drop-shadow(0 2px 0 var(--ink));}
 @media (prefers-reduced-motion:reduce){.hg *,.hg>div>*{animation:none!important;}.hg-sl,.hg-sneak em{display:none;}}
 #tabs.nn-tabs button.is-on span{color:#fff!important;text-shadow:0 2px 0 var(--ink)!important;}
+
+/* w20: Gags gehören zur Insel – kein Sticker-Rand, weicher Bodenschatten, etwas Insellicht */
+.hg img{filter:drop-shadow(0 1px 1px #2a4a1488) saturate(.96);}
+.hg-nap::before,.hg-sneak::before,.hg-slide::before{content:"";position:absolute;left:12%;right:12%;bottom:-5%;height:16%;border-radius:50%;background:radial-gradient(closest-side,#1f3d0c77,#1f3d0c00);}
+.hg-sneak::before{left:-5%;right:-5%;animation:hg-sneak 11s ease-in-out infinite;}
+.hg-slide::before{animation:hg-slide 8s cubic-bezier(.3,0,.7,1) infinite;}
+.hg-env{border-width:1.5px;}
+.hg-nap i{font-size:12px;-webkit-text-stroke:2.5px var(--ink);}.hg-nap i:nth-of-type(2){font-size:14px}.hg-nap i:nth-of-type(3){font-size:17px}
+.hg-sneak em{font-size:20px;-webkit-text-stroke:3px var(--ink);}
+.hg-puddle{border-width:1.5px;bottom:-6%;}

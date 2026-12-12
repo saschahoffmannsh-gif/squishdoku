@@ -252,10 +252,10 @@ function homeScreen(){
     <div class="is-pet" aria-hidden="true"><img class="is-pet-st" src="src/img/home-hamster.webp" alt="" decoding="async" draggable="false"></div><img class="is-front" src="src/img/home-front.webp" alt="" decoding="async" draggable="false">
     <button type="button" class="is-pethit" tabindex="-1" aria-label="Hamster streicheln" style="--x:32%;--y:32%"></button>
     <div class="hg" aria-hidden="true">
-      <div class="hg-mud" style="--x:78%;--y:65%;--w:17%"><b class="hg-puddle"></b><img src="src/img/pals/faint-4.webp" alt="" draggable="false"><i></i><i></i><i></i></div>
-      <div class="hg-nap" style="--x:30%;--y:67%;--w:19%"><img src="src/img/pals/gag-nap.webp" alt="" draggable="false"><i>z</i><i>z</i><i>Z</i></div>
-      <div class="hg-sneak" style="--x:8%;--y:47%;--w:10%"><div class="hg-sn"><img src="src/img/pals/gag-sneak.webp" alt="" draggable="false"><span class="hg-env"></span></div><em>!</em></div>
-      <div class="hg-slide" style="--x:50%;--y:75%;--w:14%"><div class="hg-sl"><img src="src/img/pals/gag-slide.webp" alt="" draggable="false"></div></div>
+      <div class="hg-mud" style="--x:78%;--y:64%;--w:12%"><b class="hg-puddle"></b><img src="src/img/pals/gag-mud-w.webp" alt="" draggable="false"><i></i><i></i><i></i></div>
+      <div class="hg-nap" style="--x:31%;--y:66%;--w:14%"><img src="src/img/pals/gag-nap-w.webp" alt="" draggable="false"><i>z</i><i>z</i><i>Z</i></div>
+      <div class="hg-sneak" style="--x:9%;--y:46%;--w:7%"><div class="hg-sn"><img src="src/img/pals/gag-sneak-w.webp" alt="" draggable="false"><span class="hg-env"></span></div><em>!</em></div>
+      <div class="hg-slide" style="--x:50%;--y:74%;--w:10%"><div class="hg-sl"><img src="src/img/pals/gag-slide-w.webp" alt="" draggable="false"></div></div>
       <div class="hg-bubble"></div>
     </div>
     <button type="button" class="is-hot" data-hot="daily" style="--x:16%;--y:55%" aria-label="Tagesrätsel"><span class="is-sign">Tagesrätsel</span></button>
