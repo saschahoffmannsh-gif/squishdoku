@@ -7,7 +7,7 @@ const T = window.SquishTutorial;
 // Eigene Mini-Animationen (Squish-Icons) statt Gitter: Farbe → einer leuchtet, der Rest ploppt;
 // Reihe & Spalte → Kreuz ploppt; Berühren → ein zweiter Leuchter rückt heran und wird rot.
 export const RULES = [
-  { key: 'reg', label: '1 Tier pro Farbe', tip: 'Jede <b>Farbe</b> hat genau <b>ein</b> richtiges Tier – die anderen dieser Farbe können weg.' },
+  { key: 'reg', label: '1 Tier pro Farbe', tip: 'Jedes farbige <b>Beet</b> hat genau <b>ein</b> richtiges Tier – die anderen im selben Beet können weg.' },
   { key: 'rowcol', label: '1 pro Reihe & Spalte', tip: 'In jeder <b>Reihe</b> und jeder <b>Spalte</b> sitzt genau <b>ein</b> richtiges Tier.' },
   { key: 'touch', label: 'Berühren sich nie', tip: 'Richtige Tiere berühren sich <b>nie</b> – auch nicht <b>schräg</b>.' },
 ];

@@ -9,7 +9,7 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-const V='w17';
+const V='w18';
 export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/models/animal-2.glb?v='+V,'animal-3':'src/models/animal-3.glb?v='+V,
   'animal-4':'src/models/animal-4.glb?v='+V,'animal-5':'src/models/animal-5.glb?v='+V};
 // species table: region index g (0-based, the board's region letter) -> model. Boards with up to 5 regions give every region its own
@@ -31,7 +31,7 @@ const IDLE_CLIPS=['idle'];
 const LOOPED=new Set(['cheer','sitcheer','run']);
 // burrow of a found animal: its offset inside the field (pitches); the finder digs it itself, then drops in
 export const HOLE_OFF={x:.2,z:-.1};
-// w17 (funnier dig): dig → drop in → peek back out and wave → zip down with a "plop" (board3d shows the PLOP at DIG_PLOP)
+// w18 (funnier dig): dig → drop in → peek back out and wave → zip down with a "plop" (board3d shows the PLOP at DIG_PLOP)
 const DIG_T=1.0,DROP_T=.24,UNDER=.08,RISE=.13,WAVE=.38,ZIP=.1;
 export const DIG_PLOP=DIG_T+DROP_T+UNDER+RISE+WAVE+ZIP;   // ≈1.93 s after the hold fires
 const SINK=1.18;   // fully under ground (model heights); the opaque lawn hides what is below it

@@ -1,17 +1,17 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w17';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w18';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w17';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w18';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w17';
-import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs?v=w17';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w17';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w18';
+import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs?v=w18';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w18';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -123,7 +123,7 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w17')).json();
+const levels=await (await fetch('src/levels.json?v=w18')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
   '<b>Halte</b> das richtige Tier gedrückt – es gräbt ein <b>Loch</b> und verschwindet darin. Seine Reihe, Spalte und Nachbarn rennen hinterher!',
@@ -149,7 +149,7 @@ const MISSION_WIN={touch:'Mission 1 geschafft – du kennst jetzt alle Regeln!',
 const DAILY_HINTS=['Tagesrätsel: Heute für alle gleich – schaffst du es <b>ohne Fehler</b>?','Jeden Tag ein neues Rätsel. Halte deine <b>Serie</b> am Leben!','Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.'];
 const hintFor=id=>typeof id!=='number'?DAILY_HINTS[(SquishDaily.dayNum(S?.L?.daily||todayKey()))%DAILY_HINTS.length]:MILESTONES[id]||HINTS[id-1]||(id%2?JOKE_HINTS[(id>>1)%JOKE_HINTS.length]:HINTS[2+(id%3)]);
 
-// ---------- Humor (w17): rotating, short, du-form, family friendly ----------
+// ---------- Humor (w18): rotating, short, du-form, family friendly ----------
 const pick=a=>a[(Math.random()*a.length)|0];
 const PALS=[{k:1,der:'die Maus',Der:'Die Maus'},{k:2,der:'der Hase',Der:'Der Hase'},{k:3,der:'der Bär',Der:'Der Bär'},{k:4,der:'das Schwein',Der:'Das Schwein'},{k:5,der:'der Pinguin',Der:'Der Pinguin'}];
 const palImg=(kind,k,cls='')=>`<img class="sd-pal-img ${cls}" src="src/img/pals/${kind}-${k}.webp" alt="" decoding="async" draggable="false">`;
@@ -260,7 +260,7 @@ function homeScreen(){
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
-  import('./home-pet.mjs?v=w17').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
+  import('./home-pet.mjs?v=w18').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
   return [sc,playButton()];
 }
 function weekRow(today){
@@ -589,7 +589,7 @@ function loseHeart(r,c){
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
 function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,Math.max(700,(S.digUntil||0)-performance.now()));}} // a find: let the dig, the drop and the run-in play out first
-// "Andersrum" (w17): a correct find digs a burrow on its field; every animal in the same row, the same column and the
+// "Andersrum" (w18): a correct find digs a burrow on its field; every animal in the same row, the same column and the
 // 8 neighbouring fields (diagonals too, already standing ones included; NOT the rest of the colour region) stands up,
 // runs into the hole and is gone – those fields count as excluded. Other found animals stay; nothing else changes.
 function burrowSet(r,c){
@@ -618,7 +618,7 @@ function glowAt(r,c,record=true){
   tut.changed();
 }
 function unglowAt(r,c){unfindAt(r,c);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
-// w17: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
+// w18: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
 
 function restoreAt(r,c){if(S.fixed?.has(r*S.N+c))return;S.state[r][c]='normal';pushStep({t:'restore',r,c});tut.changed();board.restore(r,c);if(TUBE)sfx('tap');buzz('tap');}
 
@@ -699,7 +699,7 @@ function bindInput(){
   host.addEventListener('contextmenu',e=>e.preventDefault());
 }
 
-// comic words over the board (w17): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
+// comic words over the board (w18): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
 const FX_WORDS={plop:['PLOPP!','PLOP!','Blubb!','Fump!','Schwupp!'],bonk:['BONK!','Tock!','Autsch!','Dong!','Klonk!']};
 function comicPow(word,r,c,kind){const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-pow is-'+kind;f.textContent=word;
   f.style.left=p.x+'px';f.style.top=(p.y-p.size*(kind==='bonk'?.55:.25))+'px';f.style.setProperty('--rot',((Math.random()*24-12)|0)+'deg');fx.append(f);setTimeout(()=>f.remove(),950);}

@@ -75,7 +75,7 @@ html.bt-nocss .bt-logo{opacity:0;transform:scale(.86);}
 #boot.is-gone{opacity:0;}
 @media (prefers-reduced-motion:reduce){#boot *{animation:none!important;}.bt-planks b{transition:opacity .2s ease!important;transform:rotate(var(--r))!important;}
   #boot.is-done .bt-bridge,#boot.is-done .bt-sign{transition:opacity .2s ease!important;transform:none!important;}}
-/* w17: Maulwurfshügel-Lader – 12 Hügel buddeln sich nacheinander hoch (= echter Fortschritt), auf 5 davon ploppt ein Tier raus */
+/* w18: Maulwurfshügel-Lader – 12 Hügel buddeln sich nacheinander hoch (= echter Fortschritt), auf 5 davon ploppt ein Tier raus */
 .bt-ropes,.bt-bridge svg{display:none!important;}
 .bt-bridge::before{content:"";position:absolute;left:14px;right:14px;top:36px;height:34px;border-radius:20px;background:linear-gradient(180deg,#8fdc5a,#5cbb3a);border:3px solid #3a2352;box-shadow:inset 0 3px 0 #c6f59a,0 5px 0 #3a2352,0 14px 20px -8px #3a235266;}
 .bt-planks u{display:none;}
@@ -103,7 +103,7 @@ var D=document,H=D.documentElement,now=function(){return performance.now();};
 H.classList.add('bt-on','bt-hold','bt-nocss');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;if(RM)H.classList.add('bt-rm');
 var W={css:.1,font:.05,img:.1,js:.4,data:.04,glb:.24,app:.07},P={},k;for(k in W)P[k]=0;
-var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w17',JSB:1313287,N:12};
+var B=window.SDBoot={p:P,shown:0,rm:RM,MIN:800,GLB:'src/models/animal-1.glb?v=w18',JSB:1313287,N:12};
 function set(k,v){v=Math.min(1,v);if(v>P[k])P[k]=v;}B.set=set;
 /* CSS: <link rel=preload as=style data-bt onload="SDBoot.sheet(this)"> -> stylesheet (nicht render-blockierend) */
 var cssOk=0,cssRes,dcl=false;/* dcl: Markup geparst (Mount-Skript im body) – nicht DOMContentLoaded, das wartet auf main.mjs */B.css=new Promise(function(r){cssRes=r;});
@@ -125,7 +125,7 @@ var glbOn=false;function glb(){if(glbOn)return;glbOn=true;var ok=function(){set(
     return (function pump(){return rd.read().then(function(x){if(x.done)return ok();got+=x.value.length;set('glb',got/len*.98);return pump();});})();}).catch(ok);}
 /* App bereit (main.mjs setzt data-ready) */
 new MutationObserver(function(){if(H.dataset.ready==='1'){set('js',1);set('data',1);set('app',1);}}).observe(H,{attributes:true,attributeFilter:['data-ready']});
-B.mod=import('./src/loading.mjs?v=w17').catch(function(){return null;});
+B.mod=import('./src/loading.mjs?v=w18').catch(function(){return null;});
 B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(t,.94);};
 })();
 </script>
@@ -136,14 +136,14 @@ B.target=function(){var t=0;for(var k in W)t+=W[k]*P[k];return P.app?t:Math.min(
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/autumn-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/ads.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="style" data-bt href="vendor/squish-attack/game/comic-ui.css" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/style.css?v=w17" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/neon.css?v=w17" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w17" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w17" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
-  <link rel="preload" as="style" data-bt href="src/fun-ui.css?v=w17" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/style.css?v=w18" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/neon.css?v=w18" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/meadow-ui.css?v=w18" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/island-ui.css?v=w18" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
+  <link rel="preload" as="style" data-bt href="src/fun-ui.css?v=w18" onload="SDBoot.sheet(this)" onerror="SDBoot.sheet(this,1)" />
   <link rel="preload" as="image" href="src/img/home-island-b.webp" />
   <link rel="preload" as="image" href="src/img/sky-bg.webp" />
-  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w17" /><link rel="stylesheet" href="src/neon.css?v=w17" /><link rel="stylesheet" href="src/meadow-ui.css?v=w17" /><link rel="stylesheet" href="src/island-ui.css?v=w17" /><link rel="stylesheet" href="src/fun-ui.css?v=w17" /><style>#boot{display:none}</style></noscript>
+  <noscript><link rel="stylesheet" href="vendor/squish-attack/game/autumn-ui.css" /><link rel="stylesheet" href="vendor/squish-attack/game/ads.css" /><link rel="stylesheet" href="vendor/squish-attack/game/comic-ui.css" /><link rel="stylesheet" href="src/style.css?v=w18" /><link rel="stylesheet" href="src/neon.css?v=w18" /><link rel="stylesheet" href="src/meadow-ui.css?v=w18" /><link rel="stylesheet" href="src/island-ui.css?v=w18" /><link rel="stylesheet" href="src/fun-ui.css?v=w18" /><style>#boot{display:none}</style></noscript>
 </head>
 <body class="aw">
   <!-- Ladebildschirm: Insel im Sonnenaufgang, Seilbrücke = echter Ladefortschritt (wird danach zum Startmenü) -->
@@ -278,8 +278,8 @@ requestAnimationFrame(frame);
   </div>
 
   <script src="src/config.js"></script>
-  <script src="src/tutorial.js?v=w17"></script>
+  <script src="src/tutorial.js?v=w18"></script>
   <script src="src/daily.js"></script>
-  <script type="module" src="src/main.mjs?v=w17"></script>
+  <script type="module" src="src/main.mjs?v=w18"></script>
 </body>
 </html>

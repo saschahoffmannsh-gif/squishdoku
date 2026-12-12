@@ -9,9 +9,9 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w17';
-import {createFieldFx} from './field-fx.mjs?v=w17';
-import {DIG_PLOP} from './animals.mjs?v=w17';
+import {createMeadow} from './meadow3d.mjs?v=w18';
+import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w18';
+import {DIG_PLOP} from './animals.mjs?v=w18';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -63,6 +63,7 @@ export function createBoard3D(host){
       cells.push(cl);cl.at=groundOf(cl);
       fx.setOccupant(cl.i,value,cl.at,.18+r*.07+c*.045,g); // the animals hop in row by row
     }
+    meadow.setRegions(cells.map(cl=>level.regions[cl.r].charCodeAt(cl.c)-97),Array.from({length:12},(_,g)=>OCCUPANT_COLORS[colorOf(g)]||'#ffffff'));
     HU=(pitch*.25+.03)/1.2;
     prewarm();
     requestFrame({shadows:true});
@@ -167,7 +168,7 @@ export function createBoard3D(host){
       squashSequence(cl,false,()=>{setScale(cl,1,1);});
       const t0=clock;cl.redJob={t0};requestFrame();
     },
-    // exclude (tap / swipe / found elsewhere) – played the other way round (w17): every animal sits; an excluded one
+    // exclude (tap / swipe / found elsewhere) – played the other way round (w18): every animal sits; an excluded one
     // STANDS UP. The grass dims a little; no ×, the animal stays.
     pop(r,c){
       const cl=cellAt(r,c);if(cl.state==='popped')return false;
@@ -188,7 +189,7 @@ export function createBoard3D(host){
         if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);}
         const wasPopped=cl.state==='popped';
         cl.state='popped';cl.gone=h.i;cl.gold=0;cl.mark=0;cl.x=0;
-        // w17: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
+        // w18: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
         const hsh=((rr*73856093)^(cc*19349663)^(r*83492791)^(c*2654435761))>>>0,
           last=order.every(o=>{const q=cellAt(o[0],o[1]);return !q||q===cl||q.gone!==false;});
         const style=last?'ear':hsh%7===0||hsh%7===3?'flop':hsh%5===1?'trip':'';
@@ -228,7 +229,7 @@ export function createBoard3D(host){
       fx.stand(cl.i,false);
       const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=1;setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
     },
-    // hold = found (w17): no golden glow. The animal digs its burrow (dirt flies from its paws, the mound grows with it),
+    // hold = found (w18): no golden glow. The animal digs its burrow (dirt flies from its paws, the mound grows with it),
     // then drops in and is gone; the cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
     glow(r,c,on){
       const cl=cellAt(r,c),m0=cl.mark;
