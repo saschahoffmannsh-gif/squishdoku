@@ -311,7 +311,10 @@ async function run(vp) {
   ok(await p.evaluate(() => document.getElementById('time-toggle').getAttribute('aria-pressed') === 'false' && JSON.parse(localStorage.getItem('squishdoku-v1')).settings.showTime === false), '"Zeit anzeigen" off → saved');
   await tapEl('#sheet-close'); await sleep(400);
   ok(await p.evaluate(() => document.getElementById('sheet-veil').hidden), 'sheet closes (✕)');
-  await p.evaluate(() => SquishDoku.startLevel(9)); await waitFor(() => SquishDoku.state?.id === 9 && !SquishDoku.state.locked && document.getElementById('veil').hidden); await sleep(1500);
+  await p.evaluate(() => SquishDoku.startLevel(9)); await waitFor(() => SquishDoku.state?.id === 9 && !SquishDoku.state.locked && document.getElementById('veil').hidden);
+  // the clock only advances on its 250 ms tick, and the first tick after the start adds nothing; under CPU x4 +
+  // swiftshader those ticks can come late, so wait (max 8 s) until the elapsed time passes 500 ms instead of a fixed 1.5 s
+  await waitFor(() => SquishDoku.state?.id === 9 && SquishDoku.state.ms > 500, null, 8000).catch(() => {}); await sleep(200);
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('timer')).display === 'none' && SquishDoku.state.ms > 500), 'timer hidden in the HUD, time still counts (for stars)');
   await p.evaluate(() => SquishDoku.showHome('home')); await sleep(300);
   await tapEl('#tab-settings'); await sheetReady(); await tapEl('#time-toggle'); await sleep(200); await tapEl('#sheet-close'); await sleep(400);
