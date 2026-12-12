@@ -11,6 +11,7 @@ import {configureRenderQuality} from '../vendor/squish-attack/game/render-qualit
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
 import {createMeadow} from './meadow3d.mjs?v=w16';
 import {createFieldFx} from './field-fx.mjs?v=w16';
+import {DIG_PLOP} from './animals.mjs?v=w16';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -187,7 +188,11 @@ export function createBoard3D(host){
         if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);}
         const wasPopped=cl.state==='popped';
         cl.state='popped';cl.gone=h.i;cl.gold=0;cl.mark=0;cl.x=0;
-        fx.runTo(cl.i,h.at,1.3+k++*.085); // after the finder has dug and dropped in
+        // w16: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
+        const hsh=((rr*73856093)^(cc*19349663)^(r*83492791)^(c*2654435761))>>>0,
+          last=order.every(o=>{const q=cellAt(o[0],o[1]);return !q||q===cl||q.gone!==false;});
+        const style=last?'ear':hsh%7===0||hsh%7===3?'flop':hsh%5===1?'trip':'';
+        fx.runTo(cl.i,h.at,1.55+k++*.06,false,style,h.i);
         if(!wasPopped){const d0=cl.dim;animate(cl,.5,t=>{cl.dim=d0+(EX_DIM-d0)*ease(t);},()=>{cl.dim=EX_DIM;});}
       }
       requestFrame();
@@ -227,11 +232,18 @@ export function createBoard3D(host){
     // then drops in and is gone; the cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
     glow(r,c,on){
       const cl=cellAt(r,c),m0=cl.mark;
-      if(on){cl.state='glow';let beat=0,burst=false;
-        const BEATS=[.2,.33,.45,.58,.7,.82,.95];
-        animate(cl,1.5,t=>{const x=t*1.5,u=Math.max(0,Math.min(1,(x-.08)/1.0));cl.mark=m0+(1-m0)*backOut(u);fx.marked(cl.i,cl.mark,cl.at);
+      if(on){cl.state='glow';let beat=0,burst=false,flung=false,plopped=false;
+        const BEATS=[.2,.33,.45,.58,.7,.82,.95],T=DIG_PLOP+.12;
+        // one clod flies in a big comic arc and bonks a neighbour on the head (it ducks + wobbles)
+        const nb=[[-1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,0],[1,-1],[1,1]].map(([a,b])=>cellAt(r+a,c+b)).filter(q=>q&&q.r>=0&&q.r<N&&Math.abs(q.c-c)<=1&&q.gone===false&&q.state!=='glow');
+        const victim=nb.length?nb[(r*7+c*3)%nb.length]:null;
+        animate(cl,T,t=>{const x=t*T,u=Math.max(0,Math.min(1,(x-.08)/1.0));cl.mark=m0+(1-m0)*backOut(u);fx.marked(cl.i,cl.mark,cl.at);
           while(beat<BEATS.length&&x>=BEATS[beat]){fx.dirt(cl.at,false);beat++;}
-          if(!burst&&x>=1.12){burst=true;fx.dirt(cl.at,true);}},
+          if(!flung&&x>=.5&&victim){flung=true;const a=victim.at,hp=a.pitch*.62;
+            fx.fling({x:cl.at.x+.05*cl.at.pitch,y:cl.at.y+.15*cl.at.pitch,z:cl.at.z+.1*cl.at.pitch,pitch:cl.at.pitch},{x:a.x,y:a.y+hp,z:a.z,pitch:a.pitch},.46,()=>{
+              if(victim.gone!==false||cl.state!=='glow')return;wobble(victim,1);fx.herd.react(victim.i,'duck',.04);api.onFx?.('bonk',victim.r,victim.c);requestFrame();});}
+          if(!burst&&x>=1.2){burst=true;fx.dirt(cl.at,true);}
+          if(!plopped&&x>=DIG_PLOP){plopped=true;fx.dirt(cl.at,true);fx.bump(cl.i,.8);api.onFx?.('plop',r,c);}},
           ()=>{cl.mark=1;fx.marked(cl.i,1,cl.at);});
         wobble(cl,.3);
       }else{cl.state='normal';

@@ -73,6 +73,9 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   // one herd per species (lazy): a cell shows its token until its species' GLB is in; onLoaded fires after every species
   const herd=createHerds(scene,{maxCells,idleHz:idleHz??30,onLoaded:()=>{herd.setBoard(boardN);for(let i=0;i<occ.at.length;i++)if(occ.at[i])writeToken(i);onHerd?.();}});let onHerd=null;
   herd.ready.catch(e=>console.warn('animals: tokens stay',e));
+  // a runner disappeared into its burrow: the hole squashes (pile-up wobble) and coughs a little dirt
+  const runInto=[];let userLand=null;
+  herd.onLand=(i,style)=>{const j=runInto[i];if(j>=0&&cageAt[j]){bump[j]=Math.min(1,(bump[j]||0)+(style==='flop'?.9:.55));bumping=1;puff(holeOf(cageAt[j]),DIRT,style==='flop'?9:4,true,style==='flop'?.9:.55);}userLand?.(i,j,style);};
   let boardN=5;
   function writeToken(i){
     const at=occ.at[i];if(!at)return;
@@ -86,10 +89,10 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   const cageMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,envMapIntensity:.4,side:THREE.DoubleSide});
   const cages=new THREE.InstancedMesh(holeGeo(),cageMat,maxCells);cages.name='Field_burrow';cages.frustumCulled=false;cages.castShadow=false;cages.receiveShadow=true;cages.count=0;cages.renderOrder=5;scene.add(cages);
   const holeOf=at=>({x:at.x+HOLE_OFF.x*at.pitch,y:at.y,z:at.z+HOLE_OFF.z*at.pitch,pitch:at.pitch});
-  const cageA=new Float32Array(maxCells),cageAt=[];
+  const cageA=new Float32Array(maxCells),cageAt=[],bump=new Float32Array(maxCells);let bumping=0;
   function writeCages(){let n=0;for(let i=0;i<maxCells;i++)if(cageA[i]>0)n=i+1;
     for(let i=0;i<n;i++){const at=cageAt[i],a=cageA[i];if(!at||a<=0){_m.makeScale(0,0,0);cages.setMatrixAt(i,_m);continue;}
-      const s=at.pitch*HOLE_R,h=Math.max(0,a)*(1+.35*Math.max(0,a-1)*4),w=Math.min(1.15,a);const o=holeOf(at);_p.set(o.x,at.y-.005,o.z);_s.set(s*w,s*h,s*w);_m.compose(_p,_q,_s);cages.setMatrixAt(i,_m);}
+      const b=bump[i]>0?Math.sin((1-bump[i])*Math.PI*3)*bump[i]*.35:0,s=at.pitch*HOLE_R,h=Math.max(0,a)*(1+.35*Math.max(0,a-1)*4)*(1+b),w=Math.min(1.15,a)*(1-b*.4);const o=holeOf(at);_p.set(o.x,at.y-.005,o.z);_s.set(s*w,s*h,s*w);_m.compose(_p,_q,_s);cages.setMatrixAt(i,_m);}
     cages.count=n;cages.instanceMatrix.needsUpdate=true;}
   // ---- × marks
   const xMat=new THREE.MeshBasicMaterial({map:crossTex(),transparent:true,depthWrite:false,toneMapped:false});
@@ -115,7 +118,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
     return [halos[i],sparks[i]];
   }
   // ---- leaf puff: one points cloud
-  const P={p:new Float32Array(maxPuff*3),v:new Float32Array(maxPuff*3),age:new Float32Array(maxPuff),life:new Float32Array(maxPuff),next:0,live:0};
+  const hits=new Map(),P={k:new Uint8Array(maxPuff),p:new Float32Array(maxPuff*3),v:new Float32Array(maxPuff*3),age:new Float32Array(maxPuff),life:new Float32Array(maxPuff),next:0,live:0};
   const pg=new THREE.BufferGeometry();
   const pPos=new THREE.BufferAttribute(new Float32Array(maxPuff*3),3).setUsage(THREE.DynamicDrawUsage),pCol=new THREE.BufferAttribute(new Float32Array(maxPuff*4),4).setUsage(THREE.DynamicDrawUsage);
   const pSize=new THREE.BufferAttribute(new Float32Array(maxPuff),1).setUsage(THREE.DynamicDrawUsage);
@@ -136,20 +139,33 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
       const a=rnd()*Math.PI*2,r=rnd()*.3*size;
       P.p[i*3]=x+Math.cos(a)*r;P.p[i*3+1]=y+.08*size;P.p[i*3+2]=z+Math.sin(a)*r;
       const sp=(.5+rnd()*.9)*size;P.v[i*3]=Math.cos(a)*sp*.9;P.v[i*3+1]=(1.1+rnd()*1.3)*size;P.v[i*3+2]=Math.sin(a)*sp*.9;
-      P.age[i]=0;P.life[i]=.45+rnd()*.35;
+      P.age[i]=0;P.life[i]=.45+rnd()*.35;P.k[i]=0;hits.delete(i);
       _c.copy(allTint&&tint?(n%3?tint:DIRT2):n<3&&tint?tint:LEAF[Math.floor(rnd()*LEAF.length)]);
       pCol.array[i*4]=_c.r;pCol.array[i*4+1]=_c.g;pCol.array[i*4+2]=_c.b;pCol.array[i*4+3]=.9;
       pSize.array[i]=(.05+rnd()*.07)*size;
     }
     pg.setDrawRange(0,maxPuff);
   }
+  // a dirt clod thrown in a comic arc from (a) to (b) in T seconds; onHit when it lands (b = a neighbour's head)
+  const CLOD_G=9;
+  function fling(a,b,T,onHit,n=0){
+    const i=P.next;P.next=(P.next+1)%maxPuff;if(P.life[i]<=0)P.live++;
+    P.p[i*3]=a.x;P.p[i*3+1]=a.y;P.p[i*3+2]=a.z;
+    P.v[i*3]=(b.x-a.x)/T;P.v[i*3+1]=(b.y-a.y)/T+.5*CLOD_G*T;P.v[i*3+2]=(b.z-a.z)/T;
+    P.age[i]=0;P.life[i]=T;P.k[i]=1;if(onHit)hits.set(i,onHit);else hits.delete(i);
+    _c.copy(n%2?DIRT2:DIRT);pCol.array[i*4]=_c.r;pCol.array[i*4+1]=_c.g;pCol.array[i*4+2]=_c.b;pCol.array[i*4+3]=1;
+    pSize.array[i]=a.pitch*(n?.11:.24);pg.setDrawRange(0,maxPuff);
+  }
   function update(dt){
+    if(bumping){bumping=0;for(let i=0;i<maxCells;i++)if(bump[i]>0){bump[i]=Math.max(0,bump[i]-dt*2.6);bumping++;}writeCages();if(!P.live)return 1;}
     if(!P.live)return 0;
     for(let i=0;i<maxPuff;i++){
       if(P.life[i]<=0)continue;
       P.age[i]+=dt;const t=P.age[i]/P.life[i];
-      if(t>=1){P.life[i]=0;P.live--;pCol.array[i*4+3]=0;continue;}
-      const o=i*3;P.v[o+1]-=2.7*dt;const dr=Math.exp(-dt*3.2);P.v[o]*=dr;P.v[o+2]*=dr;P.v[o+1]*=Math.exp(-dt*1.2);
+      if(t>=1){P.life[i]=0;P.live--;pCol.array[i*4+3]=0;if(P.k[i]){const h=hits.get(i);hits.delete(i);P.k[i]=0;h?.();}continue;}
+      const o=i*3;
+      if(P.k[i]){P.v[o+1]-=CLOD_G*dt;P.p[o]+=P.v[o]*dt;P.p[o+1]+=P.v[o+1]*dt;P.p[o+2]+=P.v[o+2]*dt;continue;}
+      P.v[o+1]-=2.7*dt;const dr=Math.exp(-dt*3.2);P.v[o]*=dr;P.v[o+2]*=dr;P.v[o+1]*=Math.exp(-dt*1.2);
       P.p[o]+=P.v[o]*dt;P.p[o+1]+=P.v[o+1]*dt;P.p[o+2]+=P.v[o+2]*dt;
       pCol.array[i*4+3]=.9*(1-t*t);
     }
@@ -158,12 +174,15 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
     return P.live;
   }
   return {
-    get alive(){return P.live;},update,tokens,cages,herd,
+    get alive(){return P.live||bumping;},update,tokens,cages,herd,
     animate(dt){return herd.update(dt);},onHerdReady(f){onHerd=f;},setBoard(N){boardN=N;herd.setBoard(N);},cheer(){herd.cheer();},
     setOccupant(i,value,at,hop=0,region=-1){occ.at[i]=at;occ.v[i]=value;occ.a[i]=1;occ.dy[i]=0;herd.set(i,value,at,{hop,region});tokens.setColorAt(i,_c.set(colorOf(value)));tokens.instanceColor.needsUpdate=true;if(i+1>tokens.count)tokens.count=i+1;writeToken(i);},
     // seated board: excluded = the animal stands up; found elsewhere = it runs into that burrow (field index j)
     stand(i,on,instant){herd.stand(i,on,instant);},
-    runTo(i,at,delay=0,instant=false){const o=holeOf(at);herd.runTo(i,o.x,o.z,delay,instant);},
+    runTo(i,at,delay=0,instant=false,style='',j=-1){const o=holeOf(at);runInto[i]=j;herd.runTo(i,o.x,o.z,delay,instant,style);},
+    fling(a,b,T,onHit){fling(a,b,T,onHit,0);for(let n=1;n<3;n++)fling({...a,x:a.x+(rnd()-.5)*.1*a.pitch},{...b,x:b.x+(rnd()-.5)*.3*b.pitch,y:b.y-.25*b.pitch},T*(.9+rnd()*.2),null,n);},
+    bump(j,k=1){if(j<0||!cageAt[j])return;bump[j]=Math.max(bump[j],k);bumping=1;},
+    set onLand(f){userLand=f;},
     unrun(i){herd.unrun(i);},holeOf,
     occupant(i,a,dy=0){if(occ.a[i]===Math.max(0,a)&&occ.dy[i]===dy)return;occ.a[i]=Math.max(0,a);occ.dy[i]=dy;writeToken(i);herd.occupant(i,occ.a[i],dy);},
     marked(i,a,at,instant){
@@ -173,7 +192,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
     dirt(at,big){if(big)puff(holeOf(at),DIRT,16,true,1);else puff({x:at.x+.05*at.pitch,y:at.y+.06*at.pitch,z:at.z+.17*at.pitch,pitch:at.pitch},DIRT,5,true,.6);},
     excluded(i,a,at,instant){xA[i]=Math.max(0,a);xAt[i]=at;writeXs();if(!instant&&a>0&&a<.2&&!xAt[i].puffed){xAt[i].puffed=true;puff(at,tokens.instanceColor?_c.fromArray(tokens.instanceColor.array,i*3).clone():null);}if(a<=0&&xAt[i])xAt[i].puffed=false;},
     clear(){herd.clear();occ.at.length=0;occ.a.fill(0);tokens.count=0;cageA.fill(0);cages.count=0;xA.fill(0);xs.count=0;
-      for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.live=0;pg.setDrawRange(0,0);},
+      for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.k.fill(0);hits.clear();bump.fill(0);bumping=0;P.live=0;pg.setDrawRange(0,0);},
     // compile helper: everything visible once at level load (links the programs)
     warm(on){
       cages.count=xs.count=on?1:0;

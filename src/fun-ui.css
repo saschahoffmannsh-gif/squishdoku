@@ -1,0 +1,12 @@
+/* SquishDoku – "Wiesen-Comic" (w16): the fun pass. Sits on top of meadow-ui.css / island-ui.css.
+   Chunky comic shapes: thick ink outlines, hard offset shadows, candy colours, tilted stickers, jelly presses.
+   Every keyframe animation is switched off under prefers-reduced-motion (bottom of the file). */
+:root{--ink:#3a2352;--ink2:#5b3d7a;--candy-y:#ffd23f;--candy-y2:#ffb21f;--candy-p:#ff6fae;--candy-b:#4fc3ff;--candy-g:#62d34a;--candy-o:#ff9a3c;--paper:#fffaf0;
+  --comic:"Lilita One","Fredoka",ui-rounded,system-ui,sans-serif;}
+
+/* ---------- comic words over the board ---------- */
+.sd-pow{position:absolute;z-index:6;transform:translate(-50%,-50%) rotate(var(--rot,0deg));font:400 26px/1 var(--comic);letter-spacing:.5px;color:#fff;pointer-events:none;white-space:nowrap;
+  -webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);animation:sd-pow .95s cubic-bezier(.2,1.6,.4,1) both;}
+.sd-pow.is-plop{color:#ffe14d;font-size:30px;}
+.sd-pow.is-bonk{color:#ff8ab8;font-size:22px;}
+@keyframes sd-pow{0%{opacity:0;scale:.2}18%{opacity:1;scale:1.25}32%{scale:.92}46%{scale:1.04}75%{opacity:1;translate:0 -10px}100%{opacity:0;scale:1;translate:0 -26px}}

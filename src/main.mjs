@@ -439,6 +439,8 @@ function ruleTip(rule){clearTimeout(tipTimer);if(!S)return;if(!rule){$('hint').i
   $('hint').innerHTML=rule.tip;tipTimer=setTimeout(()=>{if(S)$('hint').innerHTML=hintFor(S.id);},3800);}
 function ensureBoard(){if(!board){board=createBoard3D($('host'));bindInput();
   if(TUBE)board.onTubeLit=()=>{sfx('magic');setTimeout(()=>sfx('star',3),120);buzz('big');};
+  board.onFx=(kind,r,c)=>{if(!S||game.hidden)return;const W=FX_WORDS[kind];if(!W)return;
+    comicPow(W[(Math.random()*W.length)|0],r,c,kind);if(kind==='plop'){sfx('bubble');buzz('light');}else if(kind==='bonk'){sfx('squish',.7);}};
   tut=createTutorial({stage,board,getS:()=>S});tut.stop();
   rulesBar=createRulesBar($('rulesbar'),{store,save:()=>save(),onTip:ruleTip});window.addEventListener('resize',()=>requestAnimationFrame(placePlate));}return board;}
 function placePlate(){if(!board||game.hidden||!$('plate'))return;const r=board.frameRect(),p=$('plate'),pad=r.width*.012;Object.assign(p.style,{left:`${r.left-pad}px`,top:`${r.top-pad}px`,width:`${r.width+2*pad}px`,height:`${r.height+2*pad}px`});}
@@ -677,6 +679,10 @@ function bindInput(){
   host.addEventListener('contextmenu',e=>e.preventDefault());
 }
 
+// comic words over the board (w16): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
+const FX_WORDS={plop:['PLOPP!','PLOP!','Blubb!','Fump!','Schwupp!'],bonk:['BONK!','Tock!','Autsch!','Dong!','Klonk!']};
+function comicPow(word,r,c,kind){const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-pow is-'+kind;f.textContent=word;
+  f.style.left=p.x+'px';f.style.top=(p.y-p.size*(kind==='bonk'?.55:.25))+'px';f.style.setProperty('--rot',((Math.random()*24-12)|0)+'deg');fx.append(f);setTimeout(()=>f.remove(),950);}
 // ---------- Sieg / Niederlage ----------
 async function win(){
   const id=S.id,L=S.L,ms=Math.round(S.ms),stars=starsFor(L,S.hearts,ms),daily=L.daily;
