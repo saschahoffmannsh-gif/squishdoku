@@ -1,17 +1,17 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w16';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w17';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w16';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w17';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w16';
-import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w16';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w17';
+import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs?v=w17';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w17';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
@@ -123,7 +123,7 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w16')).json();
+const levels=await (await fetch('src/levels.json?v=w17')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
   '<b>Halte</b> das richtige Tier gedrückt – es gräbt ein <b>Loch</b> und verschwindet darin. Seine Reihe, Spalte und Nachbarn rennen hinterher!',
@@ -147,7 +147,25 @@ const MILESTONES={
 const MISSION_SUB={touch:'Finden, wischen, nicht berühren',claim:'Reihen-Trick: Farben abhaken',recap:'Der ganze Lösungsweg',shared:'Kreuzfeuer: was alle blockieren',pair:'Doppel-Trick: 2 Farben, 2 Reihen',whatif:'Was wäre wenn?'};
 const MISSION_WIN={touch:'Mission 1 geschafft – du kennst jetzt alle Regeln!',claim:'Mission 2 geschafft – den Reihen-Trick brauchst du ab jetzt öfter!',recap:'Mission 3 geschafft – so löst du jedes Level!',shared:'Mission 4 geschafft – Kreuzfeuer sitzt!',pair:'Mission 5 geschafft – der Doppel-Trick hilft bei großen Brettern!',whatif:'Alle Missionen geschafft – du kennst jetzt jeden Trick!'};
 const DAILY_HINTS=['Tagesrätsel: Heute für alle gleich – schaffst du es <b>ohne Fehler</b>?','Jeden Tag ein neues Rätsel. Halte deine <b>Serie</b> am Leben!','Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.'];
-const hintFor=id=>typeof id!=='number'?DAILY_HINTS[(SquishDaily.dayNum(S?.L?.daily||todayKey()))%DAILY_HINTS.length]:MILESTONES[id]||HINTS[id-1]||HINTS[2+(id%3)];
+const hintFor=id=>typeof id!=='number'?DAILY_HINTS[(SquishDaily.dayNum(S?.L?.daily||todayKey()))%DAILY_HINTS.length]:MILESTONES[id]||HINTS[id-1]||(id%2?JOKE_HINTS[(id>>1)%JOKE_HINTS.length]:HINTS[2+(id%3)]);
+
+// ---------- Humor (w17): rotating, short, du-form, family friendly ----------
+const pick=a=>a[(Math.random()*a.length)|0];
+const PALS=[{k:1,der:'die Maus',Der:'Die Maus'},{k:2,der:'der Hase',Der:'Der Hase'},{k:3,der:'der Bär',Der:'Der Bär'},{k:4,der:'das Schwein',Der:'Das Schwein'},{k:5,der:'der Pinguin',Der:'Der Pinguin'}];
+const palImg=(kind,k,cls='')=>`<img class="sd-pal-img ${cls}" src="src/img/pals/${kind}-${k}.webp" alt="" decoding="async" draggable="false">`;
+const WINK={'Sehr leicht':'Kinderspiel','Leicht':'Pipifax','Mittel':'Kopfnuss','Mittelschwer':'Hirnschmalz','Knifflig':'Profi-Wiese','Mit Anleitung':'mit Anleitung'};
+const winkOf=l=>WINK[l]&&WINK[l]!=='mit Anleitung'?`${l} · <em>${WINK[l]}</em>`:l;
+const WIN_TITLES=['Geschafft!','Alle im Loch!','Volltreffer!','Bombe!','Wiesen-Profi!','Zack, gelöst!'];
+const WIN_JOKES=['Alle im Loch! Mission erfüllt.','Kein Tier wurde beim Rätseln verletzt.','Die Wiese applaudiert. Leise. Sie ist eine Wiese.','Der Maulwurf ist ein bisschen neidisch.',
+  'So viel Hirn auf so wenig Gras!','Das war flauschig gut.','Die Tiere wollen ein Autogramm.','Unten im Bau gibt’s jetzt Kuchen.'];
+const LOSE_TITLES=['Oh nein!','Uff!','Hoppla!','Autsch!','Ojemine!'];
+const LOSE_JOKES=[p=>`Ups, ${p.der} ist ohnmächtig geworden.`,p=>`${p.Der} braucht kurz ein Nickerchen.`,p=>`${p.Der} sieht jetzt Sternchen.`,
+  p=>`${p.Der} ist vor Schreck umgekippt. Ganz schön dramatisch.`,p=>`${p.Der} spielt toter Käfer. Sehr überzeugend.`];
+const AD_LABELS=['Psst… Tipp?','Schummel-Tipp','Frag den Hamster','Tipp gegen Werbung','Kleiner Spickzettel'];
+const TAGLINES=['Fang alle Wiesenfreunde!','Sudoku, aber flauschig.','Jetzt mit 100 % mehr Hamster.','Kein Raten. Nur Gras und Grips.','Ab ins Loch mit euch!','Logik mit Fell drauf.'];
+const JOKE_HINTS=['Stehende Tiere sind raus. Die dürfen sich die Beine vertreten.','Kein Raten nötig – die Tiere schummeln auch nicht.',
+  'Richtige Tiere berühren sich <b>nie</b>. Nicht mal zum High-Five.','Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> genau ein Tier. Die Wiese ist da streng.',
+  'Halte das richtige Tier gedrückt. Es buddelt – die anderen rennen hinterher. Gruppenzwang!','Ein falsches Tier halten kostet ein Herz. Und ein bisschen Würde.'];
 
 // ---------- Sterne & Zeit ----------
 // Zielzeit je Größe (Sekunden). 3★ = ohne Herzverlust UND ≤ Zielzeit; 2★ = ohne Herzverlust (egal wie lange)
@@ -227,7 +245,7 @@ for(const b of tabsEl.children){
 function homeScreen(){
   const top=el('div','nn-top',`${starsChip()}${streakChip()}<span class="nn-gap"></span><button type="button" class="nn-rb nn-glass" id="btn-settings" aria-label="Einstellungen">${NI.gear()}</button>`);
   top.querySelector('#btn-settings').addEventListener('click',()=>{tap();openSheet();});
-  const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">Fang alle Wiesenfreunde!</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
+  const logo=el('div','nn-logo','<h1 aria-hidden="true">SquishDoku</h1><p id="tagline">'+pick(TAGLINES)+'</p>');logo.setAttribute('role','img');logo.setAttribute('aria-label','SquishDoku – Fang alle Wiesenfreunde!');
   // floating meadow island (pre-rendered diorama, src/img/home-island-b.webp) – the menu items live in the scene:
   // mailbox = Tagesrätsel, barn = Levels, signpost = Statistik, windmill = Optionen, garden gate = play
   const stage=el('div','nn-stage is-island',`<div class="nn-stage-in"><img class="is-isle" src="src/img/home-island-b.webp" alt="" decoding="async" draggable="false">
@@ -242,7 +260,7 @@ function homeScreen(){
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
-  import('./home-pet.mjs?v=w16').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
+  import('./home-pet.mjs?v=w17').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
   return [sc,playButton()];
 }
 function weekRow(today){
@@ -269,14 +287,14 @@ function dailyCard(){
 function playButton(){
   const n=nextLevel(),L=levels[n-1],frac=solvedCount()/levels.length;
   const b=el('button','nn-play');b.type='button';b.id='btn-play';
-  b.innerHTML=`<span class="nn-play-ico">${NI.play()}</span><span class="nn-play-t"><b>${L.guide?`Mission ${n}`:`Level ${n}`} spielen</b><small>${L.N}×${L.N} · ${L.label}</small></span><span class="nn-play-prog" aria-hidden="true"><i style="width:${(100*frac).toFixed(1)}%"></i></span>`;
+  b.innerHTML=`<span class="nn-play-ico">${NI.play()}</span><span class="nn-play-t"><b>${L.guide?`Mission ${n}`:`Level ${n}`} spielen</b><small>${L.N}×${L.N} · ${winkOf(L.label)}</small></span><span class="nn-play-prog" aria-hidden="true"><i style="width:${(100*frac).toFixed(1)}%"></i></span><img class="nn-play-pal" src="src/img/pals/peek-${1+(n%5)}.webp" alt="" aria-hidden="true" draggable="false">`;
   b.setAttribute('aria-label',`Level ${n} spielen, ${L.N} mal ${L.N}, ${L.label}. ${solvedCount()} von ${levels.length} Leveln gelöst.`);
   b.addEventListener('click',()=>{tap();startLevel(n);});
   return b;
 }
 // --- Levels: one tab per board size; the 4×4 Mission 1 opens chapter 1 together with the 5×5 levels ---
 const sizeTab=l=>Math.max(5,l.N);
-const CHAPTERS={5:{n:1,sq:'green'},6:{n:2,sq:'purple'},7:{n:3,sq:'blue'},8:{n:4,sq:'orange'}};
+const CHAPTERS={5:{n:1,pal:'cheer-1',nick:'Mäusekino'},6:{n:2,pal:'cheer-2',nick:'Hasenhüpfen'},7:{n:3,pal:'cheer-3',nick:'Bärenstark'},8:{n:4,pal:'cheer-4',nick:'Saustark knifflig'}};
 function levelsScreen(){
   const cur=nextLevel();
   const hdr=el('div','nn-hdr',`<button type="button" class="nn-rb nn-glass" id="btn-home" aria-label="Zurück zum Start">${NI.back()}</button><h2>Levels</h2>${starsChip()}`);
@@ -288,7 +306,7 @@ function levelsScreen(){
     const s=el('button','',`${N}×${N}`);s.type='button';s.dataset.n=N;seg.append(s);
     const ls=levels.filter(l=>sizeTab(l)===N),ok=ls.filter(l=>store.stars[l.id]).length,st=ls.reduce((a,l)=>a+(store.stars[l.id]||0),0),C=CHAPTERS[N];
     const sec=el('section','nn-lv-chap');sec.dataset.n=N;
-    const chap=el('div','nn-chap nn-glass'+(ok===ls.length?' is-done':''),`<h3>Kapitel ${C.n} · ${N}×${N}${N===5?' <em>mit Missionen</em>':''}</h3><p>${ok} von ${ls.length} gelöst · ${st} von ${ls.length*3} Sternen</p><div class="nn-bar"><i style="width:${(100*ok/ls.length).toFixed(1)}%"></i></div><img src="src/img/sq-${C.sq}.webp" alt="" decoding="async" loading="lazy" draggable="false">`);
+    const chap=el('div','nn-chap nn-glass'+(ok===ls.length?' is-done':''),`<h3>Kapitel ${C.n} · ${N}×${N}${N===5?' <em>mit Missionen</em>':''}</h3><p>${ok} von ${ls.length} gelöst · ${st} von ${ls.length*3} Sternen</p><div class="nn-bar"><i style="width:${(100*ok/ls.length).toFixed(1)}%"></i></div><span class="nn-chap-nick">${C.nick}</span><img src="src/img/pals/${C.pal}.webp" alt="" decoding="async" loading="lazy" draggable="false">`);
     const g=el('div','nn-lv-grid');g.dataset.n=N;ls.forEach((l,k)=>{const t=levelTile(l,cur);t.style.setProperty('--k',k);g.append(t);});
     sec.append(chap,g);scroller.append(sec);chaps.push(sec);
   }
@@ -311,6 +329,7 @@ function levelTile(l,cur){
   t.innerHTML=locked?`<b>${l.id}</b><span class="nn-lock">${NI.lock()}</span>`
     :`<b>${l.id}</b><span class="nn-ts">${[1,2,3].map(i=>`<i class="${i<=stars?'on':''}">${NI.starFlat()}</i>`).join('')}</span><small>${isCur?'Jetzt':bt!=null?fmtTime(bt):l.guide?'Mission':l.N!==sizeTab(l)?`${l.N}×${l.N}`:'–'}</small>`;
   if(l.guide)t.classList.add('is-mission');
+  if(isCur)t.insertAdjacentHTML('beforeend',`<span class="nn-hang" aria-hidden="true">${palImg('peek',1)}</span>`);
   t.setAttribute('aria-label',`${l.guide?'Mission':'Level'} ${l.id}, ${l.N} mal ${l.N}${locked?', gesperrt':`, ${stars} Sterne${bt!=null?`, Bestzeit ${fmtTime(bt)}`:''}`}`);
   t.addEventListener('click',()=>{tap();if(locked){t.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:260});return;}startLevel(l.id);});
   return t;
@@ -467,6 +486,7 @@ async function startDaily(key=todayKey()){
 }
 const restart=()=>{if(!S)return;if(S.L.daily)startDaily(S.L.daily);else startLevel(S.id);};
 function setLevelCard(id,L){
+  adLabel();
   $('lvl-kind').textContent=L.daily?'TAGESRÄTSEL':'LEVEL';$('lvl-num').textContent=L.daily?'':id;
   $('lvl-name').textContent=L.daily?dayLabel(L.daily):L.label;$('level-card').classList.toggle('is-daily',!!L.daily);
 }
@@ -534,7 +554,7 @@ function undo(){
 undoBtn.addEventListener('click',()=>{try{sound.unlock?.();}catch{}undo();});
 // Tipp per Werbung: beliebig oft je Level, jeder Clip enthüllt einen weiteren richtigen Squish,
 // bis alle leuchten. Gemerkt wird je Level, wie viele Tipps genutzt wurden.
-const adTip=$('btn-adtip');adTip.innerHTML=`<i>${AD_ICON_SVG}</i><span>Tipp per Werbung</span>`;
+const adTip=$('btn-adtip');adTip.innerHTML=`<i>${AD_ICON_SVG}</i><span>Tipp per Werbung</span>`;const adLabel=()=>{adTip.querySelector('span').textContent=pick(AD_LABELS);};
 function renderAdTip(){if(!S)return;const off=S.locked||S.glow>=S.N||!!S.L.guide;adTip.disabled=off;adTip.setAttribute('aria-disabled',String(off));}
 async function useAdTip(){
   if(!S||S.locked||S.glow>=S.N||adUI.isOpen||S.L.guide)return;
@@ -569,7 +589,7 @@ function loseHeart(r,c){
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
 function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,Math.max(700,(S.digUntil||0)-performance.now()));}} // a find: let the dig, the drop and the run-in play out first
-// "Andersrum" (w16): a correct find digs a burrow on its field; every animal in the same row, the same column and the
+// "Andersrum" (w17): a correct find digs a burrow on its field; every animal in the same row, the same column and the
 // 8 neighbouring fields (diagonals too, already standing ones included; NOT the rest of the colour region) stands up,
 // runs into the hole and is gone – those fields count as excluded. Other found animals stay; nothing else changes.
 function burrowSet(r,c){
@@ -598,7 +618,7 @@ function glowAt(r,c,record=true){
   tut.changed();
 }
 function unglowAt(r,c){unfindAt(r,c);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
-// w16: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
+// w17: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
 
 function restoreAt(r,c){if(S.fixed?.has(r*S.N+c))return;S.state[r][c]='normal';pushStep({t:'restore',r,c});tut.changed();board.restore(r,c);if(TUBE)sfx('tap');buzz('tap');}
 
@@ -679,7 +699,7 @@ function bindInput(){
   host.addEventListener('contextmenu',e=>e.preventDefault());
 }
 
-// comic words over the board (w16): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
+// comic words over the board (w17): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
 const FX_WORDS={plop:['PLOPP!','PLOP!','Blubb!','Fump!','Schwupp!'],bonk:['BONK!','Tock!','Autsch!','Dong!','Klonk!']};
 function comicPow(word,r,c,kind){const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-pow is-'+kind;f.textContent=word;
   f.style.left=p.x+'px';f.style.top=(p.y-p.size*(kind==='bonk'?.55:.25))+'px';f.style.setProperty('--rot',((Math.random()*24-12)|0)+'deg');fx.append(f);setTimeout(()=>f.remove(),950);}
@@ -700,7 +720,7 @@ async function win(){
   const s0=S;await wait(1100);
   if(S!==s0||game.hidden)return; // left the level meanwhile
   const last=!daily&&id===levels.length;
-  const items=[ribbon(last?'Alles geschafft!':daily?'Tagesrätsel!':'Geschafft!')];
+  const items=[ribbon(last?'Alles geschafft!':daily?'Tagesrätsel!':L.guide?'Geschafft!':pick(WIN_TITLES))];
   const st=document.createElement('div');st.className='sd-stars';st.innerHTML=[0,1,2].map(()=>`<i>${starIcon()}</i>`).join('');items.push(st);
   // Zeit + Bestzeit
   const best=daily?store.daily.done[daily].ms:store.times[id];
@@ -713,6 +733,7 @@ async function win(){
     :stars===3?(daily?'Perfekt – ohne Fehler und flott! Morgen wartet das nächste.':`Level ${id}: perfekt – ohne Fehler und flott!`)
     :`${daily?'Gelöst!':`Level ${id} gelöst.`} Für 3 Sterne: ${P.missingFor3(L,S.hearts,ms)}.`;
   items.push(p);
+  if(!L.guide)items.push(el('p','sd-joke',pick(WIN_JOKES)));
   if(daily){
     items.push(button({label:'Super!',icon:'play',color:'aw-green',size:'aw-big',id:'btn-daily-ok',action:()=>showHome('home')}));
     items.push(button({label:'Nochmal',icon:'retry',color:'aw-orange',id:'btn-again',action:()=>startDaily(daily)}));
@@ -728,14 +749,20 @@ async function win(){
   [...st.children].forEach((s,i)=>{if(i<stars)setTimeout(()=>{s.classList.add('on');sfx('star',i+1);buzz(i===2?'win':'light');},380+i*280);});
 }
 function showLose(){
-  openDialog([ribbon('Oh nein!'),Object.assign(document.createElement('p'),{textContent:'Keine Herzen mehr. Versuch’s gleich nochmal!'}),
+  const who=pick(PALS);
+  openDialog([ribbon(pick(LOSE_TITLES)),el('p','sd-joke',pick(LOSE_JOKES)(who)),Object.assign(document.createElement('p'),{textContent:'Keine Herzen mehr. Versuch’s gleich nochmal!'}),
     button({label:'Nochmal',icon:'retry',color:'aw-orange',size:'aw-big',id:'btn-retry',action:restart}),
-    S.L.daily?button({label:'Zum Start',icon:'back',color:'aw-slate',size:'aw-small',action:()=>showHome('home')}):button({label:'Levels',icon:'grid',color:'aw-slate',size:'aw-small',action:()=>showHome('levels')})],'lose');
+    S.L.daily?button({label:'Zum Start',icon:'back',color:'aw-slate',size:'aw-small',action:()=>showHome('home')}):button({label:'Levels',icon:'grid',color:'aw-slate',size:'aw-small',action:()=>showHome('levels')})],'lose',who);
 }
 function showRulesDialog(){
   openDialog([ribbon('So geht’s'),rulesCard(),button({label:'Los geht’s',icon:'play',color:'aw-green',size:'aw-big',id:'btn-rules-ok',action:closeDialog})],'rules');
 }
-function openDialog(items,kind){tick();const v=$('veil'),d=$('dialog');d.replaceChildren(...items);d.dataset.kind=kind;v.hidden=false;}
+function dialogPal(kind,p){const e=el('div','sd-pal is-'+kind);e.setAttribute('aria-hidden','true');
+  if(kind==='win'){const ks=[1,2,3,4,5].sort(()=>Math.random()-.5);e.innerHTML=palImg('cheer',ks[0],'is-a')+palImg('cheer',ks[1],'is-b')+palImg('peek',ks[2],'is-c');}
+  else if(kind==='lose')e.innerHTML=palImg('faint',(p||pick(PALS)).k,'is-a')+'<i class="sd-dizzy"><b>✦</b><b>✦</b><b>✦</b></i>';
+  else e.innerHTML=palImg(kind==='confirm'?'caught':'peek',kind==='confirm'?4:(p||pick(PALS)).k,'is-a');
+  return e;}
+function openDialog(items,kind,p){tick();const v=$('veil'),d=$('dialog');d.replaceChildren(dialogPal(kind,p),...items);d.dataset.kind=kind;v.hidden=false;}
 function closeDialog(){tick();$('veil').hidden=true;const d=$('dialog');d.replaceChildren();delete d.dataset.kind;}
 
 $('btn-back').addEventListener('click',()=>{tap();tut?.stop();showHome(S?.L?.daily?'home':'levels');});

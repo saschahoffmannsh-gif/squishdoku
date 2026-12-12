@@ -10,6 +10,11 @@ const PLAY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy
 export const GLOW_SQUISH_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="27" rx="9" fill="#ffc21f" stroke="#140a10" stroke-width="3"/><rect x="5" y="7" width="30" height="15" rx="8" fill="#ffe36b"/><ellipse cx="13" cy="13" rx="4" ry="2.4" fill="#fff"/><path d="M20 1v4M36 6l-3 3M4 6l3 3" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/></svg>';
 export const AD_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3.5" fill="#ff5a4e" stroke="#140a10" stroke-width="2"/><path d="M10 8v6l5-3z" fill="#fff" stroke="#140a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 21h8" stroke="#140a10" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
+const pick = a => a[(Math.random() * a.length) | 0];
+const pal = (kind, k, cls) => { const i = el('img', 'sd-pal-img ' + cls); i.src = `src/img/pals/${kind}-${k}.webp`; i.alt = ''; i.decoding = 'async'; i.draggable = false; return i; };
+const palBox = (...imgs) => { const d = el('div', 'sd-pal is-ad'); d.setAttribute('aria-hidden', 'true'); d.append(...imgs); return d; };
+const INTER_TITLES = ['Kurze Werbepause', 'Werbung! Popcorn raus.', 'Kurz durchschnaufen', 'Pause für die Pfoten'];
+const INTER_FOOT = ['Die Tiere machen solange Pause. Gleich geht’s weiter.', 'Der Pinguin holt schnell Popcorn.', 'Alle paar Level kurz Werbung – danach direkt weiter.'];
 export function createAdUI({ onAdStart, onAdEnd, sound, haptics, interstitialSeconds = 3 } = {}) {
   let veil = null, lastFocus = null;
   const stats = { opens: 0, watched: 0, interstitials: 0 };
@@ -24,12 +29,12 @@ export function createAdUI({ onAdStart, onAdEnd, sound, haptics, interstitialSec
       const panel = el('div', 'ad-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'ad-title');
       const done = ok => { close(); resolve(ok); };
       const x = el('button', 'ad-close'); x.type = 'button'; x.setAttribute('aria-label', 'Schließen'); x.innerHTML = CLOSE_SVG; x.addEventListener('click', () => done(false));
-      const title = el('h2', 'ad-title', 'Werbung ansehen'); title.id = 'ad-title';
+      const title = el('h2', 'ad-title', 'Psst… ein Tipp?'); title.id = 'ad-title';
       const real = hasNativeAds();
       const screen = el('div', 'ad-screen'); const play = el('span', 'ad-play'); play.innerHTML = PLAY_SVG;
       screen.append(el('span', 'ad-badge', real ? 'Werbeclip' : 'Werbeclip (Dummy)'), play, el('small', 'ad-hint', real ? 'Kurzes Video, danach gibt es die Belohnung' : 'Testphase: Antippen reicht, kein Video'));
       const reward = el('div', 'ad-reward'); const ico = el('span', 'ad-reward-ico'); ico.innerHTML = GLOW_SQUISH_SVG;
-      const txt = el('div', 'ad-reward-text'); txt.append(el('b', '', 'Danach leuchtet ein Squish'), el('small', '', 'Ein richtiger Squish wird dir gezeigt und leuchtet sofort.'));
+      const txt = el('div', 'ad-reward-text'); txt.append(el('b', '', 'Danach verrät dir ein Tier sich selbst'), el('small', '', 'Ein richtiges Tier wird dir gezeigt. Petze!'));
       reward.append(ico, txt);
       const watch = el('button', 'ad-watch'); watch.type = 'button'; watch.id = 'ad-watch'; watch.append(el('span', '', 'Ansehen'));
       watch.setAttribute('aria-label', 'Werbeclip ansehen und einen richtigen Squish enthüllen');
@@ -42,7 +47,7 @@ export function createAdUI({ onAdStart, onAdEnd, sound, haptics, interstitialSec
         resolve(true);
       });
       const later = el('button', 'ad-later', 'Nein danke'); later.type = 'button'; later.addEventListener('click', () => done(false));
-      panel.append(x, title, screen, reward, watch, later, el('p', 'ad-foot', left > 1 ? `Beliebig oft – noch ${left} Squishs zu finden.` : 'Der letzte Squish – danach ist das Level gelöst.'));
+      panel.append(palBox(pal('tilt', 5, 'is-a')), x, title, screen, reward, watch, later, el('p', 'ad-foot', left > 1 ? `Beliebig oft – noch ${left} Squishs zu finden.` : 'Der letzte Squish – danach ist das Level gelöst.'));
       v.append(panel); v.addEventListener('pointerdown', ev => { if (ev.target === v) { ev.preventDefault(); done(false); } });
       mount(v); requestAnimationFrame(() => watch.focus({ preventScroll: true }));
     });
@@ -55,12 +60,12 @@ export function createAdUI({ onAdStart, onAdEnd, sound, haptics, interstitialSec
       if (veil) close();
       const v = el('div', 'ad-veil sd-inter'); v.id = 'ad-interstitial';
       const panel = el('div', 'ad-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Werbung');
-      const title = el('h2', 'ad-title', 'Kurze Werbung');
+      const title = el('h2', 'ad-title', pick(INTER_TITLES));
       const screen = el('div', 'ad-screen'); const play = el('span', 'ad-play'); play.innerHTML = PLAY_SVG;
       const count = el('b', 'sd-inter-count', String(interstitialSeconds));
       screen.append(el('span', 'ad-badge', 'Werbung (Dummy)'), play, count);
       const go = el('button', 'ad-watch'); go.type = 'button'; go.id = 'ad-continue'; go.disabled = true; go.append(el('span', '', `Weiter in ${interstitialSeconds}`));
-      panel.append(title, screen, go, el('p', 'ad-foot', 'Alle 5 Level eine kurze Werbung. Danach geht’s direkt weiter.'));
+      panel.append(palBox(pal('peek', 1 + ((Math.random() * 5) | 0), 'is-a'), pal('peek', 5, 'is-b')), title, screen, go, el('p', 'ad-foot', pick(INTER_FOOT)));
       v.append(panel); mount(v);
       let n = interstitialSeconds;
       const tick = setInterval(() => {
