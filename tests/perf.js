@@ -39,10 +39,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const namesStart = await progNames();
   const progStart = await prog();
   // hold-to-glow on a solution squish
-  await reset(); const q = await pos(0, sol[0]); await touch('touchStart', q.x, q.y); await sleep(700); await touch('touchEnd'); await sleep(1500);
+  await p.evaluate(() => { SquishDoku.dblMs = 2500; SquishDoku.tapMs = 3000; }); await reset(); const q = await pos(0, sol[0]); await touch('touchStart', q.x, q.y); await touch('touchEnd'); await sleep(110); await touch('touchStart', q.x, q.y); await touch('touchEnd'); await sleep(4200);   // w22: double tap = find (dig + dive + run-ins)
   const glow = await stats('hold-glow');
   // swipe-pop along row 2 (skip the solution cell)
-  await p.evaluate(() => SquishDoku.holdMs = 3000);
+  await p.evaluate(() => SquishDoku.tapMs = 3000);
   const N = await p.evaluate(() => SquishDoku.state.N), row = 2, pts = [];
   for (let c = 0; c < N; c++) if (c !== sol[row]) pts.push(await pos(row, c));
   await reset(); await touch('touchStart', pts[0].x, pts[0].y);

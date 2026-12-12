@@ -1,5 +1,5 @@
 // SquishDoku – Missionen mit Anleitung (Level 1–6, je ein Lösungs-Trick) und Regel-Leiste über dem Brett.
-// Die Hand zeigt nur, was als Nächstes sinnvoll ist; spielen (halten, wischen) muss man selbst.
+// Die Hand zeigt nur, was als Nächstes sinnvoll ist; spielen (doppeltippen, wischen) muss man selbst.
 // Logik: src/tutorial.js (window.SquishTutorial) berechnet den nächsten Schritt aus dem Brett.
 const T = window.SquishTutorial;
 
@@ -42,12 +42,12 @@ const HAND = '<svg viewBox="0 0 44 52" aria-hidden="true"><path d="M12 27V6.5a4 
 const TXT = {
   // Mission 1: alle Regeln, vor allem „Leuchter berühren sich nie“ + Herzen
   touch: {
-    intro: ['Willkommen! Alle Tiere <b>sitzen</b>. In jeder <b>Farbe</b>, <b>Reihe</b> und <b>Spalte</b> ist genau <b>ein</b> Tier das richtige – und die richtigen <b>berühren sich nie</b>, auch nicht <b>schräg</b>!', 'Achtung: Ein <b>falsches</b> Tier <b>halten</b> kostet ein <b>Herz</b>. Sind alle drei weg, startest du neu.'],
-    hold_reg: ['Los: Diese Farbe hat nur <b>ein</b> Feld – <b>halte es gedrückt!</b>', 'Siehst du? Reihe, Spalte und Nachbarn sind ins <b>Loch</b> gerannt. Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>halten!</b>'],
+    intro: ['Willkommen! Alle Tiere <b>sitzen</b>. In jeder <b>Farbe</b>, <b>Reihe</b> und <b>Spalte</b> ist genau <b>ein</b> Tier das richtige – und die richtigen <b>berühren sich nie</b>, auch nicht <b>schräg</b>!', 'Achtung: Ein <b>Doppeltipp</b> aufs <b>falsche</b> Tier kostet ein <b>Herz</b>. Sind alle drei weg, startest du neu.'],
+    hold_reg: ['Los: Diese Farbe hat nur <b>ein</b> Feld – <b>tippe es zweimal an!</b>', 'Siehst du? Reihe, Spalte und Nachbarn sind ins <b>Loch</b> gerannt. Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>2× tippen!</b>'],
     pop_touch: ['Rund um ein gefundenes Tier ist kein Platz – <b>auch schräg nicht</b>. <b>Wisch</b> die <b>Nachbarn</b> weg!', 'Wieder die <b>Nachbarn</b> – auch die schrägen. <b>Weg damit!</b>'],
     pop_known: ['Siehst du? <b>Reihe</b>, <b>Spalte</b> und <b>Nachbarn</b> sind ins <b>Loch</b> gerannt. Auch in seiner <b>Farbe</b> ist kein Platz mehr – <b>wisch</b> die anderen weg!', 'Und wieder: Die anderen seiner <b>Farbe</b> – <b>weg!</b>'],
-    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
-    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
+    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
+    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
     done: 'Perfekt – alle Regeln sitzen!',
   },
   // Mission 2: Profi-Trick „eine Farbe liegt nur in einer Reihe → die Reihe gehört ihr“
@@ -57,11 +57,11 @@ const TXT = {
       'Gleicher Trick: Diese Farbe hat jetzt nur noch Felder in <b>einer Reihe</b>. Ihr Leuchter gehört in diese Reihe – also können die <b>anderen</b> dort weg!'],
     pop_claim_col: ['Schau: Diese Farbe liegt <b>nur in dieser Spalte</b>. Ihr Leuchter <b>muss</b> also hier sein – deshalb kann sonst <b>keines</b> in der Spalte leuchten. <b>Wisch</b> die anderen weg!',
       'Gleicher Trick: Diese Farbe hat jetzt nur noch Felder in <b>einer Spalte</b>. Ihr Leuchter gehört in diese Spalte – also können die <b>anderen</b> dort weg!'],
-    hold_reg: ['Siehst du? Durch den Trick hat diese Farbe nur noch <b>ein</b> Feld – <b>halte es!</b>', 'Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>halten!</b>'],
+    hold_reg: ['Siehst du? Durch den Trick hat diese Farbe nur noch <b>ein</b> Feld – <b>2× tippen!</b>', 'Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>2× tippen!</b>'],
     pop_touch: ['Jetzt wie immer: die <b>Nachbarn</b> des gefundenen Tiers (auch schräg) können weg!', 'Wieder die <b>Nachbarn</b> – weg damit!'],
     pop_known: ['Reihe, Spalte und Nachbarn sind im <b>Loch</b> – jetzt noch seine <b>Farbe</b>: <b>wegwischen!</b>', 'Und wieder: die anderen seiner <b>Farbe</b> weg!'],
-    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
-    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
+    hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
+    hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
     done: 'Stark! Den <b>Reihen-Trick</b> brauchst du ab jetzt öfter – halte immer Ausschau nach Farben, die nur in einer Reihe oder Spalte liegen.',
   },
 };
@@ -91,11 +91,11 @@ const which = i => (i.many ? 'das Feld mit den Linien' : 'das markierte Feld');
 // leading explanation phases shown only the first time a mission explains its trick
 const EXPLAIN_ONCE = { shared: 1 };
 const BASICS = {
-  hold_reg: ['Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>halte es gedrückt!</b>', 'Nur noch <b>ein</b> Feld in dieser Farbe – <b>halten!</b>'],
+  hold_reg: ['Diese <b>Farbe</b> hat nur noch <b>ein</b> Feld – <b>tippe es zweimal an!</b>', 'Nur noch <b>ein</b> Feld in dieser Farbe – <b>2× tippen!</b>'],
   pop_touch: ['Rund um ein gefundenes Tier ist kein Platz – auch <b>schräg</b> nicht. <b>Wisch</b> die Nachbarn weg!', 'Wieder die <b>Nachbarn</b> – weg damit!'],
   pop_known: ['Reihe, Spalte und Nachbarn sind ins <b>Loch</b> gerannt. In seiner <b>Farbe</b> ist auch kein Platz – <b>wisch</b> die anderen weg!', 'Und wieder: die anderen seiner <b>Farbe</b> weg!'],
-  hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
-  hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
+  hold_row: ['In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
+  hold_col: ['In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
   pop_claim_row: ['<b>Reihen-Trick:</b> Die goldene Farbe hat nur noch Felder in <b>dieser Reihe</b> – ihr Leuchter muss hier hin. Dann darf sonst <b>keines</b> hier leuchten: <b>weg!</b>'],
   pop_claim_col: ['<b>Reihen-Trick:</b> Die goldene Farbe hat nur noch Felder in <b>dieser Spalte</b> – ihr Leuchter muss hier hin. Dann darf sonst <b>keines</b> hier leuchten: <b>weg!</b>'],
   pop_shared: [i => `<b>Kreuzfeuer</b> für ${which(i)}: ${relSentence(i.rel, i.total)} Egal welches goldene leuchtet – ${i.many ? 'dieses' : 'das markierte'} ist blockiert. <b>Weg damit!</b>`],
@@ -122,21 +122,21 @@ Object.assign(TXT, {
   // Mission 3: der ganze Lösungsweg in vier Schritten (Einzel-Feld → ausräumen → Reihen-Trick → letztes Feld)
   recap: { ...BASICS,
     intro: ['Mission 3: Jetzt zeig ich dir den <b>ganzen Lösungsweg</b>. So gehst du ab jetzt jedes Level an!',
-      '<b>1.</b> Einzel-Feld halten – Reihe, Spalte und Nachbarn rennen ins Loch. <b>2.</b> Seine Farbe ausräumen. <b>3.</b> Reihen-Trick. <b>4.</b> Letztes Feld halten.'],
-    hold_reg: ['<b>Schritt 1:</b> Such das <b>Einzel-Feld</b> – diese Farbe hat nur <b>ein</b> Feld. Das <b>muss</b> leuchten: <b>halte es!</b>', '<b>Letztes Feld</b> seiner Farbe – <b>halten!</b>'],
+      '<b>1.</b> Einzel-Feld doppeltippen – Reihe, Spalte und Nachbarn rennen ins Loch. <b>2.</b> Seine Farbe ausräumen. <b>3.</b> Reihen-Trick. <b>4.</b> Letztes Feld doppeltippen.'],
+    hold_reg: ['<b>Schritt 1:</b> Such das <b>Einzel-Feld</b> – diese Farbe hat nur <b>ein</b> Feld. Das <b>muss</b> es sein: <b>2× tippen!</b>', '<b>Letztes Feld</b> seiner Farbe – <b>2× tippen!</b>'],
     pop_touch: ['<b>Schritt 2:</b> Ausräumen! Erst die <b>Nachbarn</b> – auch die schrägen. <b>Weg damit!</b>', 'Wieder die <b>Nachbarn</b> – weg damit!'],
     pop_known: ['<b>Schritt 2:</b> Reihe, Spalte und Nachbarn sind schon im <b>Loch</b>. Jetzt seine <b>Farbe</b> ausräumen – <b>wegwischen!</b>', 'Und wieder: die anderen seiner <b>Farbe</b> weg!'],
     pop_claim_row: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Felder in <b>dieser Reihe</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keines</b> in der Reihe leuchten. <b>Weg!</b>'],
     pop_claim_col: ['<b>Schritt 3:</b> Die goldene Farbe hat nur noch Felder in <b>dieser Spalte</b>. Ihr Leuchter muss also hier hin – dann darf sonst <b>keines</b> in der Spalte leuchten. <b>Weg!</b>'],
-    hold_row: ['<b>Schritt 4:</b> In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
-    hold_col: ['<b>Schritt 4:</b> In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>halte es!</b>'],
+    hold_row: ['<b>Schritt 4:</b> In dieser <b>Reihe</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
+    hold_col: ['<b>Schritt 4:</b> In dieser <b>Spalte</b> ist nur noch <b>ein</b> Feld übrig – <b>2× tippen!</b>'],
     done: 'Super! Das ist der Weg: <b>Einzel-Feld → ausräumen → Reihen-Trick → letztes Feld</b>.',
   },
   // Mission 4: Kreuzfeuer – was ALLE Felder einer Farbe blockieren, kann weg
   shared: { ...BASICS,
     intro: ['Mission 4: das <b>Kreuzfeuer</b>! Oft weißt du nicht, <b>wo</b> eine Farbe leuchtet – nur, dass sie <b>irgendwo</b> leuchten muss. Das reicht schon!'],
     pop_shared: [i => (i.newT ? `Jetzt ${i.many ? 'das Feld mit den Linien' : 'das markierte Feld'}: ${relSentence(i.rel, i.total)} Also blockiert – <b>wisch es weg!</b>` + (i.no ? ' Das mit <b>rotem Ring</b> bleibt.' : '') : `Es kann also <b>nie</b> leuchten – <b>wisch es weg!</b>` + (i.many ? ' Bei den anderen markierten ist es genauso.' : ''))],
-    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>ein</b> Feld – <b>halte es!</b>', 'Nur noch <b>ein</b> Feld in dieser Farbe – <b>halten!</b>'],
+    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>ein</b> Feld – <b>2× tippen!</b>', 'Nur noch <b>ein</b> Feld in dieser Farbe – <b>2× tippen!</b>'],
     done: 'Stark! <b>Kreuzfeuer:</b> Was <b>jedes</b> Feld einer Farbe blockiert, kann immer weg.',
   },
   // Mission 5: Doppel-Trick – zwei Farben in denselben zwei Reihen (Spalten)
@@ -144,7 +144,7 @@ Object.assign(TXT, {
     intro: ['Mission 5: der <b>Doppel-Trick</b> – wie der Reihen-Trick, nur mit <b>zwei</b> Farben und <b>zwei</b> Reihen.'],
     pop_pair_row: ['Also: Die anderen markierten Felder in den zwei Reihen <b>wegwischen!</b>'],
     pop_pair_col: ['Also: Die anderen markierten Felder in den zwei Spalten <b>wegwischen!</b>'],
-    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>ein</b> Feld – <b>halte es!</b>', 'Nur noch <b>ein</b> Feld in dieser Farbe – <b>halten!</b>'],
+    hold_reg: ['Siehst du? Jetzt hat diese Farbe nur noch <b>ein</b> Feld – <b>2× tippen!</b>', 'Nur noch <b>ein</b> Feld in dieser Farbe – <b>2× tippen!</b>'],
     done: 'Klasse! Zwei Farben in <b>zwei Reihen</b> (oder Spalten)? Dann gehören die nur ihnen.',
   },
   // Mission 6: Was wäre wenn – ein Feld, das eine ganze Farbe/Reihe/Spalte auslöschen würde, kann weg
@@ -156,7 +156,7 @@ Object.assign(TXT, {
 });
 // Kicker über der Sprechblase
 const KICK = { touch: 'Anleitung', claim: 'Profi-Trick', recap: 'Lösungsweg', shared: 'Kreuzfeuer', pair: 'Doppel-Trick', whatif: 'Was wäre wenn' };
-const FALLBACK = 'Halte das Feld, auf das ich zeige.';
+const FALLBACK = 'Tippe zweimal auf das Tier, auf das ich zeige.';
 const OUCH = 'Autsch! Das durfte nicht – das kostet ein <b>Herz</b>. Folge der Hand!';
 
 export function createTutorial({ stage, board, getS }) {

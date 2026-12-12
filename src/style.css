@@ -184,8 +184,9 @@ button{font:inherit;}
 .sd-tut-hand{position:absolute;width:46px;height:54px;margin:-3px 0 0 -17px;opacity:0;filter:drop-shadow(0 4px 0 #0007);transition:opacity .2s;}
 .sd-tut-hand.is-on{opacity:1;}
 .sd-tut-hand svg{display:block;width:100%;height:100%;}
-.sd-tut-hand.is-hold svg{transform-origin:35% 5%;animation:sd-hand-hold 1.5s ease-in-out infinite;}
-@keyframes sd-hand-hold{0%{transform:translate(10px,16px)}20%{transform:translate(0,0)}25%,70%{transform:translate(0,2px) scale(.92)}85%,100%{transform:translate(10px,16px)}}
+.sd-tut-hand.is-hold svg{transform-origin:35% 5%;animation:sd-hand-dbl 1.4s ease-in-out infinite;}
+/* w22: the hand shows a double tap (tap, lift a little, tap, then rest) */
+@keyframes sd-hand-dbl{0%{transform:translate(10px,16px)}22%{transform:translate(0,0)}27%{transform:translate(0,2px) scale(.9)}34%{transform:translate(2px,-5px)}41%{transform:translate(0,2px) scale(.9)}50%{transform:translate(0,0)}72%,100%{transform:translate(10px,16px)}}
 .sd-tut-bubble{position:absolute;z-index:7;left:12px;right:12px;bottom:calc(var(--safe-b) + 12px);box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:9px 12px 10px;
   border:3px solid var(--sd-ink,#140a10);border-radius:18px;background:linear-gradient(180deg,#fffaf0,#ffe9b8);color:#1b1640;box-shadow:0 4px 0 #0b0f2a,0 0 0 2px #ffc23d inset;}
 .sd-tut-bubble::before{content:"";position:absolute;left:50%;top:-14px;width:22px;height:14px;margin-left:-11px;background:var(--sd-ink,#140a10);clip-path:polygon(50% 0,100% 100%,0 100%);}

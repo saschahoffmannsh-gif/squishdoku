@@ -1,15 +1,20 @@
 # SquishDoku animal pipeline (all species): weld + yaw-fix, decimate (2 LODs) + eyelid shells + armature + weights + clips -> GLB (webp 1024)
-# Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/animal-rig.py -- <animal-N> [out.glb]     (default out: src/models/<animal-N>.glb)
+# Run: ~/opt/blender-4.2.3-linux-x64/blender -b --python tools/rig/animal-rig.py -- <animal-N> [out.glb]     (default out: src/models/<animal-N>.glb)
+# All five: tools/rig/build-all.sh. The rigged + animated scene is saved to tools/rig/blend/<animal-N>-rig.blend (open it in Blender to tweak).
+# New animal: drop its source GLB into $REFS, add a CFG entry (landmarks measured in Blender), run this script.
 # Env: LOD0 (near tris, default 5200), LOD1 (light tris, default 1100), VIS=1 renders weight maps to /tmp/wvis-*.png and exits
 # Per-animal setup lives in CFG below (source GLB, landmarks, weight tuning); everything else is shared, so all species get the same
-# bone names (root body head ear.L/R lid.L/R arm.L/R leg.L/R tail tail2) and the same clips.
+# bone names and the same clips. Skeleton (w22): root > body(hips) > spine > chest > neck > head > ear.L/R, lid.L/R;
+# chest > arm.L/R > paw.L/R; root > leg.L/R > foot.L/R; root > tail > tail2. The w22 bones (spine chest neck paw foot) sit inside
+# the old ones' chains, so every older clip plays exactly as before (they key the new bones at rest).
 import os,bpy,bmesh,mathutils,math,numpy as np,sys
 from mathutils import Vector,Quaternion,Matrix
 from mathutils.bvhtree import BVHTree
 ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 NAME=ARGS[0] if ARGS else 'animal-1'
-OUT=ARGS[1] if len(ARGS)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','models',NAME+'.glb')
-REFS='/workspace/squish-doku-refs/animals/'
+OUT=ARGS[1] if len(ARGS)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','src','models',NAME+'.glb')
+REFS=os.environ.get('REFS','/workspace/squish-doku-refs/animals/')
+HERE=os.path.dirname(os.path.abspath(__file__))
 # Landmarks: Blender Z up, +X = face, L = -Y, 1 unit tall, feet at z=-.5.
 # frame='fixed': measured after the yaw/shift (the mouse). frame='src': measured on the raw source; yaw comes from the eye pair.
 # eyes: 'uv' = painted eye UV islands (found by hand), or 'guess' = (y,z) near each painted eye -> found by dense texture sampling.
@@ -176,6 +181,12 @@ tm=(1-ss(*A['tail']['r'],dd))*(1-ss(*A['tail']['x'],x))
 local('tail',tm*(1-ss(.35,.65,sp)));local('tail2',tm*ss(.35,.65,sp))
 tot=sum(G.values());
 for k in G:G[k]=G[k]/np.maximum(tot,1e-6)
+# w22: hips/spine/chest/neck share the body weight along the hip->neck line; arms and legs hand their outer part to paw/foot
+h0=np.array(LW['hip']);h1=np.array(LW['neck']);hv=h1-h0;tb=np.clip(((Pw-h0)@hv)/(hv@hv),0,1);wb=G.pop('body')
+G['body']=wb*(1-ss(.2,.45,tb));G['spine']=wb*ss(.2,.45,tb)*(1-ss(.55,.75,tb));G['chest']=wb*ss(.55,.75,tb)*(1-ss(.85,.98,tb));G['neck']=wb*ss(.85,.98,tb)
+for s in 'LR':
+  for a,b,k in (('arm','paw',(.45,.72)),('leg','foot',(.5,.8))):
+    _,t=seg_d(Pw,*LW[a+s]);w=G[a+'.'+s];G[b+'.'+s]=w*ss(*k,t);G[a+'.'+s]=w*(1-ss(*k,t))
 for k,w in G.items():
   vg=src.vertex_groups.new(name=k);idx=np.nonzero(w>.004)[0]
   for i in idx:vg.add([int(i)],float(w[i]),'REPLACE')
@@ -184,7 +195,7 @@ for s in 'LR':
 print('weights',{k:int((w>.5).sum()) for k,w in G.items()})
 if os.environ.get('VIS'):
   import colorsys
-  cols={'root':(.5,.5,.5),'body':(.1,.3,1),'head':(1,.8,0),'arm.L':(1,0,0),'arm.R':(1,.4,0),'leg.L':(0,1,0),'leg.R':(0,.6,.3),'ear.L':(1,0,1),'ear.R':(.6,0,1),'tail':(0,1,1),'tail2':(1,1,1)}
+  cols={'root':(.5,.5,.5),'body':(.1,.3,1),'spine':(.2,.5,.9),'chest':(.4,.2,.8),'neck':(.9,.9,.5),'paw.L':(.6,0,0),'paw.R':(.6,.3,0),'foot.L':(0,.5,0),'foot.R':(0,.3,.2),'head':(1,.8,0),'arm.L':(1,0,0),'arm.R':(1,.4,0),'leg.L':(0,1,0),'leg.R':(0,.6,.3),'ear.L':(1,0,1),'ear.R':(.6,0,1),'tail':(0,1,1),'tail2':(1,1,1)}
   col=np.zeros((NV,4));col[:,3]=1
   for k,w in G.items():col[:,:3]+=np.array(cols[k])[None,:]*w[:,None]
   ca=m.color_attributes.new('vis','FLOAT_COLOR','POINT')
@@ -256,9 +267,14 @@ def B(name,h,t,parent=None):
   b=ad.edit_bones.new(name);b.head=Vector(h);b.tail=Vector(t);b.roll=0
   if parent:b.parent=ad.edit_bones[parent]
   return b
-B('root',L['root'],L['hip']);B('body',L['hip'],L['neck'],'root');B('head',L['neck'],L['top'],'body')
+lp=lambda a,b,t:tuple(a[i]+(b[i]-a[i])*t for i in range(3))
+hp,nk=L['hip'],L['neck']
+B('root',L['root'],L['hip']);B('body',hp,lp(hp,nk,.34),'root');B('spine',lp(hp,nk,.34),lp(hp,nk,.67),'body');B('chest',lp(hp,nk,.67),lp(hp,nk,.88),'spine')
+B('neck',lp(hp,nk,.88),nk,'chest');B('head',nk,L['top'],'neck')
 for s in 'LR':
-  B('ear.'+s,*L['ear'+s],'head');B('arm.'+s,*L['arm'+s],'body');B('leg.'+s,*L['leg'+s],'root')
+  a0,a1=L['arm'+s];l0,l1=L['leg'+s]
+  B('ear.'+s,*L['ear'+s],'head');B('arm.'+s,a0,lp(a0,a1,.55),'chest');B('paw.'+s,lp(a0,a1,.55),lp(a0,a1,1.15),'arm.'+s)
+  B('leg.'+s,l0,lp(l0,l1,.6),'root');B('foot.'+s,lp(l0,l1,.6),lp(l0,l1,1.1),'leg.'+s)
   e=eyes[s];B('lid.'+s,e['c'],e['c']+e['side']*.05,'head')
 B('tail',*L['tail'],'root');B('tail2',*L['tail2'],'tail')
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -285,7 +301,7 @@ def clip(name,keys,bones):
   act.use_fake_user=True
   tr=arm.animation_data.nla_tracks.new();tr.name=name;st=tr.strips.new(name,1,act);tr.mute=True
   arm.animation_data.action=None
-BODY=['root','body','head','ear.L','ear.R','arm.L','arm.R','leg.L','leg.R','tail','tail2']
+BODY=['root','body','spine','chest','neck','head','ear.L','ear.R','arm.L','arm.R','paw.L','paw.R','leg.L','leg.R','foot.L','foot.R','tail','tail2']
 def armsUp(deg,wave=0):  # arms lift forward/up (rotate about the side axis), wave = side swing
   deg=deg*A['lift'] if deg>0 else deg;wave=wave*A['wave'] # only the paws move (the arms are fused with the belly): keep the lift small
   return {'arm.L':{'r':[(SIDE,-deg),(FWD,-wave)]},'arm.R':{'r':[(SIDE,-deg),(FWD,wave)]}}
@@ -379,6 +395,7 @@ clip('dig',[
  (.88,DIG(30,30,8,6,-.01)),
  (1.0,DIG(10,10,0,0)),
 ],BODY)
+exec(open(os.path.join(HERE,'burrow-clips.py')).read())   # w22: burrow (dig + jump + headfirst dive), leap (neighbours), see that file
 # blink: lids only (layered over every body clip). f: 0 = open (rest pose, tucked in), 1 = shut: the shell rotates down and scales out onto the eye
 def lidQ(s,f):return {'lid.'+s:{'r':[(tuple(eyes[s]['side']),-math.degrees(OPEN)*f)],'s':(1+(1/SINK-1)*min(1,f*1.8),)*3}}
 clip('blink',[(0,M(lidQ('L',0),lidQ('R',0))),(.07,M(lidQ('L',.9),lidQ('R',.9))),(.10,M(lidQ('L',1),lidQ('R',1))),(.15,M(lidQ('L',1),lidQ('R',1))),(.27,M(lidQ('L',0),lidQ('R',0)))],['lid.L','lid.R'])
@@ -399,5 +416,6 @@ for p in pb:p.rotation_quaternion=Quaternion();p.location=Vector();p.scale=Vecto
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_image_format='WEBP',export_image_quality=80,export_animation_mode='NLA_TRACKS',
   export_skins=True,export_all_influences=False,export_def_bones=False,export_optimize_animation_size=True,export_force_sampling=True,export_frame_step=1,
   export_texcoords=True,export_normals=True,export_tangents=False,export_materials='EXPORT',use_selection=False,export_yup=True,export_apply=False,export_morph=False)
-bpy.ops.wm.save_as_mainfile(filepath='/workspace/squish-doku-refs/animals/work/'+NAME+'-rig.blend')
+os.makedirs(os.path.join(HERE,'blend'),exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'blend',NAME+'-rig.blend'),compress=True)
 print('EXPORTED',OUT)

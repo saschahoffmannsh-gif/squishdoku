@@ -9,7 +9,7 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-const V='w21';
+const V='w22';
 export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/models/animal-2.glb?v='+V,'animal-3':'src/models/animal-3.glb?v='+V,
   'animal-4':'src/models/animal-4.glb?v='+V,'animal-5':'src/models/animal-5.glb?v='+V};
 // species table: region index g (0-based, the board's region letter) -> model. Boards with up to 5 regions give every region its own
@@ -30,11 +30,19 @@ const LEAN=-.55;         // lean back toward the (steep) board camera so the fac
 const IDLE_CLIPS=['idle'];
 const LOOPED=new Set(['cheer','sitcheer','run']);
 // burrow of a found animal: its offset inside the field (pitches); the finder digs it itself, then drops in
-export const HOLE_OFF={x:.2,z:-.1};
-// w21 (funnier dig): dig → drop in → peek back out and wave → zip down with a "plop" (board3d shows the PLOP at DIG_PLOP)
-const DIG_T=1.0,DROP_T=.24,UNDER=.08,RISE=.13,WAVE=.38,ZIP=.1;
-export const DIG_PLOP=DIG_T+DROP_T+UNDER+RISE+WAVE+ZIP;   // ≈1.93 s after the hold fires
+export const HOLE_OFF={x:.22,z:.04};
+// w22 burrow (Sascha: "richtig wühlen und dann reinspringen, nicht nur kleiner werden"; "Skelett anlegen und richtig animieren"):
+// one skeletal clip per species ('burrow', hand-keyed in tools/rig/burrow-clips.py, same times as here):
+// ready (look down, rub paws) → 6 alternating scoops (BEATS: dirt flies, the hole grows) → crouch → jump with a forward flip
+// (the game carries it along the arc to the hole) → headfirst dive (LAND) → only the feet stick out and kick → zip → PLOP.
+// The animal never scales down: the opaque lawn + the dark pit hide whatever is below the ground.
+export const DIG={READY:.25,BEATS:[.3125,.4375,.5625,.6875,.8125,.9375],CROUCH:1.0,JUMP:1.18,TAKEOFF:1.21,LAND:1.5,DIVE:1.62,WIG:1.95,PLOP:2.05};
+export const DIG_PLOP=DIG.PLOP;
 const SINK=1.18;   // fully under ground (model heights); the opaque lawn hides what is below it
+const FEET=.62,GONE=2.1;   // upside down after the dive: sunk so far that only the feet stick out / fully under
+// leap of a runner (the 'leap' clip = burrow from CROUCH on): local times
+const LP={TAKEOFF:DIG.TAKEOFF-DIG.CROUCH,LAND:DIG.LAND-DIG.CROUCH,DIVE:DIG.DIVE-DIG.CROUCH,WIG:DIG.WIG-DIG.CROUCH,END:DIG.PLOP-DIG.CROUCH};
+const c01=x=>x<0?0:x>1?1:x,sm01=x=>{x=c01(x);return x*x*(3-2*x);};
 
 let rs=24681;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
 const loader=new GLTFLoader();
@@ -79,11 +87,11 @@ objectNormal=normalize(mat3(hSk)*objectNormal);`)
 function blobTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.55,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
 
-export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,still=false,model='animal-1',size=1,lazy=false,seated=false}={}){
+export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,still=false,model='animal-1',size=1,lazy=false,seated=false}={}){
   // seated board ("play the other way round"): every animal sits; excluded = stands up; found = sits and cheers by its burrow
   const REST=A=>A.sit?'sit':'idle';
   // size cue on top of the pose: sitting animals are a little smaller, standing (excluded) ones a little bigger
-  const HS=A=>!seated?1:A.sit&&!A.run?.88:1.12;
+  const HS=A=>!seated?1:A.dig?1:A.sit&&!A.run?.88:1.12;
   const _e=new THREE.Euler(),_qi=new THREE.Quaternion(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_q0=new THREE.Quaternion(),_qt=new THREE.Quaternion(),_ax=new THREE.Vector3(1,0,0);
   const herd={ready:null,mesh:null,shadow:null,lod:0,model:null,boneTex:null,animals:[],idleHz,idleAcc:0,count:0,visible:true};
   // soft contact shadows (no shadow-map work while the animals move)
@@ -171,19 +179,19 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     const k=Math.exp(-dt*5);A.ox*=k;A.oz*=k;A.roll*=k;A.wdY*=k;A.yaw*=k;A.wk.kind='pause';A.wk.t=0;A.wk.dur=1.5;
   }
   function writeInst(i){
-    const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.gone?0:A.a*(1-A.fall),s=at.pitch*SIZE*size*A.hs*(1-.22*Math.min(1,A.sink||0));
+    const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.gone?0:A.a*(1-A.fall),s=at.pitch*SIZE*size*A.hs,lean=LN*(A.lk??1);
     // model origin = body centre (feet at -0.5): stand on the feet, leaning back around them toward the camera
     const h=.5*s*a;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
     _s.set(s*(.5+.5*a),s*a,s*(.5+.5*a));if(a<=0)_s.setScalar(0);if(A.fall>0)_p.y-=A.fall*s*.5;if(A.sink)_p.y-=A.sink*s;
     _e.set(lean,A.yaw-Math.PI/2,A.roll,'XYZ');_qi.setFromEuler(_e);if(A.tw){_qt.setFromAxisAngle(_ax,A.tw);_qi.multiply(_qt);}
     _m.compose(_p,_qi,_s);herd.mesh.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=true;
-    const r=s*.62*(.4+.6*a)*Math.max(0,1-(A.sink||0)*1.6);_p.set(at.x+A.ox*at.pitch,at.y+.004,at.z+A.oz*at.pitch+s*.04);_s.set(r,1,r*.85);if(a<=0)_s.setScalar(0);
+    const r=s*.62*(.4+.6*a)*Math.max(0,1-(A.sink||0)*1.6)*(1-Math.min(.55,(A.wdY||0)*.5));_p.set(at.x+A.ox*at.pitch,at.y+.004,at.z+A.oz*at.pitch+s*.04);_s.set(r,1,r*.85);if(a<=0)_s.setScalar(0);
     _m.compose(_p,_q0,_s);shadow.setMatrixAt(i,_m);shadow.instanceMatrix.needsUpdate=true;
   }
-  // run-into-the-burrow: (sitting: stand up) → run to the hole's rim → hop in and shrink → gone
+  // run-into-the-burrow: (sitting: stand up) → run to the hole's rim → crouch, jump with a flip, headfirst in ('leap' clip) → gone
   const UP=.3,SPEED=2.6,FALL=.28;
   function runStep(A,dt){const R=A.run;R.t+=dt;if(R.t<0)return;
-    const dx=R.tx-R.sx,dz=R.tz-R.sz,d=Math.hypot(dx,dz)||1e-3,up=R.wasSit?UP:.06,rim=Math.max(0,d-.12),dur=Math.max(.22,Math.min(.8,rim/SPEED));   // far runners sprint
+    const lp=!!A.act.leap,dx=R.tx-R.sx,dz=R.tz-R.sz,d=Math.hypot(dx,dz)||1e-3,up=R.wasSit?UP:.06,rim=Math.max(0,d-(lp?.34:.12)),dur=Math.max(.22,Math.min(.8,rim/SPEED));   // far runners sprint
     if(R.ph===0){R.ph=1;if(R.wasSit&&A.act.stand)play(A,'stand',.06);}
     if(R.ph===1&&R.t>=up){R.ph=2;if(A.act.run)play(A,'run',.08);}
     const face=Math.atan2(-dz,dx)+Math.PI/2,k=Math.min(1,dt*14);
@@ -194,7 +202,16 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
       // trip: stumbles over its own feet halfway (nose dive + bounce), then scrambles on
       A.roll=st==='trip'&&u>.38&&u<.62?-.75*Math.sin((u-.38)/.24*Math.PI):A.roll*Math.exp(-dt*12);
       if(st==='trip'&&u>.5&&u<.62)A.wdY+=Math.sin((u-.5)/.12*Math.PI)*.06;
-      if(u>=1)R.ph=3;}
+      if(u>=1){R.ph=lp?6:3;R.t6=R.t;if(lp)play(A,'leap',.07);}}
+    if(R.ph===6){const w=R.t-R.t6,h=st==='flop'?.7:.55,v=sm01((w-LP.TAKEOFF)/((LP.LAND-LP.TAKEOFF)*.85)),f=(rim+(d-rim)*v)/d;   // skeletal leap (w22)
+      A.ox=R.sx+dx*f;A.oz=R.sz+dz*f;A.roll*=Math.exp(-dt*12);
+      const q=c01((w-LP.TAKEOFF)/(LP.LAND-LP.TAKEOFF));A.wdY=4*q*(1-q)*h;A.lk=1-sm01((w-.12)/.25);
+      if(w>=LP.LAND){const z=c01((w-LP.LAND)/(LP.DIVE-LP.LAND));A.sink=FEET*z*z;}
+      const stuck=st==='ear';   // the last one: feet stick out and kick for a moment
+      if(w>=LP.DIVE){if(stuck&&w<LP.WIG)A.sink=FEET+Math.sin((w-LP.DIVE)*40)*.012;
+        else{const z=c01((w-(stuck?LP.WIG:LP.DIVE))/.09);A.sink=FEET+(GONE-FEET)*z*z;
+          if(z>=1){A.run=null;A.gone=true;A.fall=0;A.wdY=0;A.sink=0;A.roll=0;A.tw=0;A.lk=1;herd.onLand?.(A.idx,R.style);}}}
+      return;}
     if(R.ph===3){const F=st==='flop'?.36:FALL,u=Math.min(1,(R.t-up-dur-(st==='trip'?.32:0))/F);A.ox=R.sx+dx*((rim+(d-rim)*u)/d);A.oz=R.sz+dz*((rim+(d-rim)*u)/d);
       if(st==='flop'){A.wdY=Math.sin(u*Math.PI)*.16;A.roll=-1.45*Math.min(1,u*1.6);A.sink=Math.max(0,u-.45)/.55*SINK;}   // belly flop: dives in head first
       else if(st==='ear'){A.wdY=Math.sin(u*Math.PI)*.05;A.sink=u*u*.86;}                                              // gets stuck: the ears stay out
@@ -204,18 +221,19 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
     if(R.ph===5){const z=R.zip!=null?Math.min(1,(R.t-R.zip)/.09):1;if(R.zip!=null)A.sink=.86+(SINK-.86)*z;
       if(z>=1){A.run=null;A.gone=true;A.fall=0;A.wdY=0;A.sink=0;A.roll=0;A.tw=0;herd.onLand?.(A.idx,R.style);}}
   }
-  // dig, then drop into the new hole (beside the animal) and vanish
-  function digStep(A,dt){const D=A.dig;D.t+=dt;let t=D.t;
-    if(t<DIG_T){A.wdY=0;return;}t-=DIG_T;
-    if(t<DROP_T){const u=t/DROP_T;A.ox=HOLE_OFF.x*u;A.oz=HOLE_OFF.z*u;A.wdY=Math.sin(u*Math.PI)*.1;A.sink=u*u*SINK;return;}t-=DROP_T;
-    A.ox=HOLE_OFF.x;A.oz=HOLE_OFF.z;A.wdY=0;
-    if(t<UNDER){A.sink=SINK;return;}t-=UNDER;
-    // pops back out up to the shoulders, faces you and waves ("tschüss!")
-    if(!D.peek){D.peek=1;A.yaw=0;play(A,A.act.cheer?'cheer':REST(A),.05);}
-    if(t<RISE){const u=t/RISE,e=1+2.70158*Math.pow(u-1,3)+1.70158*Math.pow(u-1,2);A.sink=SINK+(.46-SINK)*e;return;}t-=RISE;
-    if(t<WAVE){A.sink=.46+Math.sin(t*9)*.015;A.tw=Math.sin(t*22)*.2;return;}t-=WAVE;
-    const u=Math.min(1,t/ZIP);A.tw=0;A.sink=.46+(SINK+.1-.46)*u*u;
-    if(u>=1){A.dig=null;A.gone=true;A.fall=0;A.wdY=0;A.sink=0;A.tw=0;}}
+  // w22 burrow: turn toward the hole, the skeletal 'burrow' clip does the digging; here only the jump arc, the lean and the sink
+  function digStep(A,dt){const D=A.dig;D.t+=dt;const t=D.t;
+    if(!D.clip){A.wdY=0;if(t<1.0)return;const u=c01((t-1)/.3);A.ox=D.hx*u;A.oz=D.hz*u;A.sink=u*u*SINK;if(u>=1){A.dig=null;A.gone=true;A.sink=0;}return;}   // old GLB without the clip
+    const e=sm01(t/.2);A.yaw=D.y0+(D.yaw-D.y0)*e;
+    A.lk=t<DIG.JUMP?1-.45*e:.55*(1-sm01((t-DIG.JUMP)/.2));
+    const v=sm01((t-DIG.TAKEOFF)/((DIG.LAND-DIG.TAKEOFF)*.85)),q=c01((t-DIG.TAKEOFF)/(DIG.LAND-DIG.TAKEOFF));
+    const bk=-.32*sm01((t-DIG.CROUCH)/.16)*(1-v);   // backs up a little step in the crouch (a run-up), then the leap carries it over the hole
+    A.ox=D.hx*(v+bk);A.oz=D.hz*(v+bk);A.wdY=4*q*(1-q)*1.15;A.roll*=Math.exp(-dt*10);
+    if(t<DIG.LAND){A.sink=0;return;}
+    if(t<DIG.DIVE){const z=c01((t-DIG.LAND)/(DIG.DIVE-DIG.LAND));A.sink=FEET*z*z;return;}
+    if(t<DIG.WIG){A.sink=FEET+Math.sin((t-DIG.DIVE)*40)*.012;return;}
+    const z=c01((t-DIG.WIG)/(DIG.PLOP-DIG.WIG));A.sink=FEET+(GONE-FEET)*z*z;
+    if(z>=1){A.dig=null;A.gone=true;A.fall=0;A.wdY=0;A.sink=0;A.tw=0;A.lk=1;}}
   const api={
     herd,load,get ready(){return herd.ready;},
     get loaded(){return !!herd.mesh;},
@@ -226,7 +244,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
       if(!herd.mesh)return;const A=rig(i),R=spec||regionOf(value);A.at=at;A.a=1;A.dy=0;A.mark=0;
       _c.set(R.tint||'#ffffff');herd.tint.setXYZW(i,_c.r,_c.g,_c.b,R.tint?1:0);herd.tint.needsUpdate=true;
       if(i+1>herd.mesh.count)herd.mesh.count=shadow.count=i+1;
-      A.sit=seated&&!!A.act.sit;A.found=false;A.dig=null;A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.roll=0;A.ox=A.oz=0;A.yaw=0;A.hs=HS(A);
+      A.sit=seated&&!!A.act.sit;A.found=false;A.dig=null;A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.roll=0;A.ox=A.oz=0;A.yaw=0;A.hs=HS(A);
       for(const k in A.act)if(!/^(blink|wink)/.test(k))A.act[k].stop();A.act[REST(A)].play().setEffectiveWeight(1);A.cur=REST(A);A.busy=0;
       A.hopIn=hop;A.live=true;writeInst(i);A.mixer.update(0);writeRig(i);
     },
@@ -239,8 +257,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
       // found: the animal digs its burrow (dig clip), then drops into it and is gone; un-find brings it back
       if(A.mark<=0&&a>0){A.found=true;A.gone=false;A.fall=0;
         if(instant){A.dig=null;A.gone=true;A.sink=0;A.tw=0;writeInst(i);}
-        else{A.dig={t:0};A.ox=A.oz=0;A.yaw=0;play(A,A.act.dig?'dig':REST(A),.1);}}
-      else if(A.mark>0&&a<=0&&A.found){A.found=false;A.dig=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.ox=A.oz=0;A.yaw=0;play(A,REST(A),.2);writeInst(i);}
+        else{const hx=HOLE_OFF.x,hz=HOLE_OFF.z;A.dig={t:0,clip:!!A.act.burrow,hx,hz,y0:A.yaw,yaw:Math.atan2(-hz,hx)+Math.PI/2};A.ox=A.oz=0;A.roll=0;
+          play(A,A.act.burrow?'burrow':A.act.dig?'dig':REST(A),.12);}}
+      else if(A.mark>0&&a<=0&&A.found){A.found=false;A.dig=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.ox=A.oz=0;A.yaw=0;play(A,REST(A),.2);writeInst(i);}
       A.mark=a;},
     // excluded = stand up (on) / sit back down (off); instant = no transition (level start, lazy replay)
     stand(i,on,instant=false){const A=herd.animals[i];if(!A||!herd.mesh||!A.act.sit||!seated)return;
@@ -253,7 +272,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
       if(instant){A.run=null;A.gone=true;A.fall=0;A.sink=0;writeInst(i);return;}
       A.run={t:-delay,tx:(x-A.at.x)/p,tz:(z-A.at.z)/p,ph:0,sx:A.ox,sz:A.oz,wasSit:A.sit,style};A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.live=true;},
     unrun(i){const A=herd.animals[i];if(!A||!herd.mesh)return;if(!A.run&&!A.gone)return;
-      A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.roll=0;A.ox=A.oz=0;A.yaw=0;play(A,REST(A),.1);writeInst(i);},
+      A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.roll=0;A.ox=A.oz=0;A.yaw=0;play(A,REST(A),.1);writeInst(i);},
     // start-screen friend: single reactions (hop = hop + wave, tilt = curious head cock) and a one-eye wink
     react(i,name,fade=.12){const A=herd.animals[i];if(A&&A.act[name]){play(A,name,fade);A.blinkIn=Math.max(A.blinkIn,1.4);}},
     wink(i,side='R'){const A=herd.animals[i],w=A&&A.act['wink'+side];if(!w)return;w.reset().setLoop(THREE.LoopOnce,1);w.clampWhenFinished=false;w.enabled=true;w.setEffectiveWeight(1).play();A.blinking=.95;A.blinkIn=Math.max(A.blinkIn,1.6);A.dbl=false;},
@@ -268,7 +287,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean=LEAN,calm=false,sti
       _m.makeScale(0,0,0);const n=Math.max(herd.mesh.count,shadow.count,herd.animals.length);
       for(let k=0;k<n;k++){herd.mesh.setMatrixAt(k,_m);shadow.setMatrixAt(k,_m);}
       herd.mesh.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true;herd.mesh.count=shadow.count=0;
-      for(const A of herd.animals)if(A){A.at=null;A.live=false;A.run=null;A.dig=null;A.gone=false;A.fall=0;A.found=false;A.mark=0;A.hopIn=0;A.cheerIn=0;A.ox=A.oz=A.yaw=A.roll=A.wdY=A.sink=A.tw=0;}},
+      for(const A of herd.animals)if(A){A.at=null;A.live=false;A.run=null;A.dig=null;A.gone=false;A.fall=0;A.found=false;A.mark=0;A.hopIn=0;A.cheerIn=0;A.ox=A.oz=A.yaw=A.roll=A.wdY=A.sink=A.tw=0;A.lk=1;}},
     // per frame: returns true when the animals need a new picture
     update(dt){
       if(!herd.mesh||!herd.mesh.count)return false;

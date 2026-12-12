@@ -22,18 +22,21 @@ async function run(vp, dpr) {
   const pos = (r, c) => p.evaluate(([r, c]) => { const s = SquishDoku.board.screenOf(r, c); return { x: s.x, y: s.y + s.size * .1 }; }, [r, c]);
   // the software renderer can stall the page so long that touchStart and touchEnd get handled back to back (= a tap, which
   // excludes for free). Keep the finger down until the hold has visibly fired (hearts or the cell changed), max 3 s.
-  async function hold(r, c, ms = 650) { const q = await pos(r, c); const h0 = await p.evaluate(([r, c]) => { const S = SquishDoku.state; return S ? S.hearts + '|' + S.state[r][c] : ''; }, [r, c]);
-    await touch('touchStart', q.x, q.y); await sleep(ms);
+  // w22: the find is a DOUBLE TAP (two quick taps on the same animal). Explicit event timestamps keep the taps short even if the software
+  // renderer stalls; dblMs is widened for the double tap and 0 otherwise (so consecutive single taps are never taken for a double one).
+  async function hold(r, c) { const q = await pos(r, c); const h0 = await p.evaluate(([r, c]) => { const S = SquishDoku.state; return S ? S.hearts + '|' + S.state[r][c] : ''; }, [r, c]);
+    await p.evaluate(() => { SquishDoku.dblMs = 2500; SquishDoku.tapMs = 3000; });
+    const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .05); await sleep(120);
+    await touch('touchStart', q.x, q.y, t0 + .17); await touch('touchEnd', 0, 0, t0 + .22);
     await p.waitForFunction(([r, c, h0]) => { const S = SquishDoku.state; return !S || S.hearts + '|' + S.state[r][c] !== h0; }, [r, c, h0], { timeout: 3000, polling: 50 }).catch(() => {});
-    await touch('touchEnd'); await sleep(120); }
+    await p.evaluate(() => { SquishDoku.dblMs = 0; }); await sleep(120); }
   async function tapCell(r, c) { const q = await pos(r, c); // explicit event timestamps: a real 60 ms tap even if the software renderer delays delivery
     // the software renderer can stall the page >400 ms between touchStart and touchEnd, which would fire the hold timer; widen it for the tap only
-    await p.evaluate(() => { SquishDoku.holdMs = 1500; });
-    const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(150);
-    await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
+    await p.evaluate(() => { SquishDoku.dblMs = 0; SquishDoku.tapMs = 3000; });
+    const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(150); }
   async function swipe(cells, stepMs = 25) {
     const pts = []; for (const [r, c] of cells) pts.push(await pos(r, c));
-    // start moving right away (a finger that rests >400 ms would start a hold instead)
+    // start moving right away (w22: no hold any more)
     await touch('touchStart', pts[0].x, pts[0].y);
     await touch('touchMove', pts[0].x + (pts[1].x - pts[0].x) * .4, pts[0].y + (pts[1].y - pts[0].y) * .4);
     for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 6; k++) {
@@ -134,7 +137,7 @@ async function run(vp, dpr) {
       }
       if (t.step.type === 'hold') { await hold(...t.step.cell); await sleep(500); }
       else if (t.step.path.length === 1) { await tapCell(...t.step.path[0]); await sleep(500); }
-      else { await p.evaluate(() => SquishDoku.holdMs = 1500); await swipe(t.step.path); await sleep(700); await p.evaluate(() => SquishDoku.holdMs = 400); }
+      else { await p.evaluate(() => SquishDoku.tapMs = 3000); await swipe(t.step.path); await sleep(700); await p.evaluate(() => SquishDoku.dblMs = 0); }
       n++;
     }
     return seen;
@@ -208,9 +211,9 @@ async function run(vp, dpr) {
   const row = 2, sc = s.sol[row];
   const path = []; for (let c = 0; c < s.N; c++) if (s.grid[row][c] === 'normal') path.push([row, c]);
   ok(path.some(([r, c]) => c === sc), 'test row contains the solution squish');
-  await p.evaluate(() => SquishDoku.holdMs = 1500);
+  await p.evaluate(() => SquishDoku.tapMs = 3000);
   await swipe(path); await sleep(600);
-  await p.evaluate(() => SquishDoku.holdMs = 400);
+  await p.evaluate(() => SquishDoku.dblMs = 0);
   let s2 = await st();
   ok(s2.grid[row][sc] === 'normal', 'swipe does NOT pop the squish that must glow');
   ok(s2.hearts === 2, `wrong swipe costs a heart (hearts ${s2.hearts})`);

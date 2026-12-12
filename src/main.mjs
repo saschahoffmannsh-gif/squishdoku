@@ -1,22 +1,22 @@
 // SquishDoku – App: Menüs (Neon-Nacht-Design), Levelauswahl, Spiel, Sieg.
-import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w21';
+import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w22';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
 import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w21';
+import {createCrumbleSound} from './crumble-sound.mjs?v=w22';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
-import {createAdRhythm} from './ad-rhythm.mjs?v=w21';
-import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs?v=w21';
-import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w21';
+import {createAdRhythm} from './ad-rhythm.mjs?v=w22';
+import {createAdUI,AD_ICON_SVG} from './ad-ui.mjs?v=w22';
+import {createRulesBar,createTutorial} from './tutorial-ui.mjs?v=w22';
 import * as P from './progress.mjs';
 const {starsFor,targetMs,fmtTime,HEARTS}=P;
 
 const $=id=>document.getElementById(id);
-let HOLD_MS=400; const TAP_MS=200;
+let DBL_MS=320; let TAP_MS=450;   // w22: double tap (two taps on the same animal within DBL_MS) = find; holding does nothing any more
 const STORE=TUBE?'squishdoku-tube-v1':'squishdoku-v1';
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -123,10 +123,10 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);},{passive:true
 fitViewport();
 
 // ---------- Level ----------
-const levels=await (await fetch('src/levels.json?v=w21')).json();
+const levels=await (await fetch('src/levels.json?v=w22')).json();
 if(TUBE){store.unlocked=levels.length;} // Vorschau: alle Level offen
 const HINTS=[
-  '<b>Halte</b> das richtige Tier gedrückt – es gräbt ein <b>Loch</b> und verschwindet darin. Seine Reihe, Spalte und Nachbarn rennen hinterher!',
+  '<b>Tippe zweimal</b> schnell auf das richtige Tier – es gräbt ein <b>Loch</b> und verschwindet darin. Seine Reihe, Spalte und Nachbarn rennen hinterher!',
   '<b>Wische</b> über Tiere, die es nicht sein können – oder tipp sie kurz an: Sie <b>stehen auf</b>. Das kostet nichts.',
   'Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> sitzt genau ein richtiges Tier.',
   'Richtige Tiere berühren sich nie – auch nicht <b>schräg</b>.',
@@ -134,7 +134,7 @@ const HINTS=[
 ];
 // Meilenstein-Tipps für die 50er-Rampe; dazwischen wechseln die Grundregeln
 const MILESTONES={
-  7:'Jetzt allein! Wie in Mission 3: <b>Einzel-Feld</b> halten, Farbe ausräumen, Reihen-Trick, letztes Feld.',
+  7:'Jetzt allein! Wie in Mission 3: <b>Einzel-Feld</b> doppeltippen, Farbe ausräumen, Reihen-Trick, letztes Feld.',
   11:'Ab jetzt gibt es <b>kein Einzelfeld</b> mehr: Such eine kleine Farbe, die nur in <b>einer Reihe</b> liegt.',
   15:'Neu: <b>6×6</b>! Liegt eine Farbe nur in einer Spalte, gehört diese Spalte ihr.',
   21:'Prüf auch: Würde ein Feld hier eine Farbe <b>komplett blockieren</b>? Dann kann es nicht das richtige sein.',
@@ -149,7 +149,7 @@ const MISSION_WIN={touch:'Mission 1 geschafft – du kennst jetzt alle Regeln!',
 const DAILY_HINTS=['Tagesrätsel: Heute für alle gleich – schaffst du es <b>ohne Fehler</b>?','Jeden Tag ein neues Rätsel. Halte deine <b>Serie</b> am Leben!','Kein Raten nötig: Alles lässt sich <b>logisch</b> lösen.'];
 const hintFor=id=>typeof id!=='number'?DAILY_HINTS[(SquishDaily.dayNum(S?.L?.daily||todayKey()))%DAILY_HINTS.length]:MILESTONES[id]||HINTS[id-1]||(id%2?JOKE_HINTS[(id>>1)%JOKE_HINTS.length]:HINTS[2+(id%3)]);
 
-// ---------- Humor (w21): rotating, short, du-form, family friendly ----------
+// ---------- Humor (w22): rotating, short, du-form, family friendly ----------
 const pick=a=>a[(Math.random()*a.length)|0];
 const PALS=[{k:1,der:'die Maus',Der:'Die Maus'},{k:2,der:'der Hase',Der:'Der Hase'},{k:3,der:'der Bär',Der:'Der Bär'},{k:4,der:'das Schwein',Der:'Das Schwein'},{k:5,der:'der Pinguin',Der:'Der Pinguin'}];
 const palImg=(kind,k,cls='')=>`<img class="sd-pal-img ${cls}" src="src/img/pals/${kind}-${k}.webp" alt="" decoding="async" draggable="false">`;
@@ -165,7 +165,7 @@ const AD_LABELS=['Psst… Tipp?','Schummel-Tipp','Frag den Hamster','Tipp gegen 
 const TAGLINES=['Fang alle Wiesenfreunde!','Sudoku, aber flauschig.','Jetzt mit 100 % mehr Hamster.','Kein Raten. Nur Gras und Grips.','Ab ins Loch mit euch!','Logik mit Fell drauf.'];
 const JOKE_HINTS=['Stehende Tiere sind raus. Die dürfen sich die Beine vertreten.','Kein Raten nötig – die Tiere schummeln auch nicht.',
   'Richtige Tiere berühren sich <b>nie</b>. Nicht mal zum High-Five.','Pro <b>Reihe</b>, <b>Spalte</b> und <b>Farbe</b> genau ein Tier. Die Wiese ist da streng.',
-  'Halte das richtige Tier gedrückt. Es buddelt – die anderen rennen hinterher. Gruppenzwang!','Ein falsches Tier halten kostet ein Herz. Und ein bisschen Würde.'];
+  'Doppeltipp aufs richtige Tier: Es buddelt – die anderen rennen hinterher. Gruppenzwang!','Ein Doppeltipp aufs falsche Tier kostet ein Herz. Und ein bisschen Würde.'];
 
 // ---------- Sterne & Zeit ----------
 // Zielzeit je Größe (Sekunden). 3★ = ohne Herzverlust UND ≤ Zielzeit; 2★ = ohne Herzverlust (egal wie lange)
@@ -273,7 +273,7 @@ function homeScreen(){
     if(k==='daily')document.getElementById('btn-daily')?.click();else if(k==='play')document.getElementById('btn-play')?.click();
     else{tap();if(k==='settings')openSheet();else showHome(k);}});
   const sc=el('div','nn-home-scroll');sc.append(top,logo,stage,dailyCard());
-  import('./home-pet.mjs?v=w21').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
+  import('./home-pet.mjs?v=w22').then(m=>m.mountPet(stage)).catch(()=>{}); // lazy: the live hamster; the painted one stays when it fails
   return [sc,playButton()];
 }
 function weekRow(today){
@@ -369,9 +369,9 @@ function rulesCard(){
   const c=el('div','nn-rules');
   const rows=[['✦','Alle Tiere <b>sitzen</b>. In jeder <b>Reihe</b>, jeder <b>Spalte</b> und jeder <b>Farbe</b> ist genau <b>ein</b> Tier das richtige.'],
     ['✦','Richtige Tiere berühren sich <b>nie</b> – auch nicht schräg.'],
-    ['●','Das richtige Tier <b>gedrückt halten</b>: Es gräbt ein <b>Loch</b> und verschwindet darin. Alle Tiere in seiner Reihe, Spalte und rundherum rennen hinterher.'],
+    ['●','<b>Doppeltipp</b> (2× schnell tippen) aufs richtige Tier: Es gräbt ein <b>Loch</b> und verschwindet darin. Alle Tiere in seiner Reihe, Spalte und rundherum rennen hinterher.'],
     ['≋','<b>Wischen</b> (oder kurz <b>antippen</b>) schließt Tiere aus, die es nicht sein können: Sie <b>stehen auf</b> – kostenlos. Antippen setzt ein stehendes Tier wieder hin.'],
-    ['♥','Ein falsches Tier <b>halten</b> kostet ein <b>Herz</b> – das richtige wegwischen oder antippen auch. Ohne Herzen: nochmal!']];
+    ['♥','Ein <b>Doppeltipp</b> aufs falsche Tier kostet ein <b>Herz</b> – das richtige wegwischen oder antippen auch. Ohne Herzen: nochmal!']];
   c.innerHTML=rows.map(([i,t])=>`<p><span class="sd-rule-ico">${i}</span><span>${t}</span></p>`).join('');
   return c;
 }
@@ -445,7 +445,7 @@ async function copyText(text){
   try{const a=el('textarea');a.value=text;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch{return false;}
 }
 $('btn-share').addEventListener('click',async()=>{
-  tap();const data={title:'SquishDoku',text:'Spiel mit mir SquishDoku – halten, leuchten, ploppen! Jeden Tag ein neues Tagesrätsel.',url:SHARE_URL};
+  tap();const data={title:'SquishDoku',text:'Spiel mit mir SquishDoku – 2× tippen, buddeln, ab ins Loch! Jeden Tag ein neues Tagesrätsel.',url:SHARE_URL};
   if(navigator.share){try{await navigator.share(data);return;}catch(e){if(e?.name==='AbortError')return;}}
   toast(await copyText(SHARE_URL)?'Link kopiert – schick ihn deinen Freunden!':SHARE_URL);
 });
@@ -602,7 +602,7 @@ function loseHeart(r,c){
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
 function checkSolved(){if(S.glow===S.N&&!S.done){tick();S.done=true;S.locked=true;renderUndo();setTimeout(win,Math.max(700,(S.digUntil||0)-performance.now()));}} // a find: let the dig, the drop and the run-in play out first
-// "Andersrum" (w21): a correct find digs a burrow on its field; every animal in the same row, the same column and the
+// "Andersrum" (w22): a correct find digs a burrow on its field; every animal in the same row, the same column and the
 // 8 neighbouring fields (diagonals too, already standing ones included; NOT the rest of the colour region) stands up,
 // runs into the hole and is gone – those fields count as excluded. Other found animals stay; nothing else changes.
 function burrowSet(r,c){
@@ -616,7 +616,7 @@ function burrowSet(r,c){
 function findAt(r,c){
   const ran=burrowSet(r,c),auto=ran.filter(([rr,cc])=>S.state[rr][cc]==='normal');
   for(const [rr,cc] of auto)S.state[rr][cc]='popped';
-  S.state[r][c]='glow';S.glow++;S.digUntil=performance.now()+2700;board.glow(r,c,true);board.burrow(r,c,ran);
+  S.state[r][c]='glow';S.glow++;S.digUntil=performance.now()+Math.min(4600,3300+60*ran.length);board.glow(r,c,true);board.burrow(r,c,ran);   // w22: dig, dive, feet, PLOPP, then the run-ins
   return (S.burrow||={})[r*S.N+c]={ran,auto};
 }
 function unfindAt(r,c){
@@ -631,7 +631,7 @@ function glowAt(r,c,record=true){
   tut.changed();
 }
 function unglowAt(r,c){unfindAt(r,c);pushStep({t:'unglow',r,c});renderProgress();if(TUBE)sfx('tap');buzz('tap');tut.changed();}
-// w21: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
+// w22: a short tap is exactly a one-field swipe (swipeCell): a wrong animal stands up for free, the correct one is never excluded
 
 function restoreAt(r,c){if(S.fixed?.has(r*S.N+c))return;S.state[r][c]='normal';pushStep({t:'restore',r,c});tut.changed();board.restore(r,c);if(TUBE)sfx('tap');buzz('tap');}
 
@@ -646,6 +646,28 @@ function swipeCell(r,c,stroke){
   if(TUBE)sfx('squish');buzz('tap');
   board.popSequence(r,c,{onPop:()=>{if(TUBE)sfx('land');else crumble.play();buzz('pop');}});
 }
+// w22 (Sascha: "anstatt gedrückt halten 2 mal tippen"): a single tap acts at once (a wrong animal stands up for free, a standing one
+// sits back down); a second tap on the same animal within DBL_MS takes the first one back (no undo step, no flicker) and finds it.
+// Only a single tap on the RIGHT animal waits DBL_MS before it costs its heart, so the first half of a double tap never hurts.
+let lastTap=null;
+function commitTap(){const L=lastTap;lastTap=null;if(L){clearTimeout(L.timer);L.commit?.();}}
+function doubleTap(r,c){const L=lastTap;if(!L||!L.dbl||L.r!==r||L.c!==c||L.S!==S||performance.now()-L.t>DBL_MS)return false;
+  lastTap=null;clearTimeout(L.timer);L.undo?.();holdFire(r,c);return true;}
+function tapAt(r,c,stroke=null){
+  if(!S||S.locked)return;
+  if(doubleTap(r,c))return 'double';
+  commitTap();
+  const st=S.state[r][c],now=performance.now(),S0=S;stroke||={wrong:new Set(),seen:new Set()};
+  if(st==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);lastTap={r,c,t:now,S:S0,dbl:false};return 'restore';}
+  if(st==='glow'){lastTap={r,c,t:now,S:S0,dbl:true};return 'found';}
+  if(st!=='normal')return;
+  if(isSol(r,c)){const commit=()=>{if(S===S0&&!S.locked&&S.state[r][c]==='normal')swipeCell(r,c,stroke);};
+    lastTap={r,c,t:now,S:S0,dbl:true,commit,timer:setTimeout(()=>{if(lastTap?.commit===commit)lastTap=null;commit();},DBL_MS)};return 'wait';}
+  swipeCell(r,c,stroke);const step=stroke.step;
+  lastTap={r,c,t:now,S:S0,dbl:true,undo:()=>{if(S!==S0||S.state[r][c]!=='popped')return;
+    if(step&&S.hist[S.hist.length-1]===step)S.hist.pop();S.state[r][c]='normal';board.restore(r,c);renderUndo();tut.changed();}};
+  return 'stand';
+}
 function holdFire(r,c){
   const st=S.state[r][c];
   if(st==='glow'){unglowAt(r,c);return;}
@@ -653,8 +675,8 @@ function holdFire(r,c){
   if(isSol(r,c))glowAt(r,c);else wrongAt(r,c);
 }
 
-// ---------- Eingabe: Halten = Leuchten, Wischen = Ploppen ----------
-// Kein Ladering: Rückmeldung beim Halten gibt nur der Squish selbst (er wird eingedrückt).
+// ---------- Eingabe: Doppeltipp = Finden, Tipp/Wischen = Aufstehen ----------
+// Kein Ladering: Rückmeldung beim Tippen gibt nur das Tier selbst (es wird eingedrückt).
 const showRing=()=>{},hideRing=()=>{};
 function bindInput(){
   const host=$('host');let g=null;
@@ -665,11 +687,9 @@ function bindInput(){
     try{sound.unlock?.();}catch{}
     const {r,c}=hit;
     g={id:e.pointerId,r,c,x:e.clientX,y:e.clientY,t:e.timeStamp,mode:'pending',last:{r,c},lx:e.clientX,ly:e.clientY,stroke:{wrong:new Set(),seen:new Set([r*S.N+c])}};
+    // the second tap of a double tap fires on touch-down already (no waiting for the finger to lift)
+    if(doubleTap(r,c)){g.mode='double';return;}
     if(S.state[r][c]!=='popped'){board.press(r,c);showRing(r,c);if(TUBE)sfx('squish');}
-    g.timer=setTimeout(()=>{
-      if(!g||g.mode!=='pending')return;
-      g.mode='held';hideRing(true);board.release(r,c);holdFire(r,c);
-    },HOLD_MS);
   });
   host.addEventListener('pointermove',e=>{
     if(!g||e.pointerId!==g.id||!S)return;
@@ -678,7 +698,7 @@ function bindInput(){
       const hit=board.pick(e.clientX,e.clientY);
       const left=hit&&(hit.r!==g.r||hit.c!==g.c)&&moved>6; // the pressed squish shrinks under the finger
       if(moved>14||left){
-        clearTimeout(g.timer);hideRing(false);board.release(g.r,g.c);
+        hideRing(false);board.release(g.r,g.c);commitTap();
         g.mode='swipe';if(!S.locked)swipeCell(g.r,g.c,g.stroke);
       }else{const w=board.worldOf(e.clientX,e.clientY),w0=board.worldOf(g.x,g.y);if(w&&w0)board.drag(g.r,g.c,w.x-w0.x,w.z-w0.z);}
     }
@@ -700,11 +720,10 @@ function bindInput(){
   });
   const end=e=>{
     if(!g||e.pointerId!==g.id)return;
-    clearTimeout(g.timer);
     if(g.mode==='pending'&&S&&!S.locked){
       hideRing(false);board.release(g.r,g.c);
-      const dt=e.timeStamp-g.t,st=S.state[g.r][g.c];
-      if(e.type==='pointerup'&&dt<TAP_MS){if(st==='popped'){if(board.goneInto(g.r,g.c)<0)restoreAt(g.r,g.c);}else if(st==='normal')swipeCell(g.r,g.c,g.stroke);}
+      const dt=e.timeStamp-g.t;
+      if(e.type==='pointerup'&&dt<TAP_MS)tapAt(g.r,g.c,g.stroke);
     }else if(g.mode==='pending'){hideRing(false);board.release(g.r,g.c);}
     g=null;
   };
@@ -712,7 +731,7 @@ function bindInput(){
   host.addEventListener('contextmenu',e=>e.preventDefault());
 }
 
-// comic words over the board (w21): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
+// comic words over the board (w22): the digger's goodbye "PLOP!" and the dirt clod "BONK!"
 const PET_LINES=['Hihi, das kitzelt!','Nochmal! Nochmal!','Ich bin der Chef hier.','Der Bär klaut schon wieder Post…','Pssst, der Hase schläft.','Mehr Kraulen, weniger Grübeln!','Ich hab ein Loch gegraben. Für dich.','Quiiiek!'],PET_HELLO=['Na, Lust auf Buddeln?','Da bist du ja!','Heute schon geknobelt?','Ich hab dich vermisst! Ein bisschen.'];
 const FX_WORDS={plop:['PLOPP!','PLOP!','Blubb!','Fump!','Schwupp!'],bonk:['BONK!','Tock!','Autsch!','Dong!','Klonk!']};
 function comicPow(word,r,c,kind){const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-pow is-'+kind;f.textContent=word;
@@ -783,7 +802,7 @@ $('btn-back').addEventListener('click',()=>{tap();tut?.stop();showHome(S?.L?.dai
 $('btn-reset').addEventListener('click',()=>{tap();restart();});
 
 // ---------- Test-/Debug-Zugriff ----------
-window.SquishDoku={crumble,act:{hold:(r,c)=>holdFire(r,c),swipe:(r,c)=>swipeCell(r,c,{wrong:new Set(),seen:new Set()}),tap:(r,c)=>{if(S.state[r][c]==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);}else swipeCell(r,c,{wrong:new Set(),seen:new Set()});}},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return HOLD_MS;},set holdMs(v){HOLD_MS=v;},TAP_MS,
+window.SquishDoku={crumble,act:{find:(r,c)=>holdFire(r,c),hold:(r,c)=>holdFire(r,c),dbl:(r,c)=>{tapAt(r,c);return tapAt(r,c);},swipe:(r,c)=>{commitTap();swipeCell(r,c,{wrong:new Set(),seen:new Set()});},tap:(r,c)=>tapAt(r,c),flush:()=>commitTap()},adUI,adPacing,get tutorial(){return tut;},get rulesBar(){return rulesBar;},get state(){return S;},get board(){return board;},levels,startLevel,startDaily,dailyPuzzle,showHome,undo,starsFor,targetMs,haptics,get today(){return todayKey();},set today(v){todayOverride=v;},curStreak,get store(){return store;},get holdMs(){return 0;},set holdMs(v){},get dblMs(){return DBL_MS;},set dblMs(v){DBL_MS=v;},get tapMs(){return TAP_MS;},set tapMs(v){TAP_MS=v;},
   reset(){localStorage.removeItem(STORE);store=load();},reload(){store=load();}};
 await window.SDBoot?.css; // Ladebildschirm (index.html): Stylesheets laden nicht render-blockierend – erst danach rendern
 const startAt=+new URLSearchParams(location.search).get('level');

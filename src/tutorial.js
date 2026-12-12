@@ -1,7 +1,7 @@
 // SquishDoku guided missions (browser + node). Level 1 teaches the no-touch rule, level 2 the
 // "colour inside one row/column claims that line" trick.
 // The guide never plays for you: it only computes the next sensible action from the current board
-// (which squishes the learnt rules rule out → "wisch weg", or which squish is now forced → "halt gedrückt").
+// (which squishes the learnt rules rule out → "wisch weg", or which squish is now forced → "2× tippen").
 (function (root) {
   // rules each tutorial level may use for its hints (cumulative)
   // Strategy curriculum (missions 1–6): each mission adds one technique.

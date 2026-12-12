@@ -9,11 +9,11 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w21';
-// w21: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
+import {createMeadow} from './meadow3d.mjs?v=w22';
+// w22: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
 const REGION_PASTEL={1:'#5ab8ff',2:'#ff6f7d',3:'#ffe14a',4:'#ffa552',5:'#b58cff',7:'#ff8fd0',8:'#46e0c0',9:'#ffffff'};
-import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w21';
-import {DIG_PLOP} from './animals.mjs?v=w21';
+import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w22';
+import {DIG} from './animals.mjs?v=w22';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -170,7 +170,7 @@ export function createBoard3D(host){
       squashSequence(cl,false,()=>{setScale(cl,1,1);});
       const t0=clock;cl.redJob={t0};requestFrame();
     },
-    // exclude (tap / swipe / found elsewhere) – played the other way round (w21): every animal sits; an excluded one
+    // exclude (tap / swipe / found elsewhere) – played the other way round (w22): every animal sits; an excluded one
     // STANDS UP. The grass dims a little; no ×, the animal stays.
     pop(r,c){
       const cl=cellAt(r,c);if(cl.state==='popped')return false;
@@ -191,11 +191,11 @@ export function createBoard3D(host){
         if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);}
         const wasPopped=cl.state==='popped';
         cl.state='popped';cl.gone=h.i;cl.gold=0;cl.mark=0;cl.x=0;
-        // w21: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
+        // w22: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
         const hsh=((rr*73856093)^(cc*19349663)^(r*83492791)^(c*2654435761))>>>0,
           last=order.every(o=>{const q=cellAt(o[0],o[1]);return !q||q===cl||q.gone!==false;});
         const style=last?'ear':hsh%7===0||hsh%7===3?'flop':hsh%5===1?'trip':'';
-        fx.runTo(cl.i,h.at,1.55+k++*.06,false,style,h.i);
+        fx.runTo(cl.i,h.at,DIG.DIVE+.05+k++*.07,false,style,h.i);   // they set off once the finder is in
         if(!wasPopped){const d0=cl.dim;animate(cl,.5,t=>{cl.dim=d0+(EX_DIM-d0)*ease(t);},()=>{cl.dim=EX_DIM;});}
       }
       requestFrame();
@@ -231,22 +231,26 @@ export function createBoard3D(host){
       fx.stand(cl.i,false);
       const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=1;setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
     },
-    // hold = found (w21): no golden glow. The animal digs its burrow (dirt flies from its paws, the mound grows with it),
-    // then drops in and is gone; the cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
+    // find (w22): no golden glow. The animal digs its burrow with the skeletal 'burrow' clip (animals.mjs DIG): at every scoop dirt
+    // clods arc over its shoulder and bounce, the hole grows a step (+ a little pop); it dives in head first (dust), the feet kick,
+    // PLOPP. The cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
     glow(r,c,on){
       const cl=cellAt(r,c),m0=cl.mark;
-      if(on){cl.state='glow';let beat=0,burst=false,flung=false,plopped=false;
-        const BEATS=[.2,.33,.45,.58,.7,.82,.95],T=DIG_PLOP+.12;
+      if(on){cl.state='glow';let beat=0,flung=false,landed=false,kick=0,plopped=false;
+        const B=DIG.BEATS,T=DIG.PLOP+.4,step=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+        // hole size: a scratch while it gets ready, a step per scoop, wide open for the dive, then it settles
+        const hole=x=>{let a=.22*step(x/DIG.READY);for(const b of B)a+=.13*step((x-b+.02)/.09);return a+.28*step((x-DIG.LAND+.08)/.08)-.28*step((x-DIG.WIG)/.4);};
         // one clod flies in a big comic arc and bonks a neighbour on the head (it ducks + wobbles)
         const nb=[[-1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,0],[1,-1],[1,1]].map(([a,b])=>cellAt(r+a,c+b)).filter(q=>q&&q.r>=0&&q.r<N&&Math.abs(q.c-c)<=1&&q.gone===false&&q.state!=='glow');
         const victim=nb.length?nb[(r*7+c*3)%nb.length]:null;
-        animate(cl,T,t=>{const x=t*T,u=Math.max(0,Math.min(1,(x-.08)/1.0));cl.mark=m0+(1-m0)*backOut(u);fx.marked(cl.i,cl.mark,cl.at);
-          while(beat<BEATS.length&&x>=BEATS[beat]){fx.dirt(cl.at,false);beat++;}
-          if(!flung&&x>=.5&&victim){flung=true;const a=victim.at,hp=a.pitch*.62;
-            fx.fling({x:cl.at.x+.05*cl.at.pitch,y:cl.at.y+.15*cl.at.pitch,z:cl.at.z+.1*cl.at.pitch,pitch:cl.at.pitch},{x:a.x,y:a.y+hp,z:a.z,pitch:a.pitch},.46,()=>{
+        animate(cl,T,t=>{const x=t*T;cl.mark=m0+(hole(x)-m0)*step(x/.12);fx.marked(cl.i,Math.max(.001,cl.mark),cl.at);
+          while(beat<B.length&&x>=B[beat]){fx.scoop(cl.at,beat);fx.bump(cl.i,.32);beat++;}
+          if(!flung&&x>=B[3]&&victim){flung=true;const a=victim.at,hp=a.pitch*.62,o=fx.holeOf(cl.at);
+            fx.fling({x:o.x-.1*cl.at.pitch,y:cl.at.y+.15*cl.at.pitch,z:o.z,pitch:cl.at.pitch},{x:a.x,y:a.y+hp,z:a.z,pitch:a.pitch},.46,()=>{
               if(victim.gone!==false||cl.state!=='glow')return;wobble(victim,1);fx.herd.react(victim.i,'duck',.04);api.onFx?.('bonk',victim.r,victim.c);requestFrame();});}
-          if(!burst&&x>=1.2){burst=true;fx.dirt(cl.at,true);}
-          if(!plopped&&x>=DIG_PLOP){plopped=true;fx.dirt(cl.at,true);fx.bump(cl.i,.8);api.onFx?.('plop',r,c);}},
+          if(!landed&&x>=DIG.LAND){landed=true;fx.dirt(cl.at,true);fx.bump(cl.i,.6);}
+          if(kick<2&&x>=DIG.DIVE+.08+kick*.14){kick++;fx.dirt(cl.at,false,true);}
+          if(!plopped&&x>=DIG.PLOP){plopped=true;fx.dirt(cl.at,true);fx.bump(cl.i,.8);api.onFx?.('plop',r,c);}},
           ()=>{cl.mark=1;fx.marked(cl.i,1,cl.at);});
         wobble(cl,.3);
       }else{cl.state='normal';

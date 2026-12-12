@@ -28,13 +28,15 @@ async function run(vp) {
   if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const touch = (type, x, y, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, ...(timestamp ? { timestamp } : {}), touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
   const pos = (r, c) => p.evaluate(([r, c]) => { const s = SquishDoku.board.screenOf(r, c); return { x: s.x, y: s.y + s.size * .1 }; }, [r, c]);
-  async function hold(r, c, ms = 700) { const q = await pos(r, c); await touch('touchStart', q.x, q.y); await sleep(ms); await touch('touchEnd'); await sleep(150); }
+  async function hold(r, c) { const q = await pos(r, c); await p.evaluate(() => { SquishDoku.dblMs = 2500; SquishDoku.tapMs = 3000; });   // w22: find = double tap
+    const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .05); await sleep(120);
+    await touch('touchStart', q.x, q.y, t0 + .17); await touch('touchEnd', 0, 0, t0 + .22); await sleep(200); await p.evaluate(() => { SquishDoku.dblMs = 0; }); }
   async function tapCell(r, c) { const q = await pos(r, c);
-    await p.evaluate(() => { SquishDoku.holdMs = 1500; });
+    await p.evaluate(() => { SquishDoku.dblMs = 0; SquishDoku.tapMs = 3000; });
     const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(200);
-    await p.evaluate(() => { SquishDoku.holdMs = 400; }); }
+    await p.evaluate(() => { SquishDoku.dblMs = 0; }); }
   async function swipe(cells, stepMs = 25) {
-    await p.evaluate(() => { SquishDoku.holdMs = 1500; });
+    await p.evaluate(() => { SquishDoku.dblMs = 0; SquishDoku.tapMs = 3000; });
     const pts = []; for (const [r, c] of cells) pts.push(await pos(r, c));
     await touch('touchStart', pts[0].x, pts[0].y);
     await touch('touchMove', pts[0].x + (pts[1].x - pts[0].x) * .4, pts[0].y + (pts[1].y - pts[0].y) * .4);
@@ -42,7 +44,7 @@ async function run(vp) {
       await touch('touchMove', pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k / 6, pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k / 6); await sleep(stepMs);
     }
     await touch('touchEnd'); await sleep(250);
-    await p.evaluate(() => { SquishDoku.holdMs = 400; });
+    await p.evaluate(() => { SquishDoku.dblMs = 0; });
   }
   async function tapEl(sel) { const r = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel); if (!r) throw new Error('no ' + sel);
     const t0 = Date.now() / 1000; await touch('touchStart', r.x, r.y, t0); await touch('touchEnd', 0, 0, t0 + .05); }

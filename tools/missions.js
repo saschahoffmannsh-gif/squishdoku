@@ -1,7 +1,7 @@
 // Mission levels 1–6: a strategy curriculum, each guided by the hand + bubble (src/tutorial.js), one new
 // technique per mission (found with tools/find-claim.js / tools/find-lessons.js; tests/levels-test.js proves
 // each mission gets stuck without its technique):
-//   M1 touch  "Anleitung": all rules – Einzel-Feld halten, Nachbarn/Reihe/Spalte/Farbe weg, letztes Feld (4×4)
+//   M1 touch  "Anleitung": all rules – Einzel-Feld doppeltippen, Nachbarn/Reihe/Spalte/Farbe weg, letztes Feld (4×4)
 //   M2 claim  "Reihen-Trick": a colour lying inside ONE row/column claims that line
 //   M3 recap  "Lösungsweg": the former L3 (seed 37), everything so far step by step on 5×5
 //   M4 shared "Fremdes Feld": a squish every remaining squish of a colour sees (row, column, touch) goes

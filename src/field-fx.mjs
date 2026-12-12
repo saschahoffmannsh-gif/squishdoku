@@ -8,7 +8,7 @@
 // at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
 // (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {createHerds,HOLE_OFF} from './animals.mjs?v=w21';
+import {createHerds,HOLE_OFF} from './animals.mjs?v=w22';
 export {HOLE_OFF};
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 
@@ -42,14 +42,14 @@ function holeGeo(){
   const pit=new THREE.CircleGeometry(.62,20);pit.rotateX(-Math.PI/2);pit.translate(0,.03,0);add(pit,'#1c0f06');
   const pit2=new THREE.CylinderGeometry(.62,.5,.2,20,1,true);pit2.translate(0,-.05,0);add(pit2,'#2b170a');
   const rim=new THREE.TorusGeometry(.72,.16,6,22);rim.rotateX(Math.PI/2);rim.scale(1,.55,1);rim.translate(0,.04,0);add(rim,'#7b4a24');
-  const patch=new THREE.CircleGeometry(1.2,22);patch.rotateX(-Math.PI/2);patch.scale(1,1,.75);patch.translate(.05,.012,-.3);add(patch,'#7a5230'); // trodden dirt: the cell reads as "found" without any glow
-  const mound=new THREE.SphereGeometry(.62,14,8,0,Math.PI*2,0,Math.PI/2);mound.scale(1.2,.9,.62);mound.translate(.05,0,-.78);add(mound,'#8d5a2b');
-  for(const [x,z,r] of [[-.86,-.42,.17],[.92,-.5,.14],[.55,-1.5,.15],[-.62,-1.38,.13],[.95,.38,.1]]){const c=new THREE.SphereGeometry(r,7,5);c.scale(1,.75,1);c.translate(x,r*.4,z);add(c,'#6e4220');}
+  const patch=new THREE.CircleGeometry(1.2,22);patch.rotateX(-Math.PI/2);patch.scale(1,1,.75);patch.translate(.15,.012,.15);add(patch,'#7a5230'); // trodden dirt: the cell reads as "found" without any glow
+  const mound=new THREE.SphereGeometry(.62,14,8,0,Math.PI*2,0,Math.PI/2);mound.scale(1.2,.9,.62);mound.translate(.45,0,1.0);add(mound,'#8d5a2b');
+  for(const [x,z,r] of [[-.86,-.42,.17],[.92,-.5,.14],[1.25,.75,.15],[-.3,1.45,.13],[.95,.38,.1]]){const c=new THREE.SphereGeometry(r,7,5);c.scale(1,.75,1);c.translate(x,r*.4,z);add(c,'#6e4220');}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;
 }
 // hole position inside its field: right of and a little behind the digging animal
 const HOLE_R=.34;
-// cage stand-in (unused since w21, kept for reference): base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
+// cage stand-in (unused since w22, kept for reference): base ring, 8 bars and a little dome with a knob (radius 1, height ~1.7)
 function cageGeo(){
   const parts=[];
   const ring=new THREE.TorusGeometry(1,.07,6,28);ring.rotateX(Math.PI/2);ring.translate(0,.05,0);parts.push(ring);
@@ -61,7 +61,7 @@ function cageGeo(){
   return merge(parts);
 }
 
-export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
+export function createFieldFx(scene,{maxCells=81,maxPuff=300,idleHz}={}){
   const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_c=new THREE.Color();
   // ---- occupant tokens
   const tokMat=new THREE.MeshStandardMaterial({roughness:.32,metalness:0,envMapIntensity:.8});
@@ -118,7 +118,7 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
     return [halos[i],sparks[i]];
   }
   // ---- leaf puff: one points cloud
-  const hits=new Map(),P={k:new Uint8Array(maxPuff),p:new Float32Array(maxPuff*3),v:new Float32Array(maxPuff*3),age:new Float32Array(maxPuff),life:new Float32Array(maxPuff),next:0,live:0};
+  const hits=new Map(),P={k:new Uint8Array(maxPuff),bo:new Uint8Array(maxPuff),p:new Float32Array(maxPuff*3),v:new Float32Array(maxPuff*3),age:new Float32Array(maxPuff),life:new Float32Array(maxPuff),next:0,live:0};
   const pg=new THREE.BufferGeometry();
   const pPos=new THREE.BufferAttribute(new Float32Array(maxPuff*3),3).setUsage(THREE.DynamicDrawUsage),pCol=new THREE.BufferAttribute(new Float32Array(maxPuff*4),4).setUsage(THREE.DynamicDrawUsage);
   const pSize=new THREE.BufferAttribute(new Float32Array(maxPuff),1).setUsage(THREE.DynamicDrawUsage);
@@ -148,20 +148,27 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
   }
   // a dirt clod thrown in a comic arc from (a) to (b) in T seconds; onHit when it lands (b = a neighbour's head)
   const CLOD_G=9;
-  function fling(a,b,T,onHit,n=0){
-    const i=P.next;P.next=(P.next+1)%maxPuff;if(P.life[i]<=0)P.live++;
+  function fling(a,b,T,onHit,n=0,bounce=0,sz=0){
+    const i=P.next;P.next=(P.next+1)%maxPuff;if(P.life[i]<=0)P.live++;P.bo[i]=bounce;
     P.p[i*3]=a.x;P.p[i*3+1]=a.y;P.p[i*3+2]=a.z;
     P.v[i*3]=(b.x-a.x)/T;P.v[i*3+1]=(b.y-a.y)/T+.5*CLOD_G*T;P.v[i*3+2]=(b.z-a.z)/T;
     P.age[i]=0;P.life[i]=T;P.k[i]=1;if(onHit)hits.set(i,onHit);else hits.delete(i);
     _c.copy(n%2?DIRT2:DIRT);pCol.array[i*4]=_c.r;pCol.array[i*4+1]=_c.g;pCol.array[i*4+2]=_c.b;pCol.array[i*4+3]=1;
-    pSize.array[i]=a.pitch*(n?.11:.24);pg.setDrawRange(0,maxPuff);
+    pSize.array[i]=a.pitch*(sz||(n?.11:.24));pg.setDrawRange(0,maxPuff);
   }
+  // a dug-out clod: from the paws at the rim, high over the digger's shoulder, lands behind it and bounces once (pooled points)
+  function scoop(at,k){const o=holeOf(at),p=at.pitch,dx=o.x-at.x,dz=o.z-at.z,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl;
+    const sx=at.x+ux*.17*p,sz=at.z+uz*.17*p;
+    for(let n=0;n<7;n++){const back=(.3+rnd()*.3)*p,side=(rnd()-.5)*.36*p;
+      fling({x:sx+(rnd()-.5)*.05*p,y:at.y+.1*p,z:sz,pitch:p},{x:at.x-ux*back-uz*side,y:at.y+.01*p,z:at.z-uz*back+ux*side-.1*p,pitch:p},.42+rnd()*.12,null,n+k,1,n?.09+rnd()*.05:.19);}
+    puff({x:sx,y:at.y,z:sz,pitch:p},DIRT,9,true,.7);}
   function update(dt){
     if(bumping){bumping=0;for(let i=0;i<maxCells;i++)if(bump[i]>0){bump[i]=Math.max(0,bump[i]-dt*2.6);bumping++;}writeCages();if(!P.live)return 1;}
     if(!P.live)return 0;
     for(let i=0;i<maxPuff;i++){
       if(P.life[i]<=0)continue;
       P.age[i]+=dt;const t=P.age[i]/P.life[i];
+      if(t>=1&&P.k[i]&&P.bo[i]){P.bo[i]=0;const o=i*3;P.v[o]*=.4;P.v[o+2]*=.4;P.v[o+1]=Math.abs(P.v[o+1])*.3;P.age[i]=0;P.life[i]=2*P.v[o+1]/CLOD_G+.02;continue;}
       if(t>=1){P.life[i]=0;P.live--;pCol.array[i*4+3]=0;if(P.k[i]){const h=hits.get(i);hits.delete(i);P.k[i]=0;h?.();}continue;}
       const o=i*3;
       if(P.k[i]){P.v[o+1]-=CLOD_G*dt;P.p[o]+=P.v[o]*dt;P.p[o+1]+=P.v[o+1]*dt;P.p[o+2]+=P.v[o+2]*dt;continue;}
@@ -189,7 +196,8 @@ export function createFieldFx(scene,{maxCells=81,maxPuff=240,idleHz}={}){
       cageA[i]=Math.max(0,a);cageAt[i]=at;writeCages();herd.marked(i,cageA[i],instant);
     },
     // dirt flying from the digger's paws (small) / the burst when it drops into the hole (big)
-    dirt(at,big){if(big)puff(holeOf(at),DIRT,16,true,1);else puff({x:at.x+.05*at.pitch,y:at.y+.06*at.pitch,z:at.z+.17*at.pitch,pitch:at.pitch},DIRT,5,true,.6);},
+    scoop,
+    dirt(at,big,kick){if(kick)puff(holeOf(at),DIRT,3,true,.35);else if(big)puff(holeOf(at),DIRT,16,true,1);else puff({x:at.x+.05*at.pitch,y:at.y+.06*at.pitch,z:at.z+.17*at.pitch,pitch:at.pitch},DIRT,5,true,.6);},
     excluded(i,a,at,instant){xA[i]=Math.max(0,a);xAt[i]=at;writeXs();if(!instant&&a>0&&a<.2&&!xAt[i].puffed){xAt[i].puffed=true;puff(at,tokens.instanceColor?_c.fromArray(tokens.instanceColor.array,i*3).clone():null);}if(a<=0&&xAt[i])xAt[i].puffed=false;},
     clear(){herd.clear();occ.at.length=0;occ.a.fill(0);tokens.count=0;cageA.fill(0);cages.count=0;xA.fill(0);xs.count=0;
       for(const h of halos)if(h)h.visible=false;for(const s of sparks)if(s)s.visible=false;P.life.fill(0);P.k.fill(0);hits.clear();bump.fill(0);bumping=0;P.live=0;pg.setDrawRange(0,0);},
