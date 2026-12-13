@@ -69,20 +69,22 @@ function herdMaterial(map,boneTex,nBones){
   m.onBeforeCompile=sh=>{
     sh.uniforms.uBones={value:boneTex};
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-uniform highp sampler2D uBones;attribute vec4 skinIndex;attribute vec4 skinWeight;attribute vec4 aTint;varying vec4 vTint;
+uniform highp sampler2D uBones;attribute vec4 skinIndex;attribute vec4 skinWeight;attribute vec4 aTint;varying vec4 vTint;attribute float aGrey;varying float vGrey;
 mat4 hBone(float i){int x=int(i)*4,y=gl_InstanceID;return mat4(texelFetch(uBones,ivec2(x,y),0),texelFetch(uBones,ivec2(x+1,y),0),texelFetch(uBones,ivec2(x+2,y),0),texelFetch(uBones,ivec2(x+3,y),0));}`)
       .replace('#include <beginnormal_vertex>',`mat4 hSk=skinWeight.x*hBone(skinIndex.x)+skinWeight.y*hBone(skinIndex.y)+skinWeight.z*hBone(skinIndex.z)+skinWeight.w*hBone(skinIndex.w);
-vTint=aTint;
+vTint=aTint;vGrey=aGrey;
 #include <beginnormal_vertex>
 objectNormal=normalize(mat3(hSk)*objectNormal);`)
       .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(hSk*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vTint;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vTint;varying float vGrey;')
       .replace('#include <map_fragment>',`#include <map_fragment>
 { vec3 t=diffuseColor.rgb;float mn=min(t.r,min(t.g,t.b)),l=dot(t,vec3(.2126,.7152,.0722));
   // fur = the beige/cream texels (green stays close to red); the pink ears/paws/tail/nose/tongue, the brown eyes and the white eye sparkles keep their own colour
   float fur=smoothstep(.40,.56,t.g/max(t.r,1e-3))*smoothstep(.05,.13,l)*(1.-smoothstep(.86,.95,mn))*vTint.a;
   vec3 tinted=vTint.rgb*clamp(l*1.6,0.,1.15)+vec3(l*.10);
-  diffuseColor.rgb=mix(t,tinted,fur); }`);
+  diffuseColor.rgb=mix(t,tinted,fur);
+  // w26: marked animals turn grey (desaturated, kept light so they stay readable)
+  float gl=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(gl*1.06+.02),vGrey*.94); }`);
   };
   m.customProgramCacheKey=()=>'herd-skin';
   return m;
@@ -93,8 +95,11 @@ function blobTex(){const c=document.createElement('canvas');c.width=c.height=64;
 export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,still=false,model='animal-1',size=1,lazy=false,seated=false}={}){
   // seated board ("play the other way round"): every animal sits; excluded = stands up; found = sits and cheers by its burrow
   const REST=A=>A.sit?'sit':'idle';
-  // size cue on top of the pose: sitting animals are a little smaller, standing (excluded) ones a little bigger
-  const HS=A=>!seated?1:A.dig?1:A.sit&&!A.run?.88:1.12;
+  // w26: no size cue any more - a marked (standing) animal, a runner and the finder keep the size of a sitting one (Sascha: they must not get bigger)
+  const HS=A=>!seated?1:.88;
+  // w26: marked animals (standing, excluded) are drawn grey; the colour comes back as soon as they run (or dig / are un-marked)
+  const GT=A=>seated&&!A.sit&&!A.dig&&!A.found&&!A.gone&&!(A.run&&A.run.t>=0)?1:0;
+  const setGr=(i,A,v)=>{A.gr=v;if(herd.grey){herd.grey.setX(i,v);herd.grey.needsUpdate=true;}};
   const _e=new THREE.Euler(),_qi=new THREE.Quaternion(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_q0=new THREE.Quaternion(),_qt=new THREE.Quaternion(),_ax=new THREE.Vector3(1,0,0);
   const herd={ready:null,mesh:null,shadow:null,lod:0,model:null,boneTex:null,animals:[],idleHz,idleAcc:0,count:0,visible:true};
   // soft contact shadows (no shadow-map work while the animals move)
@@ -108,6 +113,8 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
     const geo=M.lods[Math.min(1,M.lods.length-1)];
     herd.tint=new THREE.InstancedBufferAttribute(new Float32Array(maxCells*4),4);
     for(const g of M.lods)g.setAttribute('aTint',herd.tint);
+    herd.grey=new THREE.InstancedBufferAttribute(new Float32Array(maxCells),1);
+    for(const g of M.lods)g.setAttribute('aGrey',herd.grey);
     const mesh=new THREE.InstancedMesh(geo,herdMaterial(M.map,tex,nB),maxCells);
     mesh.name='Herd_'+model;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.count=0;mesh.renderOrder=6;
     _m.makeScale(0,0,0);for(let k=0;k<maxCells;k++){mesh.setMatrixAt(k,_m);shadow.setMatrixAt(k,_m);}   // cells of other species stay empty
@@ -247,7 +254,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       if(!herd.mesh)return;const A=rig(i),R=spec||regionOf(value);A.at=at;A.a=1;A.dy=0;A.mark=0;
       _c.set(R.tint||'#ffffff');herd.tint.setXYZW(i,_c.r,_c.g,_c.b,R.tint?1:0);herd.tint.needsUpdate=true;
       if(i+1>herd.mesh.count)herd.mesh.count=shadow.count=i+1;
-      A.sq=A.sqv=A.sqT=0;A.sit=seated&&!!A.act.sit;A.found=false;A.dig=null;A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.roll=0;A.ox=A.oz=0;A.yaw=0;A.hs=HS(A);
+      A.sq=A.sqv=A.sqT=0;A.sit=seated&&!!A.act.sit;A.found=false;A.dig=null;A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.roll=0;A.ox=A.oz=0;A.yaw=0;A.hs=HS(A);setGr(i,A,GT(A));
       for(const k in A.act)if(!/^(blink|wink)/.test(k))A.act[k].stop();A.act[REST(A)].play().setEffectiveWeight(1);A.cur=REST(A);A.busy=0;
       A.hopIn=hop;A.live=true;writeInst(i);A.mixer.update(0);writeRig(i);
     },
@@ -268,7 +275,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
     // excluded = stand up (on) / sit back down (off); instant = no transition (level start, lazy replay)
     stand(i,on,instant=false){const A=herd.animals[i];if(!A||!herd.mesh||!A.act.sit||!seated)return;
       const sit=!on;if(A.sit===sit&&!instant)return;A.sit=sit;if(A.run||A.gone||A.found)return;
-      if(instant){A.hs=HS(A);for(const k in A.act)if(!/^(blink|wink)/.test(k))A.act[k].stop();A.act[REST(A)].play().setEffectiveWeight(1);A.cur=REST(A);A.busy=0;A.live=true;A.mixer.update(0);writeRig(i);writeInst(i);return;}
+      if(instant){A.hs=HS(A);setGr(i,A,GT(A));for(const k in A.act)if(!/^(blink|wink)/.test(k))A.act[k].stop();A.act[REST(A)].play().setEffectiveWeight(1);A.cur=REST(A);A.busy=0;A.live=true;A.mixer.update(0);writeRig(i);writeInst(i);return;}
       if(on)play(A,A.act.stand?'stand':'idle',.08);else play(A,'sit',.22);},
     // found elsewhere: stand up, run to the burrow at world (x,z), fall in, gone. delay = stagger (s)
     runTo(i,x,z,delay=0,instant=false,style=''){const A=herd.animals[i];if(!A||!herd.mesh||!A.at)return;
@@ -303,7 +310,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       let busy=false;
       for(const A of herd.animals){if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;
         if(A.run||A.dig){busy=true;if(A.run)continue;}if(A.gone)continue;
-        if(Math.abs(HS(A)-A.hs)>.002)busy=true;
+        if(Math.abs(HS(A)-A.hs)>.002||Math.abs(GT(A)-(A.gr||0))>.004)busy=true;
         if(A.sqT!==undefined&&(Math.abs(A.sq-A.sqT)>.004||Math.abs(A.sqv)>.03))busy=true;
         if(A.hopIn>0){A.hopIn-=dt;if(A.hopIn<=0){A.hopIn=0;play(A,'hop',.05);}}
         if(A.cheerIn>0){A.cheerIn-=dt;if(A.cheerIn<=0){A.cheerIn=0;play(A,A.sit&&A.act.sitcheer?'sitcheer':'cheer',.1);}}
@@ -319,6 +326,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
         if(A.gone&&!A.run)continue;
         if(A.sqT!==undefined){const dts=Math.min(step,.034);A.sqv+=((A.sqT-A.sq)*260-A.sqv*17)*dts;A.sq+=A.sqv*dts;if(Math.abs(A.sq-A.sqT)<.004&&Math.abs(A.sqv)<.03){A.sq=A.sqT;A.sqv=0;}}
         {const t=HS(A),d=t-A.hs;A.hs=Math.abs(d)<.002?t:A.hs+d*Math.min(1,step*9);}
+        {const t=GT(A),g=A.gr||0;if(Math.abs(t-g)>.004){setGr(i,A,t>g?Math.min(t,g+step/.3):Math.max(t,g-step/.28));}else if(g!==t)setGr(i,A,t);}   // w26: ~.3 s fade
         if(A.dig)digStep(A,step);else if(A.run)runStep(A,step);else if(A.cur===REST(A)&&!A.mark&&A.a>.999){if(!still)wander(A,step);}else settle(A,step);
         A.mixer.update(step);writeRig(i);writeInst(i);}
       return true;
