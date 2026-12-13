@@ -597,7 +597,7 @@ function loseHeart(r,c){
   const p=board.screenOf(r,c),f=document.createElement('div');f.className='sd-float';f.innerHTML=HEART.replace('#ff3b4e','#ff3b4e');f.style.left=p.x+'px';f.style.top=p.y+'px';fx.append(f);setTimeout(()=>f.remove(),1000);
   if(!reduceMotion.matches){stage.classList.remove('is-shake');void stage.offsetWidth;stage.classList.add('is-shake');}
   buzz('wrong');
-  if(S.hearts===0){S.locked=true;renderUndo();setTimeout(showLose,900);}
+  if(S.hearts===0){S.locked=true;renderUndo();loseTO=setTimeout(showLose,900);}
 }
 function wrongAt(r,c){board.wrong(r,c);if(TUBE){sfx('land',2);sfx('squish');}loseHeart(r,c);if(tut.active)tut.ouch();}
 function popAt(r,c,opts){if(S.state[r][c]!=='normal')return false;S.state[r][c]='popped';board.pop(r,c,opts);return true;}
@@ -649,26 +649,39 @@ function swipeCell(r,c,stroke){
 // w23 (Sascha: "anstatt gedrückt halten 2 mal tippen"): a single tap acts at once (a wrong animal stands up for free, a standing one
 // sits back down); a second tap on the same animal within DBL_MS takes the first one back (no undo step, no flicker) and finds it.
 // Only a single tap on the RIGHT animal waits DBL_MS before it costs its heart, so the first half of a double tap never hurts.
-let lastTap=null,tapPt=null;
+let lastTap=null,tapPt=null,tapTs=null,charged=null,loseTO=0;
+// w23: pair the two taps by their EVENT time (e.timeStamp), not by when the busy main thread got to handle them: under load the
+// second tap of a double tap can be handled seconds later, and the pending heart charge of tap 1 must not count then.
+const evGap=(a,b)=>a!=null&&b!=null?b-a:null;
+function refundCharge(r,c,ts){const C=charged;charged=null;if(!C||C.S!==S||C.r!==r||C.c!==c)return false;
+  const d=evGap(C.ts,ts);if(d==null||d<0||d>DBL_MS)return false;
+  if(S.hearts<3){S.hearts++;const h=[...$('hearts').children][S.hearts-1];if(h)h.classList.remove('is-lost');$('hearts').setAttribute('aria-label',`${S.hearts} Herzen`);}
+  if(S.locked&&!S.done&&S.hearts>0){clearTimeout(loseTO);S.locked=false;renderUndo();}
+  return true;}
 function commitTap(){const L=lastTap;lastTap=null;if(L){clearTimeout(L.timer);L.commit?.();}}
 // w23: the dig camera may move between the two taps of a double tap, so the same screen spot can pick a different cell on tap 2.
 // The target is locked to the cell picked on tap 1: tap 2 counts if it picks that cell, or if it lands within ~0.45 cell of tap 1 on screen.
-function doubleTap(r,c,x,y){const L=lastTap;if(!L||!L.dbl||L.S!==S||performance.now()-L.t>DBL_MS)return false;
+function doubleTap(r,c,x,y,ts){const L=lastTap;
+  if((!L||!L.dbl)&&charged){ // tap 1 of a double tap was already charged as a single tap (handled late): take the charge back
+    const C=charged,same=C.r===r&&C.c===c,near=x!=null&&C.x!=null&&Math.hypot(x-C.x,y-C.y)<=Math.max(12,(C.size||0)*.45);
+    if((same||near)&&refundCharge(C.r,C.c,ts)){holdFire(C.r,C.c);return true;}charged=null;}
+  if(!L||!L.dbl||L.S!==S)return false;
+  const dg=evGap(L.ts,ts);if(dg!=null?dg>DBL_MS:performance.now()-L.t>DBL_MS)return false;
   const same=L.r===r&&L.c===c,near=x!=null&&L.x!=null&&Math.hypot(x-L.x,y-L.y)<=Math.max(12,(L.size||0)*.45);
   if(!same&&!near)return false;
   const tr=L.r,tc=L.c;lastTap=null;clearTimeout(L.timer);L.undo?.();holdFire(tr,tc);return true;}
-function tapAt(r,c,stroke=null,pt=null){tapPt=pt;
+function tapAt(r,c,stroke=null,pt=null,ts=null){tapPt=pt;tapTs=ts;
   if(!S||S.locked)return;
-  if(doubleTap(r,c,pt?.x,pt?.y))return 'double';
-  commitTap();
+  if(doubleTap(r,c,pt?.x,pt?.y,ts))return 'double';
+  charged=null;commitTap();
   const st=S.state[r][c],now=performance.now(),S0=S;stroke||={wrong:new Set(),seen:new Set()};
-  if(st==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:false};return 'restore';}
-  if(st==='glow'){lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true};return 'found';}
+  if(st==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);lastTap={ts:tapTs,x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:false};return 'restore';}
+  if(st==='glow'){lastTap={ts:tapTs,x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true};return 'found';}
   if(st!=='normal')return;
   if(isSol(r,c)){const commit=()=>{if(S===S0&&!S.locked&&S.state[r][c]==='normal')swipeCell(r,c,stroke);};
-    lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true,commit,timer:setTimeout(()=>{if(lastTap?.commit===commit)lastTap=null;commit();},DBL_MS)};return 'wait';}
+    lastTap={ts:tapTs,x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true,commit,timer:setTimeout(()=>{if(lastTap?.commit===commit)lastTap=null;const h0=S.hearts;commit();if(S.hearts<h0)charged={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,ts:tapTs,S:S0};},DBL_MS)};return 'wait';}
   swipeCell(r,c,stroke);const step=stroke.step;
-  lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true,undo:()=>{if(S!==S0||S.state[r][c]!=='popped')return;
+  lastTap={ts:tapTs,x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true,undo:()=>{if(S!==S0||S.state[r][c]!=='popped')return;
     if(step&&S.hist[S.hist.length-1]===step)S.hist.pop();S.state[r][c]='normal';board.restore(r,c);renderUndo();tut.changed();}};
   return 'stand';
 }
@@ -693,7 +706,7 @@ function bindInput(){
     const {r,c}=hit;
     g={id:e.pointerId,r,c,x:e.clientX,y:e.clientY,t:e.timeStamp,mode:'pending',last:{r,c},lx:e.clientX,ly:e.clientY,stroke:{wrong:new Set(),seen:new Set([r*S.N+c])}};
     // the second tap of a double tap fires on touch-down already (no waiting for the finger to lift)
-    if(doubleTap(r,c,e.clientX,e.clientY)){g.mode='double';return;}
+    if(doubleTap(r,c,e.clientX,e.clientY,e.timeStamp)){g.mode='double';return;}
     if(S.state[r][c]!=='popped'){board.press(r,c);showRing(r,c);if(TUBE)sfx('squish');}
   });
   host.addEventListener('pointermove',e=>{
@@ -728,7 +741,7 @@ function bindInput(){
     if(g.mode==='pending'&&S&&!S.locked){
       hideRing(false);board.release(g.r,g.c);
       const dt=e.timeStamp-g.t;
-      if(e.type==='pointerup'&&dt<TAP_MS)tapAt(g.r,g.c,g.stroke,{x:g.x,y:g.y});
+      if(e.type==='pointerup'&&dt<TAP_MS)tapAt(g.r,g.c,g.stroke,{x:g.x,y:g.y},g.t);
     }else if(g.mode==='pending'){hideRing(false);board.release(g.r,g.c);}
     g=null;
   };
