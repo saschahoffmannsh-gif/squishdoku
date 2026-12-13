@@ -11,8 +11,8 @@ READY,DIG_END,CROUCH,JUMP,DIVE,WIG,ZIP=.25,1.0,1.18,1.5,1.62,1.95,2.05   # pose 
 # (was .3 s) before the dive. BW maps clip time -> pose time; the new key times are DIG in src/animals.mjs (CROUCH 1.0, JUMP 1.28, LAND 1.77, DIVE 1.89, WIG 2.22, PLOP 2.32).
 BW=[(0.,0.),(1.0,1.0),(1.28,1.18),(1.77,1.5),(2.32,2.05)]
 def warp(t):
-  for (a,b),(c,d) in zip(BW,BW[1:]):
-    if t<=b:return c+(d-c)*(t-a)/(b-a)
+  for (a,b),(c,d) in zip(BW,BW[1:]):   # points are (clip time, pose time)
+    if t<=c:return b+(d-b)*(t-a)/(c-a)
   return BW[-1][1]
 SCOOP=.25   # one L+R cycle; scoop beats (paw at its back-most point, dirt flies) at .3125 + k*.125
 def _sm(a,b,x):
@@ -66,3 +66,23 @@ def _sampled(name,t0,t1,w=lambda t:t):
   n=round((t1-t0)*FPS);clip(name,[(k/FPS,_toM(burrowPose(w(t0+k/FPS)))) for k in range(n+1)],BODY)
 _sampled('burrow',0,BW[-1][0],warp)
 _sampled('leap',DIG_END,ZIP)
+# w24 'hide' (held): the animals in FRONT of the digger duck out of its way - a quick crouch (modest squash, not a pancake), head tucked
+# down, ears flattened back along the head, both paws up over the eyes; after a beat it peeks (head up a little, paws slip down).
+# The game plays it when the dig starts and releases it with the 'hop' clip right before the dive (src/animals.mjs squash()).
+def _hide(t):
+  e=_sm(0,.2,t);pk=_sm(.62,.78,t)               # crouch in, peek
+  P={b:{'rs':0.,'rf':0.,'ru':0.,'l':[0.,0.,0.],'s':[1.,1.,1.]} for b in BODY}
+  def add(b,k,v):P[b][k]+=v
+  sh=math.sin(t*2*math.pi*7)*(1-pk)*e           # tiny shiver
+  add('body','rs',20*e-6*pk);add('spine','rs',14*e-4*pk);add('chest','rs',8*e);add('neck','rs',16*e-12*pk);add('head','rs',26*e-30*pk)
+  add('head','rf',3*sh)
+  for s in 'LR':
+    sg=1 if s=='L' else -1
+    add('arm.'+s,'rs',-95*e+55*pk);add('paw.'+s,'rs',-60*e+35*pk);add('arm.'+s,'rf',sg*6*sh)
+    add('leg.'+s,'rs',-24*e);add('foot.'+s,'rs',-14*e)
+    add('ear.'+s,'rs',-55*e+25*pk);add('ear.'+s,'rf',sg*(-8*e))
+  add('tail','rs',18*e);add('tail2','rs',10*e)
+  sy=1-.24*e+.05*pk;sx=1+.1*e-.02*pk
+  P['root']['s']=[sx,sy,sx];P['root']['l']=[0.,0.,-.0]
+  return P
+clip('hide',[(k/FPS,_toM(_hide(k/FPS))) for k in range(int(1.0*FPS)+1)],BODY)

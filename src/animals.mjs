@@ -184,7 +184,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
   function writeInst(i){
     const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.gone?0:A.a*(1-A.fall),s=at.pitch*SIZE*size*A.hs,lean=LN*(A.lk??1);
     // model origin = body centre (feet at -0.5): stand on the feet, leaning back around them toward the camera
-    const fy=1-.42*(A.sq||0),fx=1+.08*(A.sq||0),h=.5*s*a*fy;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
+    const fy=1-.12*(A.sq||0),fx=1+.03*(A.sq||0),h=.5*s*a*fy;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
     _s.set(s*(.5+.5*a)*fx,s*a*fy,s*(.5+.5*a)*fx);if(a<=0)_s.setScalar(0);if(A.fall>0)_p.y-=A.fall*s*.5;if(A.sink)_p.y-=A.sink*s;
     _e.set(lean,A.yaw-Math.PI/2,A.roll,'XYZ');_qi.setFromEuler(_e);if(A.tw){_qt.setFromAxisAngle(_ax,A.tw);_qi.multiply(_qt);}
     _m.compose(_p,_qi,_s);herd.mesh.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=true;
@@ -282,8 +282,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
     wink(i,side='R'){const A=herd.animals[i],w=A&&A.act['wink'+side];if(!w)return;w.reset().setLoop(THREE.LoopOnce,1);w.clampWhenFinished=false;w.enabled=true;w.setEffectiveWeight(1).play();A.blinking=.95;A.blinkIn=Math.max(A.blinkIn,1.6);A.dbl=false;},
     // w24: duck down / squash flat out of the way (target 1) and pop back up with a hop (target 0); rig clip + a springy scale
     squash(i,on){const A=herd.animals[i];if(!A||!herd.mesh||!A.at)return;if(A.sq===undefined){A.sq=0;A.sqv=0;}A.sqT=on?1:0;A.live=true;
-      const waiting=!A.run||A.run.t<0;   // (an animal already assigned to the burrow but not yet running still squashes)
-      if(!on&&A.sqT===0&&waiting&&!A.dig&&!A.gone&&A.sq>.3&&A.act.hop)play(A,'hop',.05);},   // pop back up with a little hop
+      const waiting=!A.run||A.run.t<0;   // (an animal already assigned to the burrow but not yet running still ducks)
+      if(on){if(waiting&&!A.dig&&!A.gone&&A.act.hide&&A.cur!=='hide')play(A,'hide',.1);}
+      else if(A.cur==='hide'&&waiting&&!A.dig&&!A.gone&&A.act.hop)play(A,'hop',.05);},   // happy hop back up
     // hide a cell's animal (its species changed)
     remove(i){const A=herd.animals[i];if(!A||!herd.mesh)return;A.at=null;A.live=false;_m.makeScale(0,0,0);herd.mesh.setMatrixAt(i,_m);shadow.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true;},
     has(i){return !!(herd.animals[i]&&herd.animals[i].at);},
