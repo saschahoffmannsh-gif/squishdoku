@@ -9,7 +9,7 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-const V='w22';
+const V='w23';
 export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/models/animal-2.glb?v='+V,'animal-3':'src/models/animal-3.glb?v='+V,
   'animal-4':'src/models/animal-4.glb?v='+V,'animal-5':'src/models/animal-5.glb?v='+V};
 // species table: region index g (0-based, the board's region letter) -> model. Boards with up to 5 regions give every region its own
@@ -31,7 +31,7 @@ const IDLE_CLIPS=['idle'];
 const LOOPED=new Set(['cheer','sitcheer','run']);
 // burrow of a found animal: its offset inside the field (pitches); the finder digs it itself, then drops in
 export const HOLE_OFF={x:.22,z:.04};
-// w22 burrow (Sascha: "richtig wühlen und dann reinspringen, nicht nur kleiner werden"; "Skelett anlegen und richtig animieren"):
+// w23 burrow (Sascha: "richtig wühlen und dann reinspringen, nicht nur kleiner werden"; "Skelett anlegen und richtig animieren"):
 // one skeletal clip per species ('burrow', hand-keyed in tools/rig/burrow-clips.py, same times as here):
 // ready (look down, rub paws) → 6 alternating scoops (BEATS: dirt flies, the hole grows) → crouch → jump with a forward flip
 // (the game carries it along the arc to the hole) → headfirst dive (LAND) → only the feet stick out and kick → zip → PLOP.
@@ -203,7 +203,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       A.roll=st==='trip'&&u>.38&&u<.62?-.75*Math.sin((u-.38)/.24*Math.PI):A.roll*Math.exp(-dt*12);
       if(st==='trip'&&u>.5&&u<.62)A.wdY+=Math.sin((u-.5)/.12*Math.PI)*.06;
       if(u>=1){R.ph=lp?6:3;R.t6=R.t;if(lp)play(A,'leap',.07);}}
-    if(R.ph===6){const w=R.t-R.t6,h=st==='flop'?.7:.55,v=sm01((w-LP.TAKEOFF)/((LP.LAND-LP.TAKEOFF)*.85)),f=(rim+(d-rim)*v)/d;   // skeletal leap (w22)
+    if(R.ph===6){const w=R.t-R.t6,h=st==='flop'?.7:.55,v=sm01((w-LP.TAKEOFF)/((LP.LAND-LP.TAKEOFF)*.85)),f=(rim+(d-rim)*v)/d;   // skeletal leap (w23)
       A.ox=R.sx+dx*f;A.oz=R.sz+dz*f;A.roll*=Math.exp(-dt*12);
       const q=c01((w-LP.TAKEOFF)/(LP.LAND-LP.TAKEOFF));A.wdY=4*q*(1-q)*h;A.lk=1-sm01((w-.12)/.25);
       if(w>=LP.LAND){const z=c01((w-LP.LAND)/(LP.DIVE-LP.LAND));A.sink=FEET*z*z;}
@@ -221,7 +221,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
     if(R.ph===5){const z=R.zip!=null?Math.min(1,(R.t-R.zip)/.09):1;if(R.zip!=null)A.sink=.86+(SINK-.86)*z;
       if(z>=1){A.run=null;A.gone=true;A.fall=0;A.wdY=0;A.sink=0;A.roll=0;A.tw=0;herd.onLand?.(A.idx,R.style);}}
   }
-  // w22 burrow: turn toward the hole, the skeletal 'burrow' clip does the digging; here only the jump arc, the lean and the sink
+  // w23 burrow: turn toward the hole, the skeletal 'burrow' clip does the digging; here only the jump arc, the lean and the sink
   function digStep(A,dt){const D=A.dig;D.t+=dt;const t=D.t;
     if(!D.clip){A.wdY=0;if(t<1.0)return;const u=c01((t-1)/.3);A.ox=D.hx*u;A.oz=D.hz*u;A.sink=u*u*SINK;if(u>=1){A.dig=null;A.gone=true;A.sink=0;}return;}   // old GLB without the clip
     const e=sm01(t/.2),u=sm01((t-DIG.CROUCH)/.18);A.yaw=D.y0+(D.yaw-D.y0)*e+(D.face-D.yaw)*u;   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump

@@ -9,11 +9,11 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w22';
-// w22: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
+import {createMeadow} from './meadow3d.mjs?v=w23';
+// w23: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
 const REGION_PASTEL={1:'#5ab8ff',2:'#ff6f7d',3:'#ffe14a',4:'#ffa552',5:'#b58cff',7:'#ff8fd0',8:'#46e0c0',9:'#ffffff'};
-import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w22';
-import {DIG} from './animals.mjs?v=w22';
+import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w23';
+import {DIG} from './animals.mjs?v=w23';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -34,7 +34,7 @@ export function createBoard3D(host){
   // installCleanScreen re-fits the camera from its own ResizeObserver; this one is created after it,
   // so it runs after the re-fit and redraws: the on-demand renderer would otherwise keep showing the
   // old picture while touches already map through the new camera.
-  const refit=new ResizeObserver(()=>{fx.setPointScale(graphics.renderer.domElement.height*.9);requestFrame({shadows:true});});
+  const refit=new ResizeObserver(()=>{fx.setPointScale(graphics.renderer.domElement.height*.9);cam.dirty=true;requestFrame({shadows:true});});
   refit.observe(host);if(host.parentElement?.querySelector(':scope > .board-slot'))refit.observe(host.parentElement.querySelector(':scope > .board-slot'));
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   // lawn density: full on real GPUs; software renderers (SwiftShader/llvmpipe: headless test browsers, devices
@@ -78,10 +78,46 @@ export function createBoard3D(host){
     try{graphics.renderer.compile(scene,camera);graphics.render(0);warmed=true;}catch(e){console.warn('prewarm',e);}
     finally{fx.warm(false);}
   }
-  function clear(){fx.clear();cells=[];requestFrame({shadows:true});}
+  function clear(){cam.on=false;fx.clear();cells=[];requestFrame({shadows:true});}
   const cellAt=(r,c)=>cells[r*N+c];
   const groundOf=cl=>{const p=cellPos(cl.r,cl.c);return {x:p.x,y:meadow.groundAt(p.x,p.z)+.03,z:p.z,pitch};};
 
+  // ---------- w23 camera push-in during the dig (Sascha) ----------
+  // The camera eases ~32% closer to the hole and ~11° lower, holds through the scoops and the dive, then eases back while the
+  // neighbours run in. It is a pure view transform of the fitted camera (position, orientation, projection offset), recomputed from
+  // the fitted base every frame, so picking (which uses the camera) always matches the picture. Skipped for reduced motion.
+  const reduceMQ=matchMedia('(prefers-reduced-motion: reduce)');
+  const cam={on:false,t0:0,hole:new THREE.Vector3(),base:null,applied:null,dirty:false,k:0};
+  const PUSH=.32,TILT=11*Math.PI/180,IN=.6,OUT0=2.75,OUT1=3.75;
+  const _cv=new THREE.Vector3(),_cq=new THREE.Quaternion(),_cd=new THREE.Vector3(),_cl=new THREE.Vector3();
+  const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+  function camStart(at){if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
+  function camAmount(t){return t<IN?easeIO(t/IN):t<OUT0?1:t<OUT1?1-easeIO((t-OUT0)/(OUT1-OUT0)):0;}
+  function camRestore(){if(cam.applied&&camera.position.equals(cam.applied.p)){camera.position.copy(cam.base.p);camera.quaternion.copy(cam.base.q);
+      camera.projectionMatrix.copy(cam.base.pm);camera.projectionMatrixInverse.copy(cam.base.pmi);}cam.applied=null;cam.k=0;}
+  const _m4=new THREE.Matrix4(),_one=new THREE.Vector3(1,1,1),_pa=new THREE.Vector3(),_pb=new THREE.Vector3();
+  function camStep(){
+    if(!cam.on){if(cam.applied)camRestore();return false;}
+    // a refit (resize) since the last frame replaced the camera: that is the new base
+    if(!cam.applied||!camera.position.equals(cam.applied.p)||cam.dirty){cam.base={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()};cam.dirty=false;}
+    else camRestore();
+    const t=clock-cam.t0,k=camAmount(t);
+    if(t>=OUT1){cam.on=false;cam.applied=null;cam.k=0;return true;}
+    cam.k=k;if(k<=0){cam.applied=null;return true;}
+    const B=cam.base;
+    _cv.copy(B.p).sub(cam.hole).multiplyScalar(1-PUSH*k);          // closer
+    const horiz=Math.hypot(_cv.x,_cv.z),len=_cv.length();
+    if(horiz>1e-4){const el2=Math.atan2(_cv.y,horiz)-TILT*k,f=Math.cos(el2)*len/horiz;_cv.x*=f;_cv.z*=f;_cv.y=Math.sin(el2)*len;}   // lower angle
+    camera.position.copy(cam.hole).add(_cv);camera.quaternion.copy(B.q);camera.updateMatrixWorld();
+    // keep the hole at its original screen spot: offset the projection by the difference
+    _m4.compose(B.p,B.q,_one).invert();
+    _pb.copy(cam.hole).applyMatrix4(_m4).applyMatrix4(B.pm);
+    _pa.copy(cam.hole).project(camera);
+    camera.projectionMatrix.copy(B.pm);camera.projectionMatrix.elements[8]-=_pb.x*(1-.7*k)-_pa.x;camera.projectionMatrix.elements[9]-=_pb.y*(1-.7*k)-_pa.y;   // ndc shifts by -elements[8]; hole drifts 70% toward screen middle   // ndc shifts by -elements[8]
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    cam.applied={p:camera.position.clone()};
+    return true;
+  }
   // ---------- picking / projection ----------
   // The canvas rect is read fresh on every call (no cached rect), so rules bar folding, the tutorial
   // bubble or an iOS viewport change can never shift the touch mapping.
@@ -170,7 +206,7 @@ export function createBoard3D(host){
       squashSequence(cl,false,()=>{setScale(cl,1,1);});
       const t0=clock;cl.redJob={t0};requestFrame();
     },
-    // exclude (tap / swipe / found elsewhere) – played the other way round (w22): every animal sits; an excluded one
+    // exclude (tap / swipe / found elsewhere) – played the other way round (w23): every animal sits; an excluded one
     // STANDS UP. The grass dims a little; no ×, the animal stays.
     pop(r,c){
       const cl=cellAt(r,c);if(cl.state==='popped')return false;
@@ -191,7 +227,7 @@ export function createBoard3D(host){
         if(cl.state==='popping'){cl.anim=null;cl.state='normal';setScale(cl,1,1);}
         const wasPopped=cl.state==='popped';
         cl.state='popped';cl.gone=h.i;cl.gold=0;cl.mark=0;cl.x=0;
-        // w22: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
+        // w23: they set off while the finder waves goodbye; every run-in gets a little personality (deterministic per field)
         const hsh=((rr*73856093)^(cc*19349663)^(r*83492791)^(c*2654435761))>>>0,
           last=order.every(o=>{const q=cellAt(o[0],o[1]);return !q||q===cl||q.gone!==false;});
         const style=last?'ear':hsh%7===0||hsh%7===3?'flop':hsh%5===1?'trip':'';
@@ -231,7 +267,7 @@ export function createBoard3D(host){
       fx.stand(cl.i,false);
       const d0=cl.dim,x0=cl.x;animate(cl,.36,t=>{cl.dim=d0*(1-ease(t));cl.x=x0*(1-Math.min(1,t*2.5));cl.occ=1;setScale(cl,1,1+.25*Math.sin(t*Math.PI));},()=>{cl.dim=0;cl.x=0;cl.occ=1;setScale(cl,1,1);wobble(cl,.5);});
     },
-    // find (w22): no golden glow. The animal digs its burrow with the skeletal 'burrow' clip (animals.mjs DIG): at every scoop dirt
+    // find (w23): no golden glow. The animal digs its burrow with the skeletal 'burrow' clip (animals.mjs DIG): at every scoop dirt
     // clods arc over its shoulder and bounce, the hole grows a step (+ a little pop); it dives in head first (dust), the feet kick,
     // PLOPP. The cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
     glow(r,c,on){
@@ -243,6 +279,7 @@ export function createBoard3D(host){
         // one clod flies in a big comic arc and bonks a neighbour on the head (it ducks + wobbles)
         const nb=[[-1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,0],[1,-1],[1,1]].map(([a,b])=>cellAt(r+a,c+b)).filter(q=>q&&q.r>=0&&q.r<N&&Math.abs(q.c-c)<=1&&q.gone===false&&q.state!=='glow');
         const victim=nb.length?nb[(r*7+c*3)%nb.length]:null;
+        camStart(cl.at);
         animate(cl,T,t=>{const x=t*T;cl.mark=m0+(hole(x)-m0)*step(x/.12);fx.marked(cl.i,Math.max(.001,cl.mark),cl.at);
           while(beat<B.length&&x>=B[beat]){fx.scoop(cl.at,beat);fx.bump(cl.i,.32);beat++;}
           if(!flung&&x>=B[3]&&victim){flung=true;const a=victim.at,hp=a.pitch*.62,o=fx.holeOf(cl.at);
@@ -281,6 +318,7 @@ export function createBoard3D(host){
         if(live(cl)){stepSpring(cl,dt);touched=true;}
         if(touched){write(cl);active=true;shadowMove=true;}
       }
+      if(cam.on||cam.applied){if(camStep()){dirty=true;shadowMove=true;}}
       graphics.quality?.update?.(wall,now/1000,!active,renderedLast);
       if(active)dirty=true;
       if(shadowMove)requestFrame({shadows:true}); // occupants and cages cast the only moving shadows
