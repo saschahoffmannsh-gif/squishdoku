@@ -1,12 +1,19 @@
 # SquishDoku w22 burrow clips, exec'd by animal-rig.py after the shared clips (uses its BODY, clip(), A, SIDE/FWD/UP).
 # Hand-keyed as functions of time and sampled on every frame (30 fps), so arcs, overlap and follow-through come out exactly.
-#   burrow (2.05 s): ready (look down, rub paws, bottom wiggle) -> dig: 6 alternating scoops, body rocks, head bobs,
+#   burrow (2.32 s, w24 timeline): ready (look down, rub paws, bottom wiggle) -> dig: 6 alternating scoops, body rocks, head bobs,
 #                    ears + tail follow through -> crouch (anticipation squash) -> jump: stretch, tuck, forward flip about the
 #                    body centre -> headfirst dive pose (arms ahead, stretched) -> feet stick out and kick -> zip (legs together).
 #   leap   (1.05 s): the same from the crouch on (neighbours that ran to the rim).
 # The game (src/animals.mjs, DIG table) moves the animal along the jump arc to the hole and sinks it; the clip never translates.
 # Keep these times in sync with DIG in src/animals.mjs.
-READY,DIG_END,CROUCH,JUMP,DIVE,WIG,ZIP=.25,1.0,1.18,1.5,1.62,1.95,2.05
+READY,DIG_END,CROUCH,JUMP,DIVE,WIG,ZIP=.25,1.0,1.18,1.5,1.62,1.95,2.05   # pose times of burrowPose() (the 'leap' clip plays them as they are)
+# w24: the finder's own 'burrow' clip plays on a stretched timeline: a longer crouch (anticipation), then a ~.5 s hang time in the air
+# (was .3 s) before the dive. BW maps clip time -> pose time; the new key times are DIG in src/animals.mjs (CROUCH 1.0, JUMP 1.28, LAND 1.77, DIVE 1.89, WIG 2.22, PLOP 2.32).
+BW=[(0.,0.),(1.0,1.0),(1.28,1.18),(1.77,1.5),(2.32,2.05)]
+def warp(t):
+  for (a,b),(c,d) in zip(BW,BW[1:]):
+    if t<=b:return c+(d-c)*(t-a)/(b-a)
+  return BW[-1][1]
 SCOOP=.25   # one L+R cycle; scoop beats (paw at its back-most point, dirt flies) at .3125 + k*.125
 def _sm(a,b,x):
   t=min(1.,max(0.,(x-a)/(b-a)));return t*t*(3-2*t)
@@ -55,7 +62,7 @@ def burrowPose(t):
   return P
 def _toM(P):
   return {b:{'r':[(SIDE,v['rs']),(FWD,v['rf']),(UP,v['ru'])],'l':tuple(v['l']),'s':tuple(v['s'])} for b,v in P.items()}
-def _sampled(name,t0,t1):
-  n=round((t1-t0)*FPS);clip(name,[(k/FPS,_toM(burrowPose(t0+k/FPS))) for k in range(n+1)],BODY)
-_sampled('burrow',0,ZIP)
+def _sampled(name,t0,t1,w=lambda t:t):
+  n=round((t1-t0)*FPS);clip(name,[(k/FPS,_toM(burrowPose(w(t0+k/FPS)))) for k in range(n+1)],BODY)
+_sampled('burrow',0,BW[-1][0],warp)
 _sampled('leap',DIG_END,ZIP)

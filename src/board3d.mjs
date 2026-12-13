@@ -88,7 +88,7 @@ export function createBoard3D(host){
   // the fitted base every frame, so picking (which uses the camera) always matches the picture. Skipped for reduced motion.
   const reduceMQ=matchMedia('(prefers-reduced-motion: reduce)');
   const cam={on:false,t0:0,hole:new THREE.Vector3(),base:null,applied:null,dirty:false,k:0};
-  const PUSH=.55,TILT=17*Math.PI/180,IN=.6,OUT0=2.75,OUT1=3.75,CEN_X=1,CEN_Y=.9,Y_AIM=.08;   // w24: ~2.2x closer, 17° lower, the digger's cell centred (x clamped to the board edge)
+  const PUSH=.55,TILT=17*Math.PI/180,IN=.6,OUT0=2.9,OUT1=3.9,CEN_X=1,CEN_Y=1,Y_AIM=-.28;   // w24: ~2.2x closer, 17° lower, the digger's cell centred (x clamped to the board edge)
   const _cv=new THREE.Vector3(),_cq=new THREE.Quaternion(),_cd=new THREE.Vector3(),_cl=new THREE.Vector3();
   const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
   function camStart(at){{const bp=cam.applied&&cam.base?cam.base.p:camera.position;VIEW.x=bp.x;VIEW.z=bp.z;}if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}

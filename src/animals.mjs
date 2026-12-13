@@ -38,12 +38,13 @@ export const VIEW={x:0,z:99};
 // ready (look down, rub paws) → 6 alternating scoops (BEATS: dirt flies, the hole grows) → crouch → jump with a forward flip
 // (the game carries it along the arc to the hole) → headfirst dive (LAND) → only the feet stick out and kick → zip → PLOP.
 // The animal never scales down: the opaque lawn + the dark pit hide whatever is below the ground.
-export const DIG={READY:.25,BEATS:[.3125,.4375,.5625,.6875,.8125,.9375],CROUCH:1.0,JUMP:1.18,TAKEOFF:1.21,LAND:1.5,DIVE:1.62,WIG:1.95,PLOP:2.05};
+// w24: longer anticipation (crouch 1.0-1.28) and ~.45 s of hang time (TAKEOFF 1.33 -> LAND 1.77) at ~1.5 cells high
+export const DIG={READY:.25,BEATS:[.3125,.4375,.5625,.6875,.8125,.9375],CROUCH:1.0,JUMP:1.28,TAKEOFF:1.33,LAND:1.77,DIVE:1.89,WIG:2.22,PLOP:2.32};
 export const DIG_PLOP=DIG.PLOP;
 const SINK=1.18;   // fully under ground (model heights); the opaque lawn hides what is below it
 const FEET=.62,GONE=2.1;   // upside down after the dive: sunk so far that only the feet stick out / fully under
 // leap of a runner (the 'leap' clip = burrow from CROUCH on): local times
-const LP={TAKEOFF:DIG.TAKEOFF-DIG.CROUCH,LAND:DIG.LAND-DIG.CROUCH,DIVE:DIG.DIVE-DIG.CROUCH,WIG:DIG.WIG-DIG.CROUCH,END:DIG.PLOP-DIG.CROUCH};
+const LP={TAKEOFF:.21,LAND:.5,DIVE:.62,WIG:.95,END:1.05};   // the runners' 'leap' clip keeps the w23 pose times (from its crouch on)
 const c01=x=>x<0?0:x>1?1:x,sm01=x=>{x=c01(x);return x*x*(3-2*x);};
 
 let rs=24681;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
@@ -227,10 +228,10 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
   function digStep(A,dt){const D=A.dig;D.t+=dt;const t=D.t;
     if(!D.clip){A.wdY=0;if(t<1.0)return;const u=c01((t-1)/.3);A.ox=D.hx*u;A.oz=D.hz*u;A.sink=u*u*SINK;if(u>=1){A.dig=null;A.gone=true;A.sink=0;}return;}   // old GLB without the clip
     const e=sm01(t/.2),u=sm01((t-DIG.CROUCH)/.18);A.yaw=D.y0+(D.yaw-D.y0)*e+(D.face-D.yaw)*u;   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump
-    A.lk=t<DIG.JUMP?1-.45*e:.55*(1-sm01((t-DIG.JUMP)/.2));
+    A.lk=t<DIG.JUMP?1-.45*e:.55*(1-sm01((t-DIG.JUMP)/.3));
     const v=sm01((t-DIG.TAKEOFF)/((DIG.LAND-DIG.TAKEOFF)*.85)),q=c01((t-DIG.TAKEOFF)/(DIG.LAND-DIG.TAKEOFF));
-    const bk=-.32*sm01((t-DIG.CROUCH)/.16)*(1-v);   // backs up a little step in the crouch (a run-up), then the leap carries it over the hole
-    A.ox=D.hx*(v+bk);A.oz=D.hz*(v+bk);A.wdY=4*q*(1-q)*1.15;A.roll*=Math.exp(-dt*10);
+    const bk=-.42*sm01((t-DIG.CROUCH)/.2)*(1-v);   // backs up a little step in the crouch (a run-up), then the leap carries it over the hole
+    A.ox=D.hx*(v+bk);A.oz=D.hz*(v+bk);A.wdY=4*q*(1-q)*1.5;A.roll*=Math.exp(-dt*10);
     if(t<DIG.LAND){A.sink=0;return;}
     if(t<DIG.DIVE){const z=c01((t-DIG.LAND)/(DIG.DIVE-DIG.LAND));A.sink=FEET*z*z;return;}
     if(t<DIG.WIG){A.sink=FEET+Math.sin((t-DIG.DIVE)*40)*.012;return;}
