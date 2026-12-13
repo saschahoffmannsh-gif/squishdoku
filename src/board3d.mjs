@@ -91,7 +91,8 @@ export function createBoard3D(host){
   const PUSH=.55,TILT=17*Math.PI/180,IN=.6,OUT0=2.9,OUT1=3.9,CEN_X=1,CEN_Y=1,Y_AIM=-.28;   // w24: ~2.2x closer, 17° lower, the digger's cell centred (x clamped to the board edge)
   const _cv=new THREE.Vector3(),_cq=new THREE.Quaternion(),_cd=new THREE.Vector3(),_cl=new THREE.Vector3();
   const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
-  function camStart(at){{const bp=cam.applied&&cam.base?cam.base.p:camera.position;VIEW.x=bp.x;VIEW.z=bp.z;}if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
+  function camStart(at){{const bp=cam.applied&&cam.base?cam.base.p:camera.position;VIEW.x=bp.x;VIEW.z=bp.z;}if(reduceMQ.matches)return;{const tb=document.getElementById('tut-bubble');if(tb&&!tb.hidden&&tb.getBoundingClientRect().height>0)return;}   // w24: no push-in during the guided missions: the zoomed board would cover the tutorial bubble (SE)
+    const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
   function camAmount(t){return t<IN?easeIO(t/IN):t<OUT0?1:t<OUT1?1-easeIO((t-OUT0)/(OUT1-OUT0)):0;}
   function camReapply(){if(cam.applied&&cam.pushed){const P2=cam.pushed;camera.position.copy(P2.p);camera.quaternion.copy(P2.q);camera.projectionMatrix.copy(P2.pm);camera.projectionMatrixInverse.copy(P2.pmi);camera.updateMatrixWorld();}}
   function camRestore(){if(cam.applied)cam.pushed={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()};
@@ -149,14 +150,19 @@ export function createBoard3D(host){
     return {x:rc.left+(v.x+1)/2*rc.width,y:rc.top+(1-v.y)/2*rc.height,size:Math.abs(v2.x-v.x)/2*rc.width};
   }
   // screen rect of the chrome frame (outer edge) for the CSS glass plate under the canvas
-  function frameRect(){const back=cam.applied&&camera.position.equals(cam.applied.p);if(back)camRestore();const R=frameRectRaw();if(back)camReapply();return R;}
+  // w24: rects always describe the UN-pushed board (tutorial bubble, layout): evaluate on the base camera, then put the pushed pose back exactly
+  function onBase(fn){if(!(cam.applied&&cam.base))return fn();
+    const sv={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()},B=cam.base;
+    camera.position.copy(B.p);camera.quaternion.copy(B.q);camera.projectionMatrix.copy(B.pm);camera.projectionMatrixInverse.copy(B.pmi);camera.updateMatrixWorld();
+    try{return fn();}finally{camera.position.copy(sv.p);camera.quaternion.copy(sv.q);camera.projectionMatrix.copy(sv.pm);camera.projectionMatrixInverse.copy(sv.pmi);camera.updateMatrixWorld();}}
+  function frameRect(){return onBase(frameRectRaw);}
   function frameRectRaw(){
     const H=2*P.board.pitch+P.board.cavityHalf+.28+.12,rc=graphics.renderer.domElement.getBoundingClientRect();
     const pts=[[-H,-H],[H,-H],[-H,H],[H,H]].map(([x,z])=>{const v=new THREE.Vector3(x,P.board.top,z).project(camera);return [rc.left+(v.x+1)/2*rc.width,rc.top+(1-v.y)/2*rc.height];});
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),l=Math.min(...xs),t=Math.min(...ys);
     return {left:l,top:t,width:Math.max(...xs)-l,height:Math.max(...ys)-t};
   }
-  function boardRect(){const back=cam.applied&&camera.position.equals(cam.applied.p);if(back)camRestore();const R=boardRectRaw();if(back)camReapply();return R;}
+  function boardRect(){return onBase(boardRectRaw);}
   function boardRectRaw(){const a=screenOf(0,0),b=screenOf(N-1,N-1);const h=a.size*.6;return {left:a.x-h,top:a.y-h,width:b.x-a.x+2*h,height:b.y-a.y+2*h};}
 
   // ---------- field motion ----------
