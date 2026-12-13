@@ -9,11 +9,11 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w24';
+import {createMeadow} from './meadow3d.mjs?v=w25';
 // w23: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
 const REGION_PASTEL={1:'#5ab8ff',2:'#ff6f7d',3:'#ffe14a',4:'#ffa552',5:'#b58cff',7:'#ff8fd0',8:'#46e0c0',9:'#ffffff'};
-import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w24';
-import {DIG,VIEW} from './animals.mjs?v=w24';
+import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w25';
+import {DIG,VIEW} from './animals.mjs?v=w25';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -247,7 +247,7 @@ export function createBoard3D(host){
         const hsh=((rr*73856093)^(cc*19349663)^(r*83492791)^(c*2654435761))>>>0,
           last=order.every(o=>{const q=cellAt(o[0],o[1]);return !q||q===cl||q.gone!==false;});
         const style=last?'ear':hsh%7===0||hsh%7===3?'flop':hsh%5===1?'trip':'';
-        fx.runTo(cl.i,h.at,DIG.DIVE+.05+k++*.07,false,style,h.i);   // they set off once the finder is in
+        fx.runTo(cl.i,h.at,DIG.PLOP+.35+k++*.07,false,style,h.i);   // w25: neighbours set off a beat after the PLOPP, so the dive and kicking feet stay clear   // they set off once the finder is in
         if(!wasPopped){const d0=cl.dim;animate(cl,.5,t=>{cl.dim=d0+(EX_DIM-d0)*ease(t);},()=>{cl.dim=EX_DIM;});}
       }
       requestFrame();
@@ -291,7 +291,7 @@ export function createBoard3D(host){
       if(on){cl.state='glow';let beat=0,flung=false,landed=false,kick=0,plopped=false,ducked=false,upped=false;
         // w24: the animals in FRONT of the digger (row below, three columns) duck flat so the hole and the jump stay visible, then pop back up
         let front=[];
-        const B=DIG.BEATS,T=DIG.PLOP+.4,step=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+        const B=DIG.BEATS,T=DIG.PLOP+.75,step=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
         // hole size: a scratch while it gets ready, a step per scoop, wide open for the dive, then it settles
         const hole=x=>{let a=.22*step(x/DIG.READY);for(const b of B)a+=.13*step((x-b+.02)/.09);return a+.28*step((x-DIG.LAND+.08)/.08)-.28*step((x-DIG.WIG)/.4);};
         // one clod flies in a big comic arc and bonks a neighbour on the head (it ducks + wobbles)
@@ -300,7 +300,8 @@ export function createBoard3D(host){
         camStart(cl.at);
         animate(cl,T,t=>{const x=t*T;if(!ducked&&x>=.05){ducked=true;   // (the neighbours were already assigned to this hole by now: gone===cl.i)
             front=[-1,0,1].map(dc=>cellAt(r+1,c+dc)).filter(q=>q&&q.r===r+1&&Math.abs(q.c-c)<=1&&(q.gone===false||q.gone===cl.i));cl.front=front;for(const q of front)fx.herd.squash(q.i,true);}
-          if(!upped&&x>=DIG.DIVE-.1){upped=true;for(const q of front)fx.herd.squash(q.i,false);}
+          if(!upped&&x>=DIG.PLOP+.35){upped=true;   // w25: front row pops back a beat after the PLOPP
+          for(const q of front)fx.herd.squash(q.i,false);}
           cl.mark=m0+(hole(x)-m0)*step(x/.12);fx.marked(cl.i,Math.max(.001,cl.mark),cl.at);
           while(beat<B.length&&x>=B[beat]){fx.scoop(cl.at,beat);fx.bump(cl.i,.32);beat++;}
           if(!flung&&x>=B[3]&&victim){flung=true;const a=victim.at,hp=a.pitch*.62,o=fx.holeOf(cl.at);

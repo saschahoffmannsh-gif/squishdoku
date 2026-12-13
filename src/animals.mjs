@@ -9,7 +9,7 @@
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
 import {GLTFLoader} from '../vendor/three-addons/GLTFLoader.js?v=r180';
 
-const V='w24';
+const V='w25';
 export const MODELS={'animal-1':'src/models/animal-1.glb?v='+V,'animal-2':'src/models/animal-2.glb?v='+V,'animal-3':'src/models/animal-3.glb?v='+V,
   'animal-4':'src/models/animal-4.glb?v='+V,'animal-5':'src/models/animal-5.glb?v='+V};
 // species table: region index g (0-based, the board's region letter) -> model. Boards with up to 5 regions give every region its own
@@ -227,7 +227,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
   // w23 burrow: turn toward the hole, the skeletal 'burrow' clip does the digging; here only the jump arc, the lean and the sink
   function digStep(A,dt){const D=A.dig;D.t+=dt;const t=D.t;
     if(!D.clip){A.wdY=0;if(t<1.0)return;const u=c01((t-1)/.3);A.ox=D.hx*u;A.oz=D.hz*u;A.sink=u*u*SINK;if(u>=1){A.dig=null;A.gone=true;A.sink=0;}return;}   // old GLB without the clip
-    const e=sm01(t/.2),u=sm01((t-DIG.CROUCH)/.18);A.yaw=D.y0+(D.yaw-D.y0)*e+(D.face-D.yaw)*u;   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump
+    const e=sm01(t/.2),u=sm01((t-DIG.CROUCH)/.18);A.yaw=D.y0+(D.yaw-D.y0)*e+Math.PI/2*sm01((t-DIG.TAKEOFF-.04)/(DIG.DIVE-DIG.TAKEOFF-.04));   // w25: faces the camera (3/4) through the crouch; during the flip it turns 90° so the leap and dive read side-on (the forward flip shows the back if it keeps facing the camera). was: back to the camera for the dive. base:: stays facing the camera (3/4 front) through crouch, leap and dive, so the dive and kicking feet read from the front
     A.lk=t<DIG.JUMP?1-.45*e:.55*(1-sm01((t-DIG.JUMP)/.3));
     const v=sm01((t-DIG.TAKEOFF)/((DIG.LAND-DIG.TAKEOFF)*.85)),q=c01((t-DIG.TAKEOFF)/(DIG.LAND-DIG.TAKEOFF));
     const bk=-.42*sm01((t-DIG.CROUCH)/.2)*(1-v);   // backs up a little step in the crouch (a run-up), then the leap carries it over the hole
