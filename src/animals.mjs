@@ -224,7 +224,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
   // w22 burrow: turn toward the hole, the skeletal 'burrow' clip does the digging; here only the jump arc, the lean and the sink
   function digStep(A,dt){const D=A.dig;D.t+=dt;const t=D.t;
     if(!D.clip){A.wdY=0;if(t<1.0)return;const u=c01((t-1)/.3);A.ox=D.hx*u;A.oz=D.hz*u;A.sink=u*u*SINK;if(u>=1){A.dig=null;A.gone=true;A.sink=0;}return;}   // old GLB without the clip
-    const e=sm01(t/.2);A.yaw=D.y0+(D.yaw-D.y0)*e;
+    const e=sm01(t/.2),u=sm01((t-DIG.CROUCH)/.18);A.yaw=D.y0+(D.yaw-D.y0)*e+(D.face-D.yaw)*u;   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump   // dig seen from a 3/4 view (paws visible), then turn fully to the hole for the jump
     A.lk=t<DIG.JUMP?1-.45*e:.55*(1-sm01((t-DIG.JUMP)/.2));
     const v=sm01((t-DIG.TAKEOFF)/((DIG.LAND-DIG.TAKEOFF)*.85)),q=c01((t-DIG.TAKEOFF)/(DIG.LAND-DIG.TAKEOFF));
     const bk=-.32*sm01((t-DIG.CROUCH)/.16)*(1-v);   // backs up a little step in the crouch (a run-up), then the leap carries it over the hole
@@ -257,7 +257,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       // found: the animal digs its burrow (dig clip), then drops into it and is gone; un-find brings it back
       if(A.mark<=0&&a>0){A.found=true;A.gone=false;A.fall=0;
         if(instant){A.dig=null;A.gone=true;A.sink=0;A.tw=0;writeInst(i);}
-        else{const hx=HOLE_OFF.x,hz=HOLE_OFF.z;A.dig={t:0,clip:!!A.act.burrow,hx,hz,y0:A.yaw,yaw:Math.atan2(-hz,hx)+Math.PI/2};A.ox=A.oz=0;A.roll=0;
+        else{const hx=HOLE_OFF.x,hz=HOLE_OFF.z;A.dig={t:0,clip:!!A.act.burrow,hx,hz,y0:A.yaw,yaw:(Math.atan2(-hz,hx)+Math.PI/2)*.3,face:Math.atan2(-hz,hx)+Math.PI/2};A.ox=A.oz=0;A.roll=0;
           play(A,A.act.burrow?'burrow':A.act.dig?'dig':REST(A),.12);}}
       else if(A.mark>0&&a<=0&&A.found){A.found=false;A.dig=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.ox=A.oz=0;A.yaw=0;play(A,REST(A),.2);writeInst(i);}
       A.mark=a;},

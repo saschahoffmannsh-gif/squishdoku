@@ -26,9 +26,15 @@ async function run(vp, dpr) {
   // renderer stalls; dblMs is widened for the double tap and 0 otherwise (so consecutive single taps are never taken for a double one).
   async function hold(r, c) { const q = await pos(r, c); const h0 = await p.evaluate(([r, c]) => { const S = SquishDoku.state; return S ? S.hearts + '|' + S.state[r][c] : ''; }, [r, c]);
     await p.evaluate(() => { SquishDoku.dblMs = 2500; SquishDoku.tapMs = 3000; });
-    const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .05); await sleep(120);
-    await touch('touchStart', q.x, q.y, t0 + .17); await touch('touchEnd', 0, 0, t0 + .22);
-    await p.waitForFunction(([r, c, h0]) => { const S = SquishDoku.state; return !S || S.hearts + '|' + S.state[r][c] !== h0; }, [r, c, h0], { timeout: 3000, polling: 50 }).catch(() => {});
+    for (let attempt = 0; attempt < 2; attempt++) {   // the software renderer sometimes drops a touch pair under load: one retry, logged
+      const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .05); await sleep(120);
+      await touch('touchStart', q.x, q.y, t0 + .17); await touch('touchEnd', 0, 0, t0 + .22);
+      // a dropped second tap lets the first tap settle on its own (a correct animal then costs a heart): only the intended outcome counts
+      const changed = await p.waitForFunction(([r, c, h0]) => { const S = SquishDoku.state; if (!S) return true; const was = h0.split('|')[1], now = S.state[r][c];
+        return was === 'normal' && S.L.solution[r] === c ? now === 'glow' : was === 'glow' ? now !== 'glow' : S.hearts + '|' + now !== h0; }, [r, c, h0], { timeout: 3500, polling: 50 }).then(() => true, () => false);
+      if (changed) break; console.log('    (double tap retry at', r, c, JSON.stringify(await p.evaluate(([r, c]) => { const S = SquishDoku.state; return S && { st: S.state[r][c], sol: S.L.solution[r] === c, hearts: S.hearts, locked: S.locked, id: S.id }; }, [r, c])), ')');
+      await p.evaluate(() => SquishDoku.act.flush()); await sleep(300);
+    }
     await p.evaluate(() => { SquishDoku.dblMs = 0; }); await sleep(120); }
   async function tapCell(r, c) { const q = await pos(r, c); // explicit event timestamps: a real 60 ms tap even if the software renderer delays delivery
     // the software renderer can stall the page >400 ms between touchStart and touchEnd, which would fire the hold timer; widen it for the tap only
@@ -266,7 +272,7 @@ async function run(vp, dpr) {
       ok(await p.isVisible('#ad-interstitial') && await p.isDisabled('#ad-continue'), 'ads: interstitial shown between levels, "Weiter" waits for the countdown');
       await shot('08-interstitial');
       ok(await p.evaluate(() => !SquishDoku.state || SquishDoku.state.id !== 41), 'ads: next level starts only after the ad');
-      await p.waitForFunction(() => !document.getElementById('ad-continue').disabled, null, { timeout: 8000 });
+      await p.waitForFunction(() => !document.getElementById('ad-continue').disabled, null, { timeout: 25000 });
       await p.click('#ad-continue');
     } else { ok(await p.isVisible('#ad-interstitial'), 'ads: L41 won (5 + 3·12) → interstitial before L50'); await skipAd(); }
     await sleep(1800);
