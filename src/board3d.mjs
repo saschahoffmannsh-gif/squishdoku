@@ -9,11 +9,11 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w25';
+import {createMeadow} from './meadow3d.mjs?v=w26';
 // w23: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
 const REGION_PASTEL={1:'#5ab8ff',2:'#ff6f7d',3:'#ffe14a',4:'#ffa552',5:'#b58cff',7:'#ff8fd0',8:'#46e0c0',9:'#ffffff'};
-import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w25';
-import {DIG,VIEW} from './animals.mjs?v=w25';
+import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w26';
+import {DIG,VIEW} from './animals.mjs?v=w26';
 
 const P=PARAMETERS;
 let lightingApplied=false;
