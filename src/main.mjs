@@ -616,7 +616,7 @@ function burrowSet(r,c){
 function findAt(r,c){
   const ran=burrowSet(r,c),auto=ran.filter(([rr,cc])=>S.state[rr][cc]==='normal');
   for(const [rr,cc] of auto)S.state[rr][cc]='popped';
-  S.state[r][c]='glow';S.glow++;S.digUntil=performance.now()+Math.min(4600,3300+60*ran.length);board.glow(r,c,true);board.burrow(r,c,ran);   // w23: dig, dive, feet, PLOPP, then the run-ins
+  S.state[r][c]='glow';S.glow++;S.digUntil=performance.now()+Math.min(6600,5400+60*ran.length);board.glow(r,c,true);board.burrow(r,c,ran);   // w26: dig, dive, feet, PLOPP (2.3 s), then the run-ins (set off at +.35 s, ~28% slower than w25) and their leap: the last one is in by ~5.7 s
   return (S.burrow||={})[r*S.N+c]={ran,auto};
 }
 function unfindAt(r,c){

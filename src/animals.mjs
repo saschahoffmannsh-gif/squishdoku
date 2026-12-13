@@ -199,9 +199,9 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
     _m.compose(_p,_q0,_s);shadow.setMatrixAt(i,_m);shadow.instanceMatrix.needsUpdate=true;
   }
   // run-into-the-burrow: (sitting: stand up) → run to the hole's rim → crouch, jump with a flip, headfirst in ('leap' clip) → gone
-  const UP=.3,SPEED=2.6,FALL=.28;
+  const UP=.3,SLOW=1.28,SPEED=2.6/SLOW,FALL=.28;   // w26: the run-in is ~28% slower (SLOW)
   function runStep(A,dt){const R=A.run;R.t+=dt;if(R.t<0)return;
-    const lp=!!A.act.leap,dx=R.tx-R.sx,dz=R.tz-R.sz,d=Math.hypot(dx,dz)||1e-3,up=R.wasSit?UP:.06,rim=Math.max(0,d-(lp?.34:.12)),dur=Math.max(.22,Math.min(.8,rim/SPEED));   // far runners sprint
+    const lp=!!A.act.leap,dx=R.tx-R.sx,dz=R.tz-R.sz,d=Math.hypot(dx,dz)||1e-3,up=R.wasSit?UP:.06,rim=Math.max(0,d-(lp?.34:.12)),dur=Math.max(.22*SLOW,Math.min(.8*SLOW,rim/SPEED));   // far runners sprint
     if(R.ph===0){R.ph=1;if(R.wasSit&&A.act.stand)play(A,'stand',.06);}
     if(R.ph===1&&R.t>=up){R.ph=2;if(A.act.run)play(A,'run',.08);}
     const face=Math.atan2(-dz,dx)+Math.PI/2,k=Math.min(1,dt*14);
