@@ -276,6 +276,7 @@ async function run(vp) {
   ok(tbr.every(r => r && r.top >= 0 && r.bottom <= vp.height) && !tbr.some((a, i) => tbr.some((b, j) => j > i && overlap(a, b))), 'sheet: chips + all rows inside the screen, nothing overlaps');
   await tapEl('#vibe-toggle'); await sleep(300);
   ok(await p.evaluate(() => document.getElementById('vibe-toggle').getAttribute('aria-pressed') === 'false' && JSON.parse(localStorage.getItem('squishdoku-v1')).settings.vibration === false), 'toggle off → saved');
+  await tapEl('#sheet-close'); await sleep(500);   // w26: close the settings sheet first. It used to stay open, and the board taps below landed on it; with the sound row gone (w26) they hit the vibration switch on SE and switched vibration back on
   await p.evaluate(() => SquishDoku.startLevel(11)); await waitFor(() => SquishDoku.state?.id === 11 && document.getElementById('veil').hidden); await sleep(600);
   s = await st();
   v = await vib(async () => { await hold(0, s.sol[0]); await hold(1, [0, 1, 2, 3, 4, 5, 6].find(c => c !== s.sol[1])); });
