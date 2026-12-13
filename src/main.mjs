@@ -699,7 +699,7 @@ function bindInput(){
   const host=$('host');let g=null;
   host.addEventListener('pointerdown',e=>{
     if(!S||S.locked||g||tut?.blocking)return;
-    // w23: input stays live during the dig camera push-in; pick() raycasts through the current (pushed) camera, so taps hit what is shown
+    // w26: the dig camera push-in is gone; pick() raycasts through the live camera
     const hit=board.pick(e.clientX,e.clientY);if(!hit)return;
     e.preventDefault();host.setPointerCapture?.(e.pointerId);
     try{sound.unlock?.();}catch{}

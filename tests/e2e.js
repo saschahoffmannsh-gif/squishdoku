@@ -24,7 +24,7 @@ async function run(vp, dpr) {
   // excludes for free). Keep the finger down until the hold has visibly fired (hearts or the cell changed), max 3 s.
   // w22: the find is a DOUBLE TAP (two quick taps on the same animal). Explicit event timestamps keep the taps short even if the software
   // renderer stalls; dblMs is widened for the double tap and 0 otherwise (so consecutive single taps are never taken for a double one).
-  async function hold(r, c) { await p.waitForFunction(() => !SquishDoku.board.camBusy?.(), null, { timeout: 40000, polling: 50 }).catch(() => {});   // w23: board input is blocked while the dig camera is pushed in
+  async function hold(r, c) { 
      const q = await pos(r, c); const h0 = await p.evaluate(([r, c]) => { const S = SquishDoku.state; return S ? S.hearts + '|' + S.state[r][c] : ''; }, [r, c]);
     await p.evaluate(() => { SquishDoku.dblMs = 2500; SquishDoku.tapMs = 3000; });
     for (let attempt = 0; attempt < 2; attempt++) {   // the software renderer sometimes drops a touch pair under load: one retry, logged
@@ -37,12 +37,12 @@ async function run(vp, dpr) {
       await p.evaluate(() => SquishDoku.act.flush()); await sleep(300);
     }
     await p.evaluate(() => { SquishDoku.dblMs = 0; }); await sleep(120); }
-  async function tapCell(r, c) { await p.waitForFunction(() => !SquishDoku.board.camBusy?.(), null, { timeout: 40000, polling: 50 }).catch(() => {});   // w23: board input is blocked while the dig camera is pushed in
+  async function tapCell(r, c) { 
      const q = await pos(r, c); // explicit event timestamps: a real 60 ms tap even if the software renderer delays delivery
     // the software renderer can stall the page >400 ms between touchStart and touchEnd, which would fire the hold timer; widen it for the tap only
     await p.evaluate(() => { SquishDoku.dblMs = 0; SquishDoku.tapMs = 3000; });
     const t0 = Date.now() / 1000; await touch('touchStart', q.x, q.y, t0); await touch('touchEnd', 0, 0, t0 + .06); await sleep(150); }
-  async function swipe(cells, stepMs = 25) { await p.waitForFunction(() => !SquishDoku.board.camBusy?.(), null, { timeout: 40000, polling: 50 }).catch(() => {});   // w23: board input is blocked while the dig camera is pushed in
+  async function swipe(cells, stepMs = 25) { 
     
     const pts = []; for (const [r, c] of cells) pts.push(await pos(r, c));
     // start moving right away (w22: no hold any more)

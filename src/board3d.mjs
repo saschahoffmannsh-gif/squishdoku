@@ -34,7 +34,7 @@ export function createBoard3D(host){
   // installCleanScreen re-fits the camera from its own ResizeObserver; this one is created after it,
   // so it runs after the re-fit and redraws: the on-demand renderer would otherwise keep showing the
   // old picture while touches already map through the new camera.
-  const refit=new ResizeObserver(()=>{fx.setPointScale(graphics.renderer.domElement.height*.9);cam.dirty=true;requestFrame({shadows:true});});
+  const refit=new ResizeObserver(()=>{fx.setPointScale(graphics.renderer.domElement.height*.9);requestFrame({shadows:true});});
   refit.observe(host);if(host.parentElement?.querySelector(':scope > .board-slot'))refit.observe(host.parentElement.querySelector(':scope > .board-slot'));
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   // lawn density: full on real GPUs; software renderers (SwiftShader/llvmpipe: headless test browsers, devices
@@ -78,55 +78,12 @@ export function createBoard3D(host){
     try{graphics.renderer.compile(scene,camera);graphics.render(0);warmed=true;}catch(e){console.warn('prewarm',e);}
     finally{fx.warm(false);}
   }
-  function clear(){cam.on=false;fx.clear();cells=[];requestFrame({shadows:true});}
+  function clear(){fx.clear();cells=[];requestFrame({shadows:true});}
   const cellAt=(r,c)=>cells[r*N+c];
   const groundOf=cl=>{const p=cellPos(cl.r,cl.c);return {x:p.x,y:meadow.groundAt(p.x,p.z)+.03,z:p.z,pitch};};
 
-  // ---------- w23 camera push-in during the dig (Sascha) ----------
-  // The camera eases ~32% closer to the hole and ~11° lower, holds through the scoops and the dive, then eases back while the
-  // neighbours run in. It is a pure view transform of the fitted camera (position, orientation, projection offset), recomputed from
-  // the fitted base every frame, so picking (which uses the camera) always matches the picture. Skipped for reduced motion.
-  const reduceMQ=matchMedia('(prefers-reduced-motion: reduce)');
-  const cam={on:false,t0:0,hole:new THREE.Vector3(),base:null,applied:null,dirty:false,k:0};
-  const PUSH=.55,TILT=17*Math.PI/180,IN=.6,OUT0=2.9,OUT1=3.9,CEN_X=1,CEN_Y=1,Y_AIM=-.28;   // w24: ~2.2x closer, 17° lower, the digger's cell centred (x clamped to the board edge)
-  const _cv=new THREE.Vector3(),_cq=new THREE.Quaternion(),_cd=new THREE.Vector3(),_cl=new THREE.Vector3();
-  const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
-  function camStart(at){{const bp=cam.applied&&cam.base?cam.base.p:camera.position;VIEW.x=bp.x;VIEW.z=bp.z;}if(reduceMQ.matches)return;{const tb=document.getElementById('tut-bubble');if(tb&&!tb.hidden&&tb.getBoundingClientRect().height>0)return;}   // w24: no push-in during the guided missions: the zoomed board would cover the tutorial bubble (SE)
-    const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
-  function camAmount(t){return t<IN?easeIO(t/IN):t<OUT0?1:t<OUT1?1-easeIO((t-OUT0)/(OUT1-OUT0)):0;}
-  function camReapply(){if(cam.applied&&cam.pushed){const P2=cam.pushed;camera.position.copy(P2.p);camera.quaternion.copy(P2.q);camera.projectionMatrix.copy(P2.pm);camera.projectionMatrixInverse.copy(P2.pmi);camera.updateMatrixWorld();}}
-  function camRestore(){if(cam.applied)cam.pushed={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()};
-    if(cam.applied&&camera.position.equals(cam.applied.p)){camera.position.copy(cam.base.p);camera.quaternion.copy(cam.base.q);
-      camera.projectionMatrix.copy(cam.base.pm);camera.projectionMatrixInverse.copy(cam.base.pmi);}cam.applied=null;cam.k=0;}
-  const _m4=new THREE.Matrix4(),_one=new THREE.Vector3(1,1,1),_pa=new THREE.Vector3(),_pb=new THREE.Vector3();
-  function camStep(){
-    if(!cam.on){if(cam.applied)camRestore();return false;}
-    // a refit (resize) since the last frame replaced the camera: that is the new base
-    if(!cam.applied||!camera.position.equals(cam.applied.p)||cam.dirty){cam.base={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()};cam.dirty=false;}
-    else camRestore();
-    const t=clock-cam.t0,k=camAmount(t);
-    if(t>=OUT1){cam.on=false;cam.applied=null;cam.k=0;return true;}
-    cam.k=k;if(k<=0){cam.applied=null;return true;}
-    const B=cam.base;
-    _cv.copy(B.p).sub(cam.hole).multiplyScalar(1-PUSH*k);          // closer
-    const horiz=Math.hypot(_cv.x,_cv.z),len=_cv.length();
-    if(horiz>1e-4){const el2=Math.atan2(_cv.y,horiz)-TILT*k,f=Math.cos(el2)*len/horiz;_cv.x*=f;_cv.z*=f;_cv.y=Math.sin(el2)*len;}   // lower angle
-    camera.position.copy(cam.hole).add(_cv);camera.quaternion.copy(B.q);camera.updateMatrixWorld();
-    // keep the hole at its original screen spot: offset the projection by the difference
-    _m4.compose(B.p,B.q,_one).invert();
-    _pb.copy(cam.hole).applyMatrix4(_m4).applyMatrix4(B.pm);
-    _pa.copy(cam.hole).project(camera);
-    // w24: centre the digger's cell. Horizontal shift is clamped so the board's side edges never come inside the screen (no empty margin).
-    const sxd=-_pb.x*CEN_X*k,syd=(Y_AIM-_pb.y)*CEN_Y*k;let sx=sxd;
-    const hw=((N-1)/2+.5)*pitch;
-    _cl.set(-hw,cam.hole.y,cam.hole.z).project(camera);const eL=_cl.x-_pa.x+_pb.x;
-    _cl.set(hw,cam.hole.y,cam.hole.z).project(camera);const eR=_cl.x-_pa.x+_pb.x;
-    sx=Math.max(Math.min(0,1-eR),Math.min(sx,Math.max(0,-1-eL)));
-    camera.projectionMatrix.copy(B.pm);camera.projectionMatrix.elements[8]-=(_pb.x-_pa.x)+sx;camera.projectionMatrix.elements[9]-=(_pb.y-_pa.y)+syd;   // ndc shifts by -elements[8]
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    cam.applied={p:camera.position.clone()};
-    return true;
-  }
+  // w26: the dig camera push-in is gone (Sascha). The only thing left of it: where the viewer is, so the digger can face the camera.
+  function camStart(){VIEW.x=camera.position.x;VIEW.z=camera.position.z;}
   // ---------- picking / projection ----------
   // The canvas rect is read fresh on every call (no cached rect), so rules bar folding, the tutorial
   // bubble or an iOS viewport change can never shift the touch mapping.
@@ -150,20 +107,13 @@ export function createBoard3D(host){
     return {x:rc.left+(v.x+1)/2*rc.width,y:rc.top+(1-v.y)/2*rc.height,size:Math.abs(v2.x-v.x)/2*rc.width};
   }
   // screen rect of the chrome frame (outer edge) for the CSS glass plate under the canvas
-  // w24: rects always describe the UN-pushed board (tutorial bubble, layout): evaluate on the base camera, then put the pushed pose back exactly
-  function onBase(fn){if(!(cam.applied&&cam.base))return fn();
-    const sv={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()},B=cam.base;
-    camera.position.copy(B.p);camera.quaternion.copy(B.q);camera.projectionMatrix.copy(B.pm);camera.projectionMatrixInverse.copy(B.pmi);camera.updateMatrixWorld();
-    try{return fn();}finally{camera.position.copy(sv.p);camera.quaternion.copy(sv.q);camera.projectionMatrix.copy(sv.pm);camera.projectionMatrixInverse.copy(sv.pmi);camera.updateMatrixWorld();}}
-  function frameRect(){return onBase(frameRectRaw);}
-  function frameRectRaw(){
+  function frameRect(){
     const H=2*P.board.pitch+P.board.cavityHalf+.28+.12,rc=graphics.renderer.domElement.getBoundingClientRect();
     const pts=[[-H,-H],[H,-H],[-H,H],[H,H]].map(([x,z])=>{const v=new THREE.Vector3(x,P.board.top,z).project(camera);return [rc.left+(v.x+1)/2*rc.width,rc.top+(1-v.y)/2*rc.height];});
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),l=Math.min(...xs),t=Math.min(...ys);
     return {left:l,top:t,width:Math.max(...xs)-l,height:Math.max(...ys)-t};
   }
-  function boardRect(){return onBase(boardRectRaw);}
-  function boardRectRaw(){const a=screenOf(0,0),b=screenOf(N-1,N-1);const h=a.size*.6;return {left:a.x-h,top:a.y-h,width:b.x-a.x+2*h,height:b.y-a.y+2*h};}
+  function boardRect(){const a=screenOf(0,0),b=screenOf(N-1,N-1);const h=a.size*.6;return {left:a.x-h,top:a.y-h,width:b.x-a.x+2*h,height:b.y-a.y+2*h};}
 
   // ---------- field motion ----------
   // A field reacts like soft turf: grass and occupant dip under the finger, spring back with a little bounce.
@@ -297,7 +247,7 @@ export function createBoard3D(host){
         // one clod flies in a big comic arc and bonks a neighbour on the head (it ducks + wobbles)
         const nb=[[-1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,0],[1,-1],[1,1]].map(([a,b])=>cellAt(r+a,c+b)).filter(q=>q&&q.r>=0&&q.r<N&&Math.abs(q.c-c)<=1&&q.gone===false&&q.state!=='glow');
         const victim=nb.length?nb[(r*7+c*3)%nb.length]:null;
-        camStart(cl.at);
+        camStart();
         animate(cl,T,t=>{const x=t*T;if(!ducked&&x>=.05){ducked=true;   // (the neighbours were already assigned to this hole by now: gone===cl.i)
             front=[-1,0,1].map(dc=>cellAt(r+1,c+dc)).filter(q=>q&&q.r===r+1&&Math.abs(q.c-c)<=1&&(q.gone===false||q.gone===cl.i));cl.front=front;for(const q of front)fx.herd.squash(q.i,true);}
           if(!upped&&x>=DIG.PLOP+.35){upped=true;   // w25: front row pops back a beat after the PLOPP
@@ -320,7 +270,6 @@ export function createBoard3D(host){
     refresh(){requestFrame({shadows:true});},
     celebrate(){fx.cheer();requestFrame();},
     dispose(){clear();refit.disconnect();cancelAnimationFrame(raf);setting.dispose?.();meadow.dispose();graphics.dispose();},
-    camBusy(){return cam.on&&clock-cam.t0<OUT1;},
     get stats(){return {frames,cells:cells.length,popped:cells.filter(c=>c.state==='popped').length,lawn:{quality:lawnQ,...meadow.stats},animals:fx.herd.stats};},
   };
 
@@ -341,7 +290,6 @@ export function createBoard3D(host){
         if(live(cl)){stepSpring(cl,dt);touched=true;}
         if(touched){write(cl);active=true;shadowMove=true;}
       }
-      if(cam.on||cam.applied){if(camStep()){dirty=true;shadowMove=true;}}
       graphics.quality?.update?.(wall,now/1000,!active,renderedLast);
       if(active)dirty=true;
       if(shadowMove)requestFrame({shadows:true}); // occupants and cages cast the only moving shadows
