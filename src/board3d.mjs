@@ -13,7 +13,7 @@ import {createMeadow} from './meadow3d.mjs?v=w24';
 // w23: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
 const REGION_PASTEL={1:'#5ab8ff',2:'#ff6f7d',3:'#ffe14a',4:'#ffa552',5:'#b58cff',7:'#ff8fd0',8:'#46e0c0',9:'#ffffff'};
 import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w24';
-import {DIG} from './animals.mjs?v=w24';
+import {DIG,VIEW} from './animals.mjs?v=w24';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -91,7 +91,7 @@ export function createBoard3D(host){
   const PUSH=.55,TILT=17*Math.PI/180,IN=.6,OUT0=2.75,OUT1=3.75,CEN_X=1,CEN_Y=.9,Y_AIM=.08;   // w24: ~2.2x closer, 17° lower, the digger's cell centred (x clamped to the board edge)
   const _cv=new THREE.Vector3(),_cq=new THREE.Quaternion(),_cd=new THREE.Vector3(),_cl=new THREE.Vector3();
   const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
-  function camStart(at){if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
+  function camStart(at){{const bp=cam.applied&&cam.base?cam.base.p:camera.position;VIEW.x=bp.x;VIEW.z=bp.z;}if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
   function camAmount(t){return t<IN?easeIO(t/IN):t<OUT0?1:t<OUT1?1-easeIO((t-OUT0)/(OUT1-OUT0)):0;}
   function camReapply(){if(cam.applied&&cam.pushed){const P2=cam.pushed;camera.position.copy(P2.p);camera.quaternion.copy(P2.q);camera.projectionMatrix.copy(P2.pm);camera.projectionMatrixInverse.copy(P2.pmi);camera.updateMatrixWorld();}}
   function camRestore(){if(cam.applied)cam.pushed={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()};
@@ -282,7 +282,9 @@ export function createBoard3D(host){
     // PLOPP. The cell keeps the hole + mound (+ trodden dirt) as the "found" sign.
     glow(r,c,on){
       const cl=cellAt(r,c),m0=cl.mark;
-      if(on){cl.state='glow';let beat=0,flung=false,landed=false,kick=0,plopped=false;
+      if(on){cl.state='glow';let beat=0,flung=false,landed=false,kick=0,plopped=false,ducked=false,upped=false;
+        // w24: the animals in FRONT of the digger (row below, three columns) duck flat so the hole and the jump stay visible, then pop back up
+        let front=[];
         const B=DIG.BEATS,T=DIG.PLOP+.4,step=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
         // hole size: a scratch while it gets ready, a step per scoop, wide open for the dive, then it settles
         const hole=x=>{let a=.22*step(x/DIG.READY);for(const b of B)a+=.13*step((x-b+.02)/.09);return a+.28*step((x-DIG.LAND+.08)/.08)-.28*step((x-DIG.WIG)/.4);};
@@ -290,7 +292,10 @@ export function createBoard3D(host){
         const nb=[[-1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,0],[1,-1],[1,1]].map(([a,b])=>cellAt(r+a,c+b)).filter(q=>q&&q.r>=0&&q.r<N&&Math.abs(q.c-c)<=1&&q.gone===false&&q.state!=='glow');
         const victim=nb.length?nb[(r*7+c*3)%nb.length]:null;
         camStart(cl.at);
-        animate(cl,T,t=>{const x=t*T;cl.mark=m0+(hole(x)-m0)*step(x/.12);fx.marked(cl.i,Math.max(.001,cl.mark),cl.at);
+        animate(cl,T,t=>{const x=t*T;if(!ducked&&x>=.05){ducked=true;   // (the neighbours were already assigned to this hole by now: gone===cl.i)
+            front=[-1,0,1].map(dc=>cellAt(r+1,c+dc)).filter(q=>q&&q.r===r+1&&Math.abs(q.c-c)<=1&&(q.gone===false||q.gone===cl.i));cl.front=front;for(const q of front)fx.herd.squash(q.i,true);}
+          if(!upped&&x>=DIG.DIVE-.1){upped=true;for(const q of front)fx.herd.squash(q.i,false);}
+          cl.mark=m0+(hole(x)-m0)*step(x/.12);fx.marked(cl.i,Math.max(.001,cl.mark),cl.at);
           while(beat<B.length&&x>=B[beat]){fx.scoop(cl.at,beat);fx.bump(cl.i,.32);beat++;}
           if(!flung&&x>=B[3]&&victim){flung=true;const a=victim.at,hp=a.pitch*.62,o=fx.holeOf(cl.at);
             fx.fling({x:o.x-.1*cl.at.pitch,y:cl.at.y+.15*cl.at.pitch,z:o.z,pitch:cl.at.pitch},{x:a.x,y:a.y+hp,z:a.z,pitch:a.pitch},.46,()=>{
@@ -300,7 +305,7 @@ export function createBoard3D(host){
           if(!plopped&&x>=DIG.PLOP){plopped=true;fx.dirt(cl.at,true);fx.bump(cl.i,.8);api.onFx?.('plop',r,c);}},
           ()=>{cl.mark=1;fx.marked(cl.i,1,cl.at);});
         wobble(cl,.3);
-      }else{cl.state='normal';
+      }else{cl.state='normal';for(const q of cl.front||[])fx.herd.squash(q.i,false);cl.front=null;
         animate(cl,.25,t=>{const e=ease(t);cl.mark=m0*(1-e);fx.marked(cl.i,cl.mark,cl.at);},()=>{cl.mark=0;fx.marked(cl.i,0,cl.at);});
         wobble(cl,.4);
       }

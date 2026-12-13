@@ -31,6 +31,8 @@ const IDLE_CLIPS=['idle'];
 const LOOPED=new Set(['cheer','sitcheer','run']);
 // burrow of a found animal: its offset inside the field (pitches); the finder digs it itself, then drops in
 export const HOLE_OFF={x:.22,z:.04};
+// w24: where the viewer is (world x,z of the base camera, set by the board when a dig starts): the digger turns to face it, whatever its row
+export const VIEW={x:0,z:99};
 // w23 burrow (Sascha: "richtig wühlen und dann reinspringen, nicht nur kleiner werden"; "Skelett anlegen und richtig animieren"):
 // one skeletal clip per species ('burrow', hand-keyed in tools/rig/burrow-clips.py, same times as here):
 // ready (look down, rub paws) → 6 alternating scoops (BEATS: dirt flies, the hole grows) → crouch → jump with a forward flip
@@ -181,8 +183,8 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
   function writeInst(i){
     const A=herd.animals[i];if(!A||!A.at||!herd.mesh)return;const at=A.at,a=A.gone?0:A.a*(1-A.fall),s=at.pitch*SIZE*size*A.hs,lean=LN*(A.lk??1);
     // model origin = body centre (feet at -0.5): stand on the feet, leaning back around them toward the camera
-    const h=.5*s*a;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
-    _s.set(s*(.5+.5*a),s*a,s*(.5+.5*a));if(a<=0)_s.setScalar(0);if(A.fall>0)_p.y-=A.fall*s*.5;if(A.sink)_p.y-=A.sink*s;
+    const fy=1-.42*(A.sq||0),fx=1+.08*(A.sq||0),h=.5*s*a*fy;_p.set(at.x+A.ox*at.pitch,at.y-.004-(1-a)*s*.55+A.dy+A.wdY*at.pitch+h*Math.cos(lean),at.z+A.oz*at.pitch+h*Math.sin(lean));
+    _s.set(s*(.5+.5*a)*fx,s*a*fy,s*(.5+.5*a)*fx);if(a<=0)_s.setScalar(0);if(A.fall>0)_p.y-=A.fall*s*.5;if(A.sink)_p.y-=A.sink*s;
     _e.set(lean,A.yaw-Math.PI/2,A.roll,'XYZ');_qi.setFromEuler(_e);if(A.tw){_qt.setFromAxisAngle(_ax,A.tw);_qi.multiply(_qt);}
     _m.compose(_p,_qi,_s);herd.mesh.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=true;
     const r=s*.62*(.4+.6*a)*Math.max(0,1-(A.sink||0)*1.6)*(1-Math.min(.55,(A.wdY||0)*.5));_p.set(at.x+A.ox*at.pitch,at.y+.004,at.z+A.oz*at.pitch+s*.04);_s.set(r,1,r*.85);if(a<=0)_s.setScalar(0);
@@ -244,7 +246,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       if(!herd.mesh)return;const A=rig(i),R=spec||regionOf(value);A.at=at;A.a=1;A.dy=0;A.mark=0;
       _c.set(R.tint||'#ffffff');herd.tint.setXYZW(i,_c.r,_c.g,_c.b,R.tint?1:0);herd.tint.needsUpdate=true;
       if(i+1>herd.mesh.count)herd.mesh.count=shadow.count=i+1;
-      A.sit=seated&&!!A.act.sit;A.found=false;A.dig=null;A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.roll=0;A.ox=A.oz=0;A.yaw=0;A.hs=HS(A);
+      A.sq=A.sqv=A.sqT=0;A.sit=seated&&!!A.act.sit;A.found=false;A.dig=null;A.run=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.roll=0;A.ox=A.oz=0;A.yaw=0;A.hs=HS(A);
       for(const k in A.act)if(!/^(blink|wink)/.test(k))A.act[k].stop();A.act[REST(A)].play().setEffectiveWeight(1);A.cur=REST(A);A.busy=0;
       A.hopIn=hop;A.live=true;writeInst(i);A.mixer.update(0);writeRig(i);
     },
@@ -257,7 +259,8 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       // found: the animal digs its burrow (dig clip), then drops into it and is gone; un-find brings it back
       if(A.mark<=0&&a>0){A.found=true;A.gone=false;A.fall=0;
         if(instant){A.dig=null;A.gone=true;A.sink=0;A.tw=0;writeInst(i);}
-        else{const hx=HOLE_OFF.x,hz=HOLE_OFF.z;A.dig={t:0,clip:!!A.act.burrow,hx,hz,y0:A.yaw,yaw:(Math.atan2(-hz,hx)+Math.PI/2)*.3,face:Math.atan2(-hz,hx)+Math.PI/2};A.ox=A.oz=0;A.roll=0;
+        else{const hx=HOLE_OFF.x,hz=HOLE_OFF.z;const yc=Math.max(-.7,Math.min(.7,Math.atan2(-(VIEW.z-A.at.z),VIEW.x-A.at.x)+Math.PI/2));   // straight at the camera from this cell
+          A.dig={t:0,clip:!!A.act.burrow,hx,hz,y0:A.yaw,yaw:yc+.16,face:Math.atan2(-hz,hx)+Math.PI/2};A.ox=A.oz=0;A.roll=0;
           play(A,A.act.burrow?'burrow':A.act.dig?'dig':REST(A),.12);}}
       else if(A.mark>0&&a<=0&&A.found){A.found=false;A.dig=null;A.gone=false;A.fall=0;A.sink=0;A.tw=0;A.lk=1;A.ox=A.oz=0;A.yaw=0;play(A,REST(A),.2);writeInst(i);}
       A.mark=a;},
@@ -276,6 +279,10 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
     // start-screen friend: single reactions (hop = hop + wave, tilt = curious head cock) and a one-eye wink
     react(i,name,fade=.12){const A=herd.animals[i];if(A&&A.act[name]){play(A,name,fade);A.blinkIn=Math.max(A.blinkIn,1.4);}},
     wink(i,side='R'){const A=herd.animals[i],w=A&&A.act['wink'+side];if(!w)return;w.reset().setLoop(THREE.LoopOnce,1);w.clampWhenFinished=false;w.enabled=true;w.setEffectiveWeight(1).play();A.blinking=.95;A.blinkIn=Math.max(A.blinkIn,1.6);A.dbl=false;},
+    // w24: duck down / squash flat out of the way (target 1) and pop back up with a hop (target 0); rig clip + a springy scale
+    squash(i,on){const A=herd.animals[i];if(!A||!herd.mesh||!A.at)return;if(A.sq===undefined){A.sq=0;A.sqv=0;}A.sqT=on?1:0;A.live=true;
+      const waiting=!A.run||A.run.t<0;   // (an animal already assigned to the burrow but not yet running still squashes)
+      if(!on&&A.sqT===0&&waiting&&!A.dig&&!A.gone&&A.sq>.3&&A.act.hop)play(A,'hop',.05);},   // pop back up with a little hop
     // hide a cell's animal (its species changed)
     remove(i){const A=herd.animals[i];if(!A||!herd.mesh)return;A.at=null;A.live=false;_m.makeScale(0,0,0);herd.mesh.setMatrixAt(i,_m);shadow.setMatrixAt(i,_m);herd.mesh.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true;},
     has(i){return !!(herd.animals[i]&&herd.animals[i].at);},
@@ -287,7 +294,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       _m.makeScale(0,0,0);const n=Math.max(herd.mesh.count,shadow.count,herd.animals.length);
       for(let k=0;k<n;k++){herd.mesh.setMatrixAt(k,_m);shadow.setMatrixAt(k,_m);}
       herd.mesh.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true;herd.mesh.count=shadow.count=0;
-      for(const A of herd.animals)if(A){A.at=null;A.live=false;A.run=null;A.dig=null;A.gone=false;A.fall=0;A.found=false;A.mark=0;A.hopIn=0;A.cheerIn=0;A.ox=A.oz=A.yaw=A.roll=A.wdY=A.sink=A.tw=0;A.lk=1;}},
+      for(const A of herd.animals)if(A){A.at=null;A.live=false;A.run=null;A.dig=null;A.gone=false;A.fall=0;A.found=false;A.mark=0;A.hopIn=0;A.cheerIn=0;A.ox=A.oz=A.yaw=A.roll=A.wdY=A.sink=A.tw=0;A.lk=1;A.sq=A.sqv=A.sqT=0;}},
     // per frame: returns true when the animals need a new picture
     update(dt){
       if(!herd.mesh||!herd.mesh.count)return false;
@@ -295,6 +302,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       for(const A of herd.animals){if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;
         if(A.run||A.dig){busy=true;if(A.run)continue;}if(A.gone)continue;
         if(Math.abs(HS(A)-A.hs)>.002)busy=true;
+        if(A.sqT!==undefined&&(Math.abs(A.sq-A.sqT)>.004||Math.abs(A.sqv)>.03))busy=true;
         if(A.hopIn>0){A.hopIn-=dt;if(A.hopIn<=0){A.hopIn=0;play(A,'hop',.05);}}
         if(A.cheerIn>0){A.cheerIn-=dt;if(A.cheerIn<=0){A.cheerIn=0;play(A,A.sit&&A.act.sitcheer?'sitcheer':'cheer',.1);}}
         A.blinkIn-=dt;if(A.blinkIn<=0){A.blinkIn=2.2+rnd()*4.5;A.dbl=rnd()<.18;A.act.blink.reset().setLoop(THREE.LoopOnce,1).play();A.blinking=.3;}
@@ -307,6 +315,7 @@ export function createHerd(scene,{maxCells=81,idleHz=30,lean:LN=LEAN,calm=false,
       herd.idleAcc=0;
       for(let i=0;i<herd.animals.length;i++){const A=herd.animals[i];if(!A||!A.at||A.a<=0&&A.cur!=='hop')continue;
         if(A.gone&&!A.run)continue;
+        if(A.sqT!==undefined){const dts=Math.min(step,.034);A.sqv+=((A.sqT-A.sq)*260-A.sqv*17)*dts;A.sq+=A.sqv*dts;if(Math.abs(A.sq-A.sqT)<.004&&Math.abs(A.sqv)<.03){A.sq=A.sqT;A.sqv=0;}}
         {const t=HS(A),d=t-A.hs;A.hs=Math.abs(d)<.002?t:A.hs+d*Math.min(1,step*9);}
         if(A.dig)digStep(A,step);else if(A.run)runStep(A,step);else if(A.cur===REST(A)&&!A.mark&&A.a>.999){if(!still)wander(A,step);}else settle(A,step);
         A.mixer.update(step);writeRig(i);writeInst(i);}
@@ -347,6 +356,7 @@ export function createHerds(scene,{maxCells=81,idleHz=30,onLoaded=null,seated=tr
     set onLand(f){onLand=f;for(const h of Object.values(hs))h.herd.onLand=f;},
     unrun(i){const c=cells[i];if(!c)return;c.gone=null;const h=hs[c.model];if(h?.loaded)h.unrun(i);},
     react(i,n,f){const c=cells[i];c&&hs[c.model]?.react(i,n,f);},
+    squash(i,on){const c=cells[i];c&&hs[c.model]?.squash(i,on);},
     wink(i,side){const c=cells[i];c&&hs[c.model]?.wink(i,side);},
     cheer(){for(const h of live())h.cheer();},
     clear(){for(const h of live())h.clear();cells.length=0;},
