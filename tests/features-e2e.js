@@ -272,7 +272,7 @@ async function run(vp) {
   await tapEl('#tab-settings'); await sheetReady();
   ok(await p.evaluate(() => !document.getElementById('sheet-veil').hidden && document.getElementById('tab-settings').classList.contains('is-on')), 'tab "Optionen" opens the settings sheet');
   ok(await p.evaluate(() => !document.getElementById('vibe-toggle').hidden && document.getElementById('vibe-toggle').getAttribute('aria-pressed') === 'true'), 'vibration switch in the sheet (on)');
-  const tb = ['#sheet-stats', '#sound-toggle', '#vibe-toggle', '#time-toggle', '#btn-rules', '#btn-share', '#btn-wipe']; const tbr = []; for (const q of tb) tbr.push(await rect(q));
+  const tb = ['#sheet-stats', '#vibe-toggle', '#time-toggle', '#btn-rules', '#btn-share', '#btn-wipe']; const tbr = []; for (const q of tb) tbr.push(await rect(q));
   ok(tbr.every(r => r && r.top >= 0 && r.bottom <= vp.height) && !tbr.some((a, i) => tbr.some((b, j) => j > i && overlap(a, b))), 'sheet: chips + all rows inside the screen, nothing overlaps');
   await tapEl('#vibe-toggle'); await sleep(300);
   ok(await p.evaluate(() => document.getElementById('vibe-toggle').getAttribute('aria-pressed') === 'false' && JSON.parse(localStorage.getItem('squishdoku-v1')).settings.vibration === false), 'toggle off → saved');

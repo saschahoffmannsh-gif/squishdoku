@@ -3,9 +3,7 @@ import {createBoard3D as createSquishBoard} from './board3d.mjs?v=w25';
 // Prototype look (tube.html sets window.SD_LOOK='tube'): neon silicone tubes instead of squishes.
 const LOOK=window.SD_LOOK||'squish',TUBE=LOOK==='tube';
 const createBoard3D=TUBE?(await import('./tube3d.mjs')).createTubeBoard:createSquishBoard;
-import {createGameSound} from '../vendor/squish-attack/game/sound.mjs?v=launch-26';
 import {createSdHaptics} from './haptics.mjs';
-import {createCrumbleSound} from './crumble-sound.mjs?v=w25';
 import {createConfetti} from '../vendor/squish-attack/game/confetti.mjs?v=launch-26';
 import {I as NI} from './icons.mjs';
 import {ICONS,TILE_ICONS} from '../vendor/squish-attack/game/aw-icons.mjs?v=launch-26';
@@ -57,16 +55,13 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify(store));}catch{}}
 const totalStars=()=>Object.values(store.stars).reduce((a,b)=>a+b,0);
 
 // ---------- Ton & Vibration (Squish Attack) ----------
-// sound.mjs toggles through its own button; a hidden proxy keeps our speaker icon
-const soundProxy=document.createElement('button');soundProxy.hidden=true;document.body.append(soundProxy);
-const sound=createGameSound(soundProxy);
+// w26: no game audio at all (Sascha: "nehm den Ton raus"). The call sites below stay as silent no-ops so the game logic is untouched;
+// nothing here creates an AudioContext, loads a sound module or plays anything.
+const sound={enabled:false,play(){},unlock(){},pause(){},resume(){}};
 const haptics=createSdHaptics({isEnabled:()=>store.settings?.vibration!==false});
 const confetti=createConfetti();
 const sfx=(kind,...a)=>{try{sound.play(kind,...a);}catch{}};
-// Wiese: das EINZIGE Geräusch ist das sanfte Rieseln beim Ausräumen eines Felds (kein Drück-, Plopp-, Leucht- oder Fehler-Ton);
-// Menü-Tipps, Sieg und Sterne behalten ihre Töne. Folgt dem Ton-Schalter; startet mit der ersten Berührung.
-const crumble=createCrumbleSound({isOn:()=>{try{return sound.enabled;}catch{return false;}}});
-document.addEventListener('pointerdown',()=>crumble.unlock(),{capture:true});
+const crumble={play(){},stop(){},unlock(){}};   // (the sand trickle is gone with the rest of the sound)
 const buzz=k=>{try{haptics.pulse(k);}catch{}};
 
 // ---------- Icons ----------
@@ -89,7 +84,7 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 let pressedBtn=null,pressedAt=0;
 function unpress(){if(!pressedBtn)return;const b=pressedBtn,left=90-(performance.now()-pressedAt);pressedBtn=null;
   if(left>0)setTimeout(()=>b.classList.remove('is-pressed'),left);else b.classList.remove('is-pressed');}
-// window capture: runs before the sound module's first-gesture AudioContext setup on the document
+// window capture: press feedback for every button
 addEventListener('pointerdown',e=>{const b=e.target.closest?.('button');if(!b||b.disabled)return;unpress();pressedBtn=b;pressedAt=performance.now();b.classList.add('is-pressed');},{capture:true,passive:true});
 for(const t of ['pointerup','pointercancel'])addEventListener(t,unpress,{capture:true,passive:true});
 // The page itself never scrolls: only real scroll boxes (level list, long dialogs) may pan.
@@ -406,11 +401,11 @@ function showDailyDone(key){
 // --- Einstellungen (Bottom-Sheet) ---
 const sheetVeil=$('sheet-veil'),sheet=$('sheet');
 $('sheet-close').innerHTML=NI.close();
-[['sound-toggle','sound'],['vibe-toggle','vibe'],['time-toggle','clock'],['btn-rules','cap'],['btn-share','share'],['btn-wipe','undo']].forEach(([id,ico])=>{$(id).querySelector('.nn-ic').innerHTML=NI[ico]();});
+[['vibe-toggle','vibe'],['time-toggle','clock'],['btn-rules','cap'],['btn-share','share'],['btn-wipe','undo']].forEach(([id,ico])=>{$(id).querySelector('.nn-ic').innerHTML=NI[ico]();});
 function openSheet(){
   const s=stats();
   $('sheet-stats').innerHTML=`<div><b>${s.stars}</b><span>Sterne</span></div><div><b>${s.streak}</b><span>Serie</span></div><div><b>${s.avg==null?'–':fmtTime(s.avg)}</b><span>Ø Zeit</span></div>`;
-  $('vibe-toggle').hidden=!haptics.supported;syncSound();syncVibe();syncTime();
+  $('vibe-toggle').hidden=!haptics.supported;syncVibe();syncTime();
   sheetVeil.hidden=false;sheetVeil.classList.remove('is-closing');tabsEl.querySelector('[data-tab="settings"]').classList.add('is-on');
   requestAnimationFrame(()=>$('sheet-close').focus({preventScroll:true}));
 }
@@ -422,10 +417,6 @@ function closeSheet(now){
 $('sheet-close').addEventListener('click',()=>{tap();closeSheet();});
 sheetVeil.addEventListener('pointerdown',e=>{if(e.target===sheetVeil){e.preventDefault();closeSheet();}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheetVeil.hidden)closeSheet();});
-const soundBtn=$('sound-toggle');
-const syncSound=()=>soundBtn.setAttribute('aria-pressed',String(sound.enabled));
-soundBtn.addEventListener('click',()=>{soundProxy.click();syncSound();if(sound.enabled)tap();});
-syncSound();
 // Vibration an/aus (only where the device can vibrate: Android browsers, later the native shell; iOS Safari can't)
 const vibeBtn=$('vibe-toggle');vibeBtn.hidden=!haptics.supported;
 const syncVibe=()=>{const on=store.settings.vibration!==false;vibeBtn.setAttribute('aria-pressed',String(on));vibeBtn.setAttribute('aria-label',on?'Vibration an':'Vibration aus');};

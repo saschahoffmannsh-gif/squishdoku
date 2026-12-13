@@ -98,8 +98,6 @@ async function run(vp) {
   await tap('Anleitungs-Blase Weiter', '#tut-next', `document.querySelector('.sd-tut-text').textContent!==window.__tx`);
   await tap('Zurück (Mission → Levels)', '#btn-back', `${screen('levels')}`);
   await tap('Tab Optionen → Sheet', '#tab-settings', `!document.getElementById('sheet-veil').hidden`);
-  await p.evaluate(() => { window.__snd = document.getElementById('sound-toggle').getAttribute('aria-pressed'); });
-  await tap('Ton-Schalter', '#sound-toggle', `document.getElementById('sound-toggle').getAttribute('aria-pressed')!==window.__snd`);
   if (errors.length) { console.log('  page errors:', errors.slice(0, 5)); failures++; }
   await b.close();
 }

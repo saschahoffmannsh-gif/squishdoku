@@ -75,7 +75,7 @@ Das Brett und die Squishs (`src/board3d.mjs`) sind unverändert.
   Level, Goldrand), Punkt = 3 Sterne, Schloss = gesperrt.
 * **Statistik**: Sterne, gelöste/perfekte Level, Bestzeit, Ø Zeit (über die Bestzeiten), Serie, beste Serie,
   gelöste Tagesrätsel, Tagesrätsel mit 3★, Tabelle je Größe.
-* **Einstellungen** (Zahnrad oder Tab „Optionen“): Sterne/Serie/Ø Zeit, Ton, Vibration, Zeit anzeigen (blendet
+* **Einstellungen** (Zahnrad oder Tab „Optionen“): Sterne/Serie/Ø Zeit, Vibration, Zeit anzeigen (blendet
   nur die Uhr im HUD aus, Sterne zählen weiter), Regeln & Tipps, Freunde einladen (Web Share, sonst Link
   kopieren), Fortschritt zurücksetzen (mit Rückfrage; Einstellungen bleiben).
 * Screens neu gestalten: nur `src/neon.css` + die kleinen Render-Funktionen im Abschnitt „Menüs“ von
