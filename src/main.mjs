@@ -649,22 +649,26 @@ function swipeCell(r,c,stroke){
 // w23 (Sascha: "anstatt gedrückt halten 2 mal tippen"): a single tap acts at once (a wrong animal stands up for free, a standing one
 // sits back down); a second tap on the same animal within DBL_MS takes the first one back (no undo step, no flicker) and finds it.
 // Only a single tap on the RIGHT animal waits DBL_MS before it costs its heart, so the first half of a double tap never hurts.
-let lastTap=null;
+let lastTap=null,tapPt=null;
 function commitTap(){const L=lastTap;lastTap=null;if(L){clearTimeout(L.timer);L.commit?.();}}
-function doubleTap(r,c){const L=lastTap;if(!L||!L.dbl||L.r!==r||L.c!==c||L.S!==S||performance.now()-L.t>DBL_MS)return false;
-  lastTap=null;clearTimeout(L.timer);L.undo?.();holdFire(r,c);return true;}
-function tapAt(r,c,stroke=null){
+// w23: the dig camera may move between the two taps of a double tap, so the same screen spot can pick a different cell on tap 2.
+// The target is locked to the cell picked on tap 1: tap 2 counts if it picks that cell, or if it lands within ~0.45 cell of tap 1 on screen.
+function doubleTap(r,c,x,y){const L=lastTap;if(!L||!L.dbl||L.S!==S||performance.now()-L.t>DBL_MS)return false;
+  const same=L.r===r&&L.c===c,near=x!=null&&L.x!=null&&Math.hypot(x-L.x,y-L.y)<=Math.max(12,(L.size||0)*.45);
+  if(!same&&!near)return false;
+  const tr=L.r,tc=L.c;lastTap=null;clearTimeout(L.timer);L.undo?.();holdFire(tr,tc);return true;}
+function tapAt(r,c,stroke=null,pt=null){tapPt=pt;
   if(!S||S.locked)return;
-  if(doubleTap(r,c))return 'double';
+  if(doubleTap(r,c,pt?.x,pt?.y))return 'double';
   commitTap();
   const st=S.state[r][c],now=performance.now(),S0=S;stroke||={wrong:new Set(),seen:new Set()};
-  if(st==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);lastTap={r,c,t:now,S:S0,dbl:false};return 'restore';}
-  if(st==='glow'){lastTap={r,c,t:now,S:S0,dbl:true};return 'found';}
+  if(st==='popped'){if(board.goneInto(r,c)<0)restoreAt(r,c);lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:false};return 'restore';}
+  if(st==='glow'){lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true};return 'found';}
   if(st!=='normal')return;
   if(isSol(r,c)){const commit=()=>{if(S===S0&&!S.locked&&S.state[r][c]==='normal')swipeCell(r,c,stroke);};
-    lastTap={r,c,t:now,S:S0,dbl:true,commit,timer:setTimeout(()=>{if(lastTap?.commit===commit)lastTap=null;commit();},DBL_MS)};return 'wait';}
+    lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true,commit,timer:setTimeout(()=>{if(lastTap?.commit===commit)lastTap=null;commit();},DBL_MS)};return 'wait';}
   swipeCell(r,c,stroke);const step=stroke.step;
-  lastTap={r,c,t:now,S:S0,dbl:true,undo:()=>{if(S!==S0||S.state[r][c]!=='popped')return;
+  lastTap={x:tapPt?.x,y:tapPt?.y,size:tapPt?board.screenOf(r,c).size:0,r,c,t:now,S:S0,dbl:true,undo:()=>{if(S!==S0||S.state[r][c]!=='popped')return;
     if(step&&S.hist[S.hist.length-1]===step)S.hist.pop();S.state[r][c]='normal';board.restore(r,c);renderUndo();tut.changed();}};
   return 'stand';
 }
@@ -689,7 +693,7 @@ function bindInput(){
     const {r,c}=hit;
     g={id:e.pointerId,r,c,x:e.clientX,y:e.clientY,t:e.timeStamp,mode:'pending',last:{r,c},lx:e.clientX,ly:e.clientY,stroke:{wrong:new Set(),seen:new Set([r*S.N+c])}};
     // the second tap of a double tap fires on touch-down already (no waiting for the finger to lift)
-    if(doubleTap(r,c)){g.mode='double';return;}
+    if(doubleTap(r,c,e.clientX,e.clientY)){g.mode='double';return;}
     if(S.state[r][c]!=='popped'){board.press(r,c);showRing(r,c);if(TUBE)sfx('squish');}
   });
   host.addEventListener('pointermove',e=>{
@@ -724,7 +728,7 @@ function bindInput(){
     if(g.mode==='pending'&&S&&!S.locked){
       hideRing(false);board.release(g.r,g.c);
       const dt=e.timeStamp-g.t;
-      if(e.type==='pointerup'&&dt<TAP_MS)tapAt(g.r,g.c,g.stroke);
+      if(e.type==='pointerup'&&dt<TAP_MS)tapAt(g.r,g.c,g.stroke,{x:g.x,y:g.y});
     }else if(g.mode==='pending'){hideRing(false);board.release(g.r,g.c);}
     g=null;
   };
