@@ -93,7 +93,9 @@ export function createBoard3D(host){
   const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
   function camStart(at){if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
   function camAmount(t){return t<IN?easeIO(t/IN):t<OUT0?1:t<OUT1?1-easeIO((t-OUT0)/(OUT1-OUT0)):0;}
-  function camRestore(){if(cam.applied&&camera.position.equals(cam.applied.p)){camera.position.copy(cam.base.p);camera.quaternion.copy(cam.base.q);
+  function camReapply(){if(cam.applied&&cam.pushed){const P2=cam.pushed;camera.position.copy(P2.p);camera.quaternion.copy(P2.q);camera.projectionMatrix.copy(P2.pm);camera.projectionMatrixInverse.copy(P2.pmi);camera.updateMatrixWorld();}}
+  function camRestore(){if(cam.applied)cam.pushed={p:camera.position.clone(),q:camera.quaternion.clone(),pm:camera.projectionMatrix.clone(),pmi:camera.projectionMatrixInverse.clone()};
+    if(cam.applied&&camera.position.equals(cam.applied.p)){camera.position.copy(cam.base.p);camera.quaternion.copy(cam.base.q);
       camera.projectionMatrix.copy(cam.base.pm);camera.projectionMatrixInverse.copy(cam.base.pmi);}cam.applied=null;cam.k=0;}
   const _m4=new THREE.Matrix4(),_one=new THREE.Vector3(1,1,1),_pa=new THREE.Vector3(),_pb=new THREE.Vector3();
   function camStep(){
@@ -141,13 +143,15 @@ export function createBoard3D(host){
     return {x:rc.left+(v.x+1)/2*rc.width,y:rc.top+(1-v.y)/2*rc.height,size:Math.abs(v2.x-v.x)/2*rc.width};
   }
   // screen rect of the chrome frame (outer edge) for the CSS glass plate under the canvas
-  function frameRect(){
+  function frameRect(){const back=cam.applied&&camera.position.equals(cam.applied.p);if(back)camRestore();const R=frameRectRaw();if(back)camReapply();return R;}
+  function frameRectRaw(){
     const H=2*P.board.pitch+P.board.cavityHalf+.28+.12,rc=graphics.renderer.domElement.getBoundingClientRect();
     const pts=[[-H,-H],[H,-H],[-H,H],[H,H]].map(([x,z])=>{const v=new THREE.Vector3(x,P.board.top,z).project(camera);return [rc.left+(v.x+1)/2*rc.width,rc.top+(1-v.y)/2*rc.height];});
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),l=Math.min(...xs),t=Math.min(...ys);
     return {left:l,top:t,width:Math.max(...xs)-l,height:Math.max(...ys)-t};
   }
-  function boardRect(){const a=screenOf(0,0),b=screenOf(N-1,N-1);const h=a.size*.6;return {left:a.x-h,top:a.y-h,width:b.x-a.x+2*h,height:b.y-a.y+2*h};}
+  function boardRect(){const back=cam.applied&&camera.position.equals(cam.applied.p);if(back)camRestore();const R=boardRectRaw();if(back)camReapply();return R;}
+  function boardRectRaw(){const a=screenOf(0,0),b=screenOf(N-1,N-1);const h=a.size*.6;return {left:a.x-h,top:a.y-h,width:b.x-a.x+2*h,height:b.y-a.y+2*h};}
 
   // ---------- field motion ----------
   // A field reacts like soft turf: grass and occupant dip under the finger, spring back with a little bounce.
@@ -298,6 +302,7 @@ export function createBoard3D(host){
     refresh(){requestFrame({shadows:true});},
     celebrate(){fx.cheer();requestFrame();},
     dispose(){clear();refit.disconnect();cancelAnimationFrame(raf);setting.dispose?.();meadow.dispose();graphics.dispose();},
+    camBusy(){return cam.on&&clock-cam.t0<OUT1;},
     get stats(){return {frames,cells:cells.length,popped:cells.filter(c=>c.state==='popped').length,lawn:{quality:lawnQ,...meadow.stats},animals:fx.herd.stats};},
   };
 
@@ -324,6 +329,7 @@ export function createBoard3D(host){
       if(shadowMove)requestFrame({shadows:true}); // occupants and cages cast the only moving shadows
       renderedLast=dirty;
       if(dirty){graphics.render(dt);dirty=false;frames++;}
+
     }catch(e){console.warn('render loop',e);}
   }
   raf=requestAnimationFrame(loop);

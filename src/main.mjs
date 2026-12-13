@@ -682,6 +682,7 @@ function bindInput(){
   const host=$('host');let g=null;
   host.addEventListener('pointerdown',e=>{
     if(!S||S.locked||g||tut?.blocking)return;
+    if(board.camBusy?.())return;   // w23: no board input while the dig camera is pushed in (cells can be off screen)
     const hit=board.pick(e.clientX,e.clientY);if(!hit)return;
     e.preventDefault();host.setPointerCapture?.(e.pointerId);
     try{sound.unlock?.();}catch{}
@@ -720,6 +721,7 @@ function bindInput(){
   });
   const end=e=>{
     if(!g||e.pointerId!==g.id)return;
+    if(board.camBusy?.()&&g.mode==='pending'){hideRing(false);board.release(g.r,g.c);g=null;return;}
     if(g.mode==='pending'&&S&&!S.locked){
       hideRing(false);board.release(g.r,g.c);
       const dt=e.timeStamp-g.t;
