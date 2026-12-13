@@ -8,7 +8,7 @@
 // at = {x, y, z, pitch}: field centre on the lawn (world) and the field size. Everything is pooled
 // (instanced meshes, one points cloud): a handful of draw calls for any board size.
 import {THREE} from '../vendor/squish-attack/squish/squish-graphics.js?v=play-sharp-1';
-import {createHerds,HOLE_OFF} from './animals.mjs?v=w23';
+import {createHerds,HOLE_OFF} from './animals.mjs?v=w24';
 export {HOLE_OFF};
 import {comicSparkTexture} from '../vendor/squish-attack/game/comic-style.mjs?v=launch-26';
 

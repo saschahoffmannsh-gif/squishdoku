@@ -9,11 +9,11 @@ import {createSquishGraphics,THREE,PARAMETERS} from '../vendor/squish-attack/squ
 import {applyNeonGlassLighting} from '../vendor/squish-attack/game/gel-lighting.mjs?v=launch-26';
 import {configureRenderQuality} from '../vendor/squish-attack/game/render-quality.mjs?v=launch-26';
 import {installCleanScreen} from '../vendor/squish-attack/game/clean-screen.mjs?v=launch-26';
-import {createMeadow} from './meadow3d.mjs?v=w23';
+import {createMeadow} from './meadow3d.mjs?v=w24';
 // w23: clean, light region hues for the meadow (flowers + a whisper in the grass); same colour family as the tokens
 const REGION_PASTEL={1:'#5ab8ff',2:'#ff6f7d',3:'#ffe14a',4:'#ffa552',5:'#b58cff',7:'#ff8fd0',8:'#46e0c0',9:'#ffffff'};
-import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w23';
-import {DIG} from './animals.mjs?v=w23';
+import {createFieldFx,OCCUPANT_COLORS} from './field-fx.mjs?v=w24';
+import {DIG} from './animals.mjs?v=w24';
 
 const P=PARAMETERS;
 let lightingApplied=false;
@@ -88,7 +88,7 @@ export function createBoard3D(host){
   // the fitted base every frame, so picking (which uses the camera) always matches the picture. Skipped for reduced motion.
   const reduceMQ=matchMedia('(prefers-reduced-motion: reduce)');
   const cam={on:false,t0:0,hole:new THREE.Vector3(),base:null,applied:null,dirty:false,k:0};
-  const PUSH=.32,TILT=11*Math.PI/180,IN=.6,OUT0=2.75,OUT1=3.75;
+  const PUSH=.55,TILT=17*Math.PI/180,IN=.6,OUT0=2.75,OUT1=3.75,CEN_X=1,CEN_Y=.9,Y_AIM=.08;   // w24: ~2.2x closer, 17° lower, the digger's cell centred (x clamped to the board edge)
   const _cv=new THREE.Vector3(),_cq=new THREE.Quaternion(),_cd=new THREE.Vector3(),_cl=new THREE.Vector3();
   const easeIO=t=>{t=Math.max(0,Math.min(1,t));return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
   function camStart(at){if(reduceMQ.matches)return;const o=fx.holeOf(at);cam.hole.set(o.x,o.y,o.z);cam.t0=clock;cam.on=true;}
@@ -115,7 +115,13 @@ export function createBoard3D(host){
     _m4.compose(B.p,B.q,_one).invert();
     _pb.copy(cam.hole).applyMatrix4(_m4).applyMatrix4(B.pm);
     _pa.copy(cam.hole).project(camera);
-    camera.projectionMatrix.copy(B.pm);camera.projectionMatrix.elements[8]-=_pb.x*(1-.7*k)-_pa.x;camera.projectionMatrix.elements[9]-=_pb.y*(1-.7*k)-_pa.y;   // ndc shifts by -elements[8]; hole drifts 70% toward screen middle   // ndc shifts by -elements[8]
+    // w24: centre the digger's cell. Horizontal shift is clamped so the board's side edges never come inside the screen (no empty margin).
+    const sxd=-_pb.x*CEN_X*k,syd=(Y_AIM-_pb.y)*CEN_Y*k;let sx=sxd;
+    const hw=((N-1)/2+.5)*pitch;
+    _cl.set(-hw,cam.hole.y,cam.hole.z).project(camera);const eL=_cl.x-_pa.x+_pb.x;
+    _cl.set(hw,cam.hole.y,cam.hole.z).project(camera);const eR=_cl.x-_pa.x+_pb.x;
+    sx=Math.max(Math.min(0,1-eR),Math.min(sx,Math.max(0,-1-eL)));
+    camera.projectionMatrix.copy(B.pm);camera.projectionMatrix.elements[8]-=(_pb.x-_pa.x)+sx;camera.projectionMatrix.elements[9]-=(_pb.y-_pa.y)+syd;   // ndc shifts by -elements[8]
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     cam.applied={p:camera.position.clone()};
     return true;
